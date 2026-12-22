@@ -160,6 +160,8 @@ type FeetBody = {
     landed: () => void;
     /** What a move lands on gives way under it (the falling car's roof). */
     gave: () => void;
+    /** The street's walker passed a stand, bound for another (the first walk keeps its marks by it). */
+    passed: (node: string, bound: string | undefined) => void;
 };
 
 /** What the CharacterController needs of what is around it. */
@@ -230,7 +232,25 @@ export class CharacterController {
             })
         };
         this.stance = new StanceMachine({ body: this });
+        // the street's walker tells the marks it goes by; the first walk (`visit/street/folk/walk.ts`) keeps them
+        this.feet.street.onWaypoint(({ kind, node }) => {
+            if (kind === 'passed') this.props.body.passed(node, this.feet.street.target);
+        });
     }
+
+    /** Whether the walker is to be halted where it next steps (so never from inside its own step). */
+    private halting = false;
+
+    /** Halt the street's walker, where it stands, and keep the eyes where they are; the walk is on again with `resume`. */
+    halt = () => void (this.halting = true);
+
+    /** The street's walker on its way again, to where it was bound. */
+    resume = () => {
+        this.halting = false;
+        const feet = this.feet.street;
+        const to = feet.bound;
+        if (to && feet.target === undefined) feet.go(to, false);
+    };
 
     /** How far the feet have walked, on all their grounds. */
     get walked() {
@@ -300,6 +320,10 @@ export class CharacterController {
         }
         this.ground = ground;
         const reduced = this.props.settings.reducedMotion;
+        if (this.halting && ground === 'street') {
+            this.halting = false;
+            feet.stop(true);
+        }
         const word = typeof stand === 'string' && isRun(stand) ? wordOfRun(stand) : undefined;
         const [moving, before] = [feet.target !== undefined, feet.walked];
         if (word && moving) {

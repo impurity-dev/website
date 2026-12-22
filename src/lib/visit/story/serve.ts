@@ -6,6 +6,7 @@ export const serveOpening = (commands: Handles<OpeningCommands, OpeningReplies>,
     const off = [
         commands.handle('opening.input', ({ line, unseen, via }) => story.command(line, unseen, via)),
         commands.handle('opening.dismissTip', () => story.dismissTip()),
+        commands.handle('opening.remark', ({ who, text }) => story.remark(who, text)),
         commands.handle('opening.where', () => story.where())
     ];
     return () => off.forEach((release) => release());

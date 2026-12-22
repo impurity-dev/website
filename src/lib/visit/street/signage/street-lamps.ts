@@ -8,6 +8,7 @@ import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import { WELCOME_FACE, welcomeLamps } from '#lib/visit/street/rail/entrance';
 import { streetPoint } from '#lib/visit/street/street';
 import { lightsAt, RIDE_DIM, STREET_DIM } from './street-lights';
+import type { Lamps } from '#lib/visit/street/folk/walk';
 
 export const WELCOME_LAMPS = welcomeLamps();
 
@@ -33,14 +34,15 @@ export class StreetLamps extends Lifecycle {
     }
 
     /** Its lamps, as they are now, round the eyes. `open`: you are in the open air (a ride). */
-    light = (frame: { time: number; along: number; aside: number; floor: number; train: number | undefined; passing: readonly Spot[]; open: boolean }) => {
+    light = (frame: { time: number; along: number; aside: number; floor: number; train: number | undefined; passing: readonly Spot[]; open: boolean; lanes?: Lamps }) => {
         const eye = streetPoint(frame.along, frame.aside, frame.floor + 8);
         const lamps = lightsAt({
             time: frame.time,
             eye,
             train: frame.train,
             passing: frame.passing,
-            steady: this.props.steady
+            steady: this.props.steady,
+            lanes: frame.lanes
         });
         const dim = frame.open ? RIDE_DIM : STREET_DIM;
         for (const skin of this.props.lit) skin.setLamps(lamps, dim);

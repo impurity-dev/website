@@ -13,6 +13,11 @@ const TEAR_LONG = 0.22;
 const TEAR_BANDS = 11.0;
 const TEAR_SHIFT = 0.09;
 
+// which part of `sighting` a figure's cube answers to, by its seed (`SIGHTING` in `engine/voxels/town.ts`)
+const SIGHT_FIRST: f32 = 0.125;
+const SIGHT_FAR: f32 = 0.25;
+const SIGHT_NEAR: f32 = 0.375;
+
 /** How high (world `y`) things start to sway, and where they sway fully: the wards' floors stand at 5.6. */
 const SWAY_FROM = 14.0;
 const SWAY_FULL = 40.0;
@@ -168,9 +173,11 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     let hurled = material > 30.5 && material < 31.5;
     let ring = material > 24.5 && material < 25.5;
     let grasp = material > 49.5 && material < 50.5;
-    let maw = material > 50.5;
+    let maw = material > 50.5 && material < 54.5;
+    // the figure of the first walk's alleys (not a person, whose yellow eyes are a look): seen as far as `sighting` says, torn as it jumps
+    let figure = material > 54.5 && material < 56.5 && !folk;
     // judged where the cube rests, never where it has swayed to: its numbers are the same every frame
-    let alive = aliveOf(m[3].xyz, seed, folk || lash || train || hurled || ring || grasp || maw, time);
+    let alive = aliveOf(m[3].xyz, seed, folk || lash || train || hurled || ring || grasp || maw || figure, time);
 
     var centre = m[3].xyz;
     let anger = streetAnger(centre);
@@ -363,11 +370,18 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     }
     // the city gets out of a bursting mouth's way (but not the ground under you)
     let ground = (material > 12.5 && material < 14.5) || (material > 34.5 && material < 35.5) || (material > 36.5 && material < 38.5);
-    if (!maw && !folk && !train && !ground) {
+    if (!maw && !figure && !folk && !train && !ground) {
         centre = shoved(centre);
     }
     var size = alive.scale;
     var glitch = alive.glitch;
+    if (figure) {
+        let seen = select(select(select(0.0, shaderUniforms.sighting.z, abs(seed - SIGHT_NEAR) < 0.01), shaderUniforms.sighting.y, abs(seed - SIGHT_FAR) < 0.01), shaderUniforms.sighting.x, abs(seed - SIGHT_FIRST) < 0.01);
+        let torn = glitchOf(shaderUniforms.sighting.w, cubeHash(m[3].xyz), time);
+        centre += torn.shift;
+        size *= torn.scale * step(0.001, seen);
+        glitch = max(glitch, shaderUniforms.sighting.w);
+    }
     if (fit > 0.0) {
         // a person turning: jolted, torn and blinking, but never shrinking away
         let torn = glitchOf(fit * 0.45, cubeHash(vec3<f32>(seed * 91.0, input.position.y, material)), time);

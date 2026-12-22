@@ -79,5 +79,16 @@ export const PEOPLE: readonly Person[] = [
         faces: WEST,
         pose: 'stand',
         look: dressed(0.959, { height: 1.04, carries: 'bag' })
-    }
+    },
+    // and more of those waiting by the arcade's front, who now and then look at you (`looks.ts`)
+    { at: [-6, ROAD, LENGTH - 5.25], faces: EAST, pose: 'phone', look: dressed(0.113, { head: 'hood' }) },
+    { at: [HALF - 1.5, PAVED, LENGTH - 11.25], faces: WEST, pose: 'stand', look: dressed(0.377, { head: 'long', carries: 'bag' }) },
+    { at: [-(HALF - 1.5), PAVED, LENGTH - 17.25], faces: EAST, pose: 'umbrella', look: dressed(0.689, { height: 1.03 }) },
+    { at: [HALF - 1.5, PAVED, LENGTH - 24.75], faces: WEST, pose: 'phone', look: dressed(0.521, { head: 'cap' }) }
 ];
+
+/** How near the arcade's front (along the street) someone waits to be one of those who look at you. */
+const BY_THE_ARCADE = 34;
+
+/** Those of `PEOPLE` waiting by the arcade's front, as indices. */
+export const ARCADE_FOLK: readonly number[] = PEOPLE.flatMap((p, i) => (p.at[2] > LENGTH - BY_THE_ARCADE ? [i] : []));

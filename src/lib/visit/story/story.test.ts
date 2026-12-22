@@ -1382,6 +1382,24 @@ describe('the conductor', () => {
     });
 });
 
+describe('a remark', () => {
+    it('puts a crew voice’s line on the channel as a new one, in whichever beat, and the beat goes on', () => {
+        const story = new Story();
+        const heard: { who: string; text: string; serial: number }[] = [];
+        story.subscribe(({ message, serial }) => message && heard.push({ ...message, serial }));
+        story.begin();
+        upTo(story, 'roam');
+        const [beat, before] = [story.snapshot().beat, story.snapshot().serial];
+        story.remark('butler', 'Eyes on the arcade.');
+        expect(story.snapshot().message).toEqual({ who: 'butler', text: 'Eyes on the arcade.' });
+        expect(story.snapshot().serial).toBe(before + 1);
+        expect(story.snapshot().beat).toBe(beat);
+        story.remark('butler', 'Eyes on the arcade.');
+        expect(story.snapshot().serial).toBe(before + 2);
+        expect(heard.at(-1)).toMatchObject({ who: 'butler', text: 'Eyes on the arcade.' });
+    });
+});
+
 describe('killing what the city turned', () => {
     const chasing = () => {
         const story = new Story();

@@ -374,6 +374,74 @@ describe('the street coming alive, as it is drawn', () => {
     });
 });
 
+describe('the first walk and the looks, as they are drawn', () => {
+    const made = () =>
+        StreetSet.create({
+            scene: createFakeScene() as never,
+            shaders,
+            voxels,
+            settings: new Settings({ matches: () => false })
+        });
+    const sighting = () =>
+        vi
+            .mocked(setShaderUniform)
+            .mock.calls.filter(([, name]) => name === 'sighting')
+            .at(-1)?.[2];
+    const view = (extra = {}) => ({ node: 'firstEyes' as const, holding: true, lamps: [0.4, 0.9] as const, seen: [1, 0, 0] as const, tear: 0, ...extra });
+
+    it('tells the shader how seen the figure is and how torn, as the walk has it', async () => {
+        const street = await made();
+        street.walking(view({ seen: [0, 0, 1], tear: 1 }), false);
+        street.update(0.1);
+        expect(sighting()).toEqual([0, 0, 1, 1]);
+        street.walking(view({ seen: [1, 0, 0], tear: 0 }), false);
+        street.update(0.1);
+        expect(sighting()).toEqual([1, 0, 0, 0]);
+    });
+
+    it('lets the arcade people look only on the street’s own beat, once the walk is under way and not holding', async () => {
+        const arcade = streetPoint(262, 0, 8);
+        const toward = streetPoint(300, 0, 8);
+        const looks = async (beat: string | undefined, node: 'start' | 'done', holding: boolean) => {
+            const street = await made();
+            street.beat(beat as never);
+            street.seenFrom(arcade, toward);
+            street.walking(view({ node, holding }), false);
+            for (let t = 0; t < 25; t += 1) street.update(1);
+            return street.looks.left;
+        };
+        const most = (await looks('roam', 'start', false)) + 0;
+        expect(await looks('roam', 'done', false)).toBeLessThan(most);
+        expect(await looks('roam', 'done', true)).toBe(most);
+        expect(await looks('arcade', 'done', false)).toBe(most);
+        expect(await looks(undefined, 'done', false)).toBe(most);
+    });
+
+    it('lets none look who is not in view', async () => {
+        const street = await made();
+        street.beat('roam');
+        // looking away from the arcade, down the street
+        street.seenFrom(streetPoint(150, 0, 8), streetPoint(0, 0, 8));
+        street.walking(view({ node: 'done', holding: false }), false);
+        const left = street.looks.left;
+        for (let t = 0; t < 25; t += 1) street.update(1);
+        expect(street.looks.left).toBe(left);
+    });
+
+    it('has WINSLOW say it is odd once, the first time one looks', async () => {
+        const street = await made();
+        street.beat('roam');
+        street.seenFrom(streetPoint(262, 0, 8), streetPoint(300, 0, 8));
+        street.walking(view({ node: 'done', holding: false }), false);
+        const said: (string | undefined)[] = [];
+        for (let t = 0; t < 30; t += 0.5) {
+            street.update(0.5);
+            said.push(street.remarked());
+        }
+        expect(said.filter(Boolean)).toEqual(['That’s odd. Must be a bug.']);
+    });
+});
+
 describe('the crowd, as it is drawn', () => {
     it('keeps its people to turn on you, and is empty once the opening is over', async () => {
         const street = await StreetSet.create({

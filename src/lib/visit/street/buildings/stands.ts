@@ -50,7 +50,23 @@ export { EYES } from '#lib/visit/street/layout';
  * its door, down the platform, through the gates and the stairs; its spots; and `out`, a few
  * paces down from the arcade's door, where you are on the way out when something stirs.
  */
-export const STANDS_IN_ORDER = ['carriage', 'doorway', 'platform', 'gates', 'stairtop', 'stairfoot', 'mouth', 'stall', 'cafe', 'alley', 'backalley', 'out', 'door'] as const;
+export const STANDS_IN_ORDER = [
+    'carriage',
+    'doorway',
+    'platform',
+    'gates',
+    'stairtop',
+    'stairfoot',
+    'mouth',
+    'stall',
+    'cafe',
+    'lane1',
+    'alley',
+    'lane2',
+    'backalley',
+    'out',
+    'door'
+] as const;
 /** A way of the chase, run from where its leg begins to where it ends (`chase.ts`). */
 export type RunStand = `run:${string}`;
 export type Stand = (typeof STANDS_IN_ORDER)[number] | RunStand | 'falling';
@@ -86,7 +102,10 @@ const FACES: Record<(typeof STANDS_IN_ORDER)[number], Vec3Tuple> = {
     mouth: ARCADE_SIGN,
     stall: streetPoint(STALL.s + STALL.long / 2, STALL.side * (HALF - 3), FLOOR + 6.5),
     cafe: streetPoint(CAFE.s + CAFE.long / 2, CAFE.side * HALF, FLOOR + 11.5),
+    // the first walk's two stops look into the two new alleys, and the old ones keep what they had
+    lane1: intoAlley(4),
     alley: intoAlley(0),
+    lane2: intoAlley(5),
     backalley: intoAlley(1),
     out: streetPoint(0, 0, FLOOR + 9),
     door: streetPoint(ARCADE.s, 0, FLOOR + 9)
@@ -103,7 +122,9 @@ const FEET: Record<(typeof STANDS_IN_ORDER)[number], Vec3Tuple> = {
     mouth: feetAt('mouth'),
     stall: feetAt('stall'),
     cafe: feetAt('cafe'),
+    lane1: feetAt('lane1'),
     alley: feetAt('alley'),
+    lane2: feetAt('lane2'),
     backalley: feetAt('backalley'),
     out: feetAt('out'),
     door: feetAt('door')
@@ -365,7 +386,7 @@ export const onFallingCar = (at: Vec3Tuple, tilt: number, slid: readonly [number
 };
 
 /** What the head can be turned to in the street: what can be looked at, and the drop. */
-export type Regard = LookId | 'drop' | 'wreck' | 'folk' | 'pit';
+export type Regard = LookId | 'lane1' | 'lane2' | 'drop' | 'wreck' | 'folk' | 'pit';
 
 /** What the head turns to for each thing that can be looked at in the street. */
 export const LOOK_AT: Record<Regard, Vec3Tuple> = {
@@ -374,6 +395,8 @@ export const LOOK_AT: Record<Regard, Vec3Tuple> = {
     cafe: FACES.cafe,
     alley: FACES.alley,
     backalley: FACES.backalley,
+    lane1: FACES.lane1,
+    lane2: FACES.lane2,
     door: FACES.door,
     arcade: ARCADE_SIGN,
     signs: streetPoint(100, -HALF, 34),

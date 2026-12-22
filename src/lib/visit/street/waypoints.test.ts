@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { NavAgent, groundOf, lengthOfLeg } from '#lib/kit/waypoints';
 import { LEGS, RUNS, wordsOf } from '#lib/visit/street/ways/street-chase';
-import { RUN_WAYS, runEnds, STANDS_IN_ORDER, STREET_LAYOUT } from '#lib/visit/street/buildings/stands';
+import { RUN_WAYS, runEnds, standAt, STANDS_IN_ORDER, STREET_LAYOUT } from '#lib/visit/street/buildings/stands';
+import { FIRST_LANE, SECOND_LANE } from '#lib/visit/street/buildings/side-alleys';
+import { gridOf, STANDS } from '#lib/visit/street/layout';
 
 const walker = (start: string) =>
     new NavAgent({
@@ -24,8 +26,22 @@ describe('the street’s waypoints', () => {
         expect(STREET_LAYOUT.navMesh.itinerary('doorway', 'stall')).toEqual(['doorway', 'platform', 'gates', 'stairtop', 'stairfoot', 'mouth', 'stall']);
     });
 
-    it('passes the stall, then the espresso bar, on the way to the arcade', () => {
-        expect(STREET_LAYOUT.navMesh.itinerary('stall', 'out')).toEqual(['stall', 'cafe', 'alley', 'backalley', 'out']);
+    it('passes the stall, the espresso bar and the first walk’s two alleys, on the way to the arcade', () => {
+        expect(STREET_LAYOUT.navMesh.itinerary('stall', 'out')).toEqual(['stall', 'cafe', 'lane1', 'alley', 'lane2', 'backalley', 'out']);
+    });
+
+    it('has the first walk’s two stops abreast the new alleys’ mouths, and looking into them', () => {
+        for (const [stand, lane] of [
+            ['lane1', FIRST_LANE],
+            ['lane2', SECOND_LANE]
+        ] as const) {
+            expect(STANDS[stand]).toBe(lane.s + lane.wide / 2);
+            const { position, target } = standAt(stand);
+            const [u, , s] = gridOf(target);
+            expect(Math.sign(u)).toBe(lane.side);
+            expect(Math.abs(s - STANDS[stand])).toBeLessThan(0.01);
+            expect(gridOf(position)[2]).toBeCloseTo(STANDS[stand], 3);
+        }
     });
 
     it('has a way for every word of the chase, as long as the way it draws', () => {

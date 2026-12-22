@@ -70,6 +70,8 @@ const TOOTH: f32 = 52.0;
 const FEELER: f32 = 53.0;
 const EYE: f32 = 54.0;
 const CINDER: f32 = 21.0;
+const WATCHEYES: f32 = 55.0;
+const SHADE: f32 = 56.0;
 // the lamps beside the line, whose light goes by through the train: how far apart
 const LINE_LAMPS = 44.0;
 // our light: still, steady warm white (`OURS` in `engine/effects/turn.ts`), `OUR_LIGHT` here
@@ -145,8 +147,11 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let wake = emberOf(input.vWorldPos, input.vAlong, seed, time, edge) * 0.5;
         return vec4<f32>((charBody(input.vWorldPos, n) + bone + point + wake) * sunk, 1.0);
     }
-    // no moon, lamp or mist reaches it: only the distance
-    if (isMaterial(kind, VOID)) {
+    // the figure in the first walk's alleys: its eyes bright yellow, never red; it takes no light
+    if (isMaterial(kind, WATCHEYES)) {
+        return vec4<f32>(applyFog(vec3<f32>(1.0, 0.82, 0.08) * 3.2, input.fFogDistance * 0.25), 1.0);
+    }
+    if (isMaterial(kind, SHADE) || isMaterial(kind, VOID)) {
         return vec4<f32>(applyFog(vec3<f32>(0.0), input.fFogDistance * 0.25), 1.0);
     }
     // the dark seam between cubes that makes the grid read

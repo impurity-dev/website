@@ -126,7 +126,8 @@ export class Player extends Lifecycle {
                 hands: () => void (settings.reducedMotion || this.act('wake')),
                 // down hard from a move: a shudder
                 landed: () => void (settings.reducedMotion || this.head.gesture('shake')),
-                gave: () => events.emit('city.gave', {})
+                gave: () => events.emit('city.gave', {}),
+                passed: (node, bound) => events.emit('player.passed', { node, bound })
             }
         });
         this.camera = this.own(
@@ -254,6 +255,12 @@ export class Player extends Lifecycle {
         this.camera.machine.send({ type: 'stand', station });
         this.home();
     };
+
+    /** Halt the street's walker where it next steps (the first walk's stops): it is on again with `resume`. */
+    halt = () => this.feet.halt();
+
+    /** The street's walker on its way again, to where it was going. */
+    resume = () => this.feet.resume();
 
     /** The realm's own clock begins again, and the viewer's orbit is forgotten. */
     home = () => {

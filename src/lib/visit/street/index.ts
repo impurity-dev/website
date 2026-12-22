@@ -47,3 +47,6 @@ export {
     type Regard,
     type Stand
 } from '#lib/visit/street/buildings/stands';
+
+export type { StreetEvents } from './messages';
+export { Walk, WALK_SEED, type WalkView } from '#lib/visit/street/folk/walk';

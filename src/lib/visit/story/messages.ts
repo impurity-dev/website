@@ -2,7 +2,7 @@ import type { AttackId } from '#lib/content/attacks';
 import type { None } from '#lib/core/messaging/channels';
 import type { Deed, Gesture } from '#lib/kit/explore';
 import type { ChaseWay, Husk } from '#lib/visit/street';
-import type { BeatId, Place } from '#lib/visit/story/script/story-script';
+import type { BeatId, Place, Speaker } from '#lib/visit/story/script/story-script';
 import type { Reply, Station, StoryEvent, Where } from './story';
 
 export type StoryEvents = {
@@ -46,6 +46,8 @@ export type OpeningCommands = {
     'opening.input': { line: string; unseen: boolean; via?: 'tab' | 'history' };
     /** Put away the crew's tip on show. */
     'opening.dismissTip': None;
+    /** A voice of the crew says a line on the channel (the first walk's WINSLOW, outside any beat's script). */
+    'opening.remark': { who: Speaker; text: string };
 };
 
 export type OpeningReplies = {

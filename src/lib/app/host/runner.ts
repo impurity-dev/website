@@ -62,6 +62,8 @@ export class WorldRunner extends Lifecycle {
             commands.handle('world.step', ({ way }) => void this.host.step(way)),
             commands.handle('world.turn', ({ way }) => this.host.turn(way)),
             events.on('shell.facing', (facing) => this.host.face(facing)),
+            // WINSLOW's line in the first walk (the street says it; the story puts it on the channel)
+            events.on('walk.spoke', ({ who, text }) => commands.dispatch('opening.remark', { who, text })),
             // the opening says where you stand and what you look at; the world follows
             events.on('opening.stood', (stood) => this.stand(stood)),
             events.on('opening.regarded', (regarded) => this.regard(regarded)),

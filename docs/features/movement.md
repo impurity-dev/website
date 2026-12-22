@@ -31,6 +31,9 @@ with a body (knees to just over the eyes) and finds nothing solid: `street/town/
 - `Blocks.keepOut` is judged at the cube's snapped centre, where it is drawn.
 - A step is no clip: a cube under the knees is walked over.
 
+The street's walker says each stand it passes (`player.passed`, bound for where it goes), and can be halted and set on again
+(`Player.halt`, `resume`): the first walk's stops (`visit/street/folk/walk.ts`) are that.
+
 `Traveller`: `go`, `stop`, `place`, `rate` (hurry, reduced motion), `walked` (steps, bob).
 `player/feet/character-controller.ts` holds the opening's street, causeway and arcade travellers. The arcade's table
 is carried into the street's building and joined at its door (`arcade-ground.ts`): in and out is on

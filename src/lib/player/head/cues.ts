@@ -13,9 +13,10 @@ import type { ShellEvents } from '#lib/kit/shell';
 import type { RewardEvents } from '#lib/kit/rewards';
 import type { WatcherEvents } from '#lib/kit/watcher';
 import type { CityEvents, HubEvents } from '#lib/visit/city';
+import type { StreetEvents } from '#lib/visit/street';
 
 /** The events a cue can be made on (a part of what the visit says: `app/stage/messages.ts` has them all). */
-type Events = ShellEvents & RewardEvents & WatcherEvents & CityEvents & HubEvents;
+type Events = ShellEvents & RewardEvents & WatcherEvents & CityEvents & HubEvents & StreetEvents;
 import type { DeedVerb } from '#lib/kit/explore';
 
 export type Cue<K extends keyof Events = keyof Events> = {
@@ -44,6 +45,8 @@ export const CUES: readonly Cue[] = [
         on: 'city.waypoint',
         gesture: ({ kind, node }) => (kind !== 'arrived' ? undefined : node.includes('tower') ? 'tower' : 'first')
     }),
+    // WINSLOW's line in the first walk calls the head to the arcade for a moment; it comes back of itself
+    cue({ on: 'walk.called', gesture: () => undefined, glance: ({ to }) => to }),
     // a drone killed from the prompt: a beat of the head on it, then release
     cue({ on: 'service.killed', gesture: () => 'kill' }),
     cue({

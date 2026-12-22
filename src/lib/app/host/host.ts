@@ -23,7 +23,7 @@ import { applyTheme, isBeatable, isFocusable, isPingable, isQuiet, isSpeaker, is
 import { FrameSystems, SYSTEMS } from './frame-systems';
 import { buildWorld, type WorldAssets } from './world-build';
 import { worldToScreen } from '#lib/engine/scene/framing';
-import { WRECK_WAY, type ChaseWay, type Husk, type Regard } from '#lib/visit/street';
+import { Walk, WALK_SEED, WRECK_WAY, type ChaseWay, type Husk, type Regard } from '#lib/visit/street';
 import { TUTORIAL } from '#lib/visit/story';
 import { BASE_FOV } from '#lib/engine/scene/transition';
 import { Player, type WristListener } from '#lib/player/world';
@@ -34,6 +34,7 @@ import type { Avatar } from '#lib/visit/city/metropolis/index';
 import type { Live } from '#lib/sims/system';
 import type { DroneFleet, Outages } from '#lib/kit/watcher';
 import { BuildIn } from './build-in';
+import { FirstWalk } from '#lib/app/host/walk/first-walk';
 import { Intro, type IntroListener } from '#lib/app/host/arrival/arrival-intro';
 import { HuntRig } from './hunt-rig';
 import { eraAt } from '#lib/app/host/arrival/arrival-era';
@@ -110,6 +111,8 @@ export class WorldHost extends HostBase {
     readonly intro: Intro;
     /** The visitor: the camera, head, feet and arms. */
     readonly player: Player;
+    /** The first walk down the street: its two alleys and the figure in them. */
+    readonly walk: FirstWalk;
     renderer: Renderer | undefined;
     /** What a frame costs, when asked to be measured (`FramePerf`). */
     readonly perf: FramePerf;
@@ -159,6 +162,7 @@ export class WorldHost extends HostBase {
             if (way === WRECK_WAY && move === 'leap') this.street?.leaveCar();
         });
         this.listen(this.events, 'city.gave', () => this.street?.board());
+        this.walk = this.own(new FirstWalk({ walk: new Walk({ seed: WALK_SEED, reduced: this.settings.reducedMotion }), events: this.events, host: this }));
         this.frames = props.parts.frames({ host: this, events: this.events, settings: this.settings, canvas: this.canvas });
         this.frames.register();
         this.intro = props.parts.intro({
@@ -369,6 +373,7 @@ export class WorldHost extends HostBase {
     /** The opening is at `beat`: every realm takes it at once, or when it is built. */
     beat = (beat: BeatId | undefined) => {
         this.at = beat;
+        this.walk.at(beat);
         this.hub?.era?.(eraAt(beat));
         for (const realm of this.realms.values()) if (isBeatable(realm)) realm.beat(beat);
         this.hush();

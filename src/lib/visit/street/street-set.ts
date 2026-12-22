@@ -30,6 +30,8 @@ import { Whiff, WHIFF_BELOW } from '#lib/visit/street/fx/whiff';
 import { drones, flyingLights, hoverCars } from '#lib/visit/street/town/sky';
 import { screenState, streetHolograms, streetScreens } from '#lib/visit/street/signage/ads';
 import { LURK, lurks } from '#lib/visit/street/buildings/side-alleys';
+import { LAMPS_BEFORE, WALK_SEED, type WalkView } from '#lib/visit/street/folk/walk';
+import { Looks, lookersAt, looksAllowed } from '#lib/visit/street/folk/looks';
 import { sinceLaid, townHolograms } from '#lib/visit/street/signage/street-holograms';
 import { ignite } from '#lib/engine/effects/light/ignite';
 import { neonState } from '#lib/visit/street/signage/street-neon';
@@ -109,6 +111,12 @@ export class StreetSet extends Lifecycle {
     readonly whiff: InstanceType<typeof Whiff>;
     /** How long it has stood: what its train runs to. */
     time = 0;
+    /** What the first walk asks of its two alleys: their lamps, and how seen and torn the figure in them is. */
+    private walk: Pick<WalkView, 'node' | 'holding' | 'lamps' | 'seen' | 'tear'> = { node: 'start', holding: false, lamps: LAMPS_BEFORE, seen: [0, 0, 0], tear: 0 };
+    /** Whether a line is being typed: nothing is said over it. */
+    private typing = false;
+    /** The arcade people who now and then look at you with yellow eyes, and glitch back (`folk/looks.ts`). */
+    readonly looks: Looks;
     /** What has happened to it in the opening, and how far each has got on screen (0..1). */
     private marks: Marks = marksAt(undefined);
     private shut = 0;
@@ -137,8 +145,9 @@ export class StreetSet extends Lifecycle {
     readonly fightFx: FightFx;
     /** How many fights are on (a spectacle waits for none). */
     engaged = 0;
-    /** Where your eyes are, in the world. */
+    /** Where your eyes are, in the world, and what they rest on. */
     eye: Vec3Tuple = [0, 0, 0];
+    private gaze: Vec3Tuple | undefined;
     /** Seconds into the fall, and since the portal began to open under you; how each attack went. */
     falling: number | undefined;
     private opened: number | undefined;
@@ -170,6 +179,7 @@ export class StreetSet extends Lifecycle {
         this.train = new TrainRun();
         const { scene, shaders, voxels, cubes } = props;
         this.steadyLight = props.settings.reducedMotion;
+        this.looks = new Looks({ seed: WALK_SEED + 1, reduced: this.steadyLight });
         this.cubes = cubes;
         this.fightFx = new FightFx({ pack: this.pack, steady: this.steadyLight });
         this.people = new StreetPeople({ host: this });
@@ -493,6 +503,7 @@ export class StreetSet extends Lifecycle {
     /** Where the eyes are, in the world. */
     seenFrom = (eye: Vec3Tuple, target?: Vec3Tuple) => {
         this.eye = eye;
+        this.gaze = target;
         if (target) this.pack.watch(eye, target);
         const [x, , z] = eye;
         const [ox, oz, ax, az] = this.line;
@@ -513,6 +524,19 @@ export class StreetSet extends Lifecycle {
 
     /** Where no sea is drawn under it: the street stands over the dark (a ledge all along). */
     hole = () => (this.shown ? hole() : undefined);
+
+    /** The first walk's alleys as it has them this frame (`Walk.view`). */
+    walking = (view: Pick<WalkView, 'node' | 'holding' | 'lamps' | 'seen' | 'tear'>, typing: boolean) => {
+        this.walk = view;
+        this.typing = typing;
+    };
+
+    /** What WINSLOW says of the first of the arcade people to look at you, when it is time. */
+    remarked = () => this.looks.takeLine();
+
+    /** The looks go on: whoever of the arcade people is in view may turn to you, off the walk's stops and the street's own beat. */
+    private looking = (dt: number) =>
+        this.looks.tick({ dt, allowed: this.shown && looksAllowed(this.at, this.walk), options: lookersAt(this.eye, this.gaze), typing: this.typing });
 
     update = (dt: number) => {
         this.time += dt;
@@ -537,6 +561,8 @@ export class StreetSet extends Lifecycle {
             this.falls.slice(1).map((f) => f ?? -1),
             this.line
         );
+        this.parts.skin.setSighting(this.walk.seen, this.walk.tear);
+        this.looking(dt);
         this.fallStream();
         this.plunging();
         const { lash, hurl } = attacksAt(this.falling, this.outcomes);
@@ -562,7 +588,8 @@ export class StreetSet extends Lifecycle {
             floor: FLOOR,
             train: this.train.offset,
             passing: flyingLights(this.flyers, this.time, streetPoint(this.along, this.aside, FLOOR + 8)),
-            open: this.air() !== undefined
+            open: this.air() !== undefined,
+            lanes: this.walk.lamps
         });
         // the city breaking tears the picture; the more of your signal it has, the more
         const tearing = tearOf(!this.steadyLight && this.alive !== undefined, this.strained);

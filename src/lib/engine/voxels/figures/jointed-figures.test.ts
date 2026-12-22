@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Material } from '#lib/engine/voxels/town';
 import { figureMatrices, jointFrames, swapAt, type Figure, type Stance } from './jointed-figures';
 
 const figure: Figure = {
@@ -63,6 +64,23 @@ describe('figureMatrices', () => {
 
         expect(part(0).every((n) => n === 0)).toBe(true);
         expect(part(1).some((n) => n !== 0)).toBe(true);
+    });
+
+    it('lights the eyes of a stare the figure’s own yellow when glaring, shows none when not, and as before when not said', () => {
+        const eyed: Figure = { ...figure, parts: [{ at: [0, 3, 0], size: [1, 1, 1], material: Material.Amber, form: 'stare' }], joints: [] };
+        const material = (extra: Partial<Stance>) => figureMatrices([eyed], [stance({ turn: 0, ...extra })])[11] % 64;
+        // nothing is shown without a turn, and with it as the turn has it (amber)
+        expect(figureMatrices([eyed], [stance()]).every((n) => n === 0)).toBe(true);
+        expect(material({})).toBe(Material.Amber);
+        // glaring: the yellow; not glaring: gone
+        expect(figureMatrices([eyed], [stance({ turn: 0, glare: true })])[11] % 64).toBe(Material.WatchEyes);
+        expect(figureMatrices([eyed], [stance({ turn: 0, glare: false })]).every((n) => n === 0)).toBe(true);
+    });
+
+    it('tears a glaring figure by its glitch, and the glitch is in the first column’s last number', () => {
+        const eyed: Figure = { ...figure, parts: [{ at: [0, 3, 0], size: [1, 1, 1], material: Material.Skin }], joints: [] };
+        expect(figureMatrices([eyed], [stance({ turn: 0, glitch: 0.7, glare: true })])[3]).toBeCloseTo(0.7);
+        expect(figureMatrices([eyed], [stance({ glitch: 0.7 })])[3]).toBe(0);
     });
 
     it('drops every cube once fully digitised', () => {

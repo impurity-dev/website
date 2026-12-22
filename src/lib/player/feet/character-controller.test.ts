@@ -14,6 +14,7 @@ const setup = (reduced = false) => {
     const step = vi.fn();
     const home = vi.fn();
     const move = vi.fn();
+    const passed = vi.fn();
     let inHub = true;
     const rig: Pose = { position: [-600, 30, 0], target: [-500, 30, 0] };
     const characterController = new CharacterController({
@@ -22,7 +23,7 @@ const setup = (reduced = false) => {
             rig: () => rig,
             onCar: (at) => at
         },
-        body: { step, home, moved: move, hands: vi.fn(), landed: vi.fn(), gave: vi.fn() },
+        body: { step, home, moved: move, hands: vi.fn(), landed: vi.fn(), gave: vi.fn(), passed },
         settings: new Settings({ matches: () => reduced })
     });
     characterController.stance.start();
@@ -31,7 +32,7 @@ const setup = (reduced = false) => {
         for (let t = 0; t < seconds; t += 0.05) last = characterController.guide(characterController.stance.send, 0.05, false) ?? last;
         return last;
     };
-    return { characterController, step, home, move, frames, away: () => (inHub = false) };
+    return { characterController, step, home, move, passed, frames, away: () => (inHub = false) };
 };
 
 describe('the feet in the opening', () => {
@@ -312,7 +313,7 @@ describe('the feet on every way of the run, with the motion asked for and with l
         const onCar = vi.fn((at: [number, number, number]) => [at[0], at[1] + 1, at[2]] as [number, number, number]);
         const controller = new CharacterController({
             world: { inHub: () => true, rig: () => ({ position: [0, 0, 0], target: [0, 0, 1] }), onCar },
-            body: { step, home: vi.fn(), moved: vi.fn(), hands: vi.fn(), landed: vi.fn(), gave: vi.fn() },
+            body: { step, home: vi.fn(), moved: vi.fn(), hands: vi.fn(), landed: vi.fn(), gave: vi.fn(), passed: vi.fn() },
             settings: new Settings({ matches: () => false })
         });
         controller.stance.start();
@@ -320,5 +321,59 @@ describe('the feet on every way of the run, with the motion asked for and with l
         for (let t = 0; t < 1; t += 0.05) controller.guide(controller.stance.send, 0.05, false);
 
         expect(onCar).toHaveBeenCalled();
+    });
+});
+
+describe('the feet on the street: passing, halting and going on', () => {
+    const toDoor = () => {
+        const made = setup();
+        const { characterController } = made;
+        characterController.stance.send({ type: 'stand', station: 'mouth' });
+        made.frames(2);
+        characterController.stance.send({ type: 'stand', station: 'door' });
+        return made;
+    };
+
+    it('tells each stand it goes by on the street, bound for where it is going', () => {
+        const { frames, passed } = toDoor();
+        frames(40);
+        const nodes = passed.mock.calls.map(([node]) => node);
+        expect(nodes).toEqual(expect.arrayContaining(['stall', 'cafe', 'lane1', 'lane2']));
+        expect(nodes.indexOf('stall')).toBeLessThan(nodes.indexOf('cafe'));
+        expect(nodes.indexOf('lane1')).toBeLessThan(nodes.indexOf('lane2'));
+        expect(passed.mock.calls.every(([, bound]) => bound === 'door')).toBe(true);
+    });
+
+    it('halts where it stands when told, holds there, and goes on to where it was bound', () => {
+        const { characterController, frames, passed } = toDoor();
+        let halted: Pose | undefined;
+        for (let i = 0; i < 800 && !halted; i++) {
+            frames(0.05);
+            if (passed.mock.calls.some(([node]) => node === 'lane1')) {
+                characterController.halt();
+                halted = frames(0.05);
+            }
+        }
+        expect(halted).toBeDefined();
+        const feet = characterController.feet.street;
+        expect(feet.target).toBeUndefined();
+        const held = frames(3)!;
+        expect(Math.hypot(held.position[0] - halted!.position[0], held.position[2] - halted!.position[2])).toBeLessThan(0.3);
+        characterController.resume();
+        expect(feet.target).toBe('door');
+        const on = frames(60)!;
+        const door = standAt('door').position;
+        expect(Math.hypot(on.position[0] - door[0], on.position[2] - door[2])).toBeLessThan(0.5);
+    });
+
+    it('does nothing for a resume when it is already on its way, or has nowhere to go', () => {
+        const { characterController, frames } = toDoor();
+        frames(1);
+        const target = characterController.feet.street.target;
+        characterController.resume();
+        expect(characterController.feet.street.target).toBe(target);
+        const idle = setup().characterController;
+        idle.resume();
+        expect(idle.feet.street.target).toBeUndefined();
     });
 });

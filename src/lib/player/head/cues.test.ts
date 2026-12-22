@@ -29,6 +29,14 @@ describe('what the head does about what happens', () => {
         expect(head.glance).toHaveBeenCalledWith('ledger');
     });
 
+    it('turns the head to what the first walk calls it to, with no gesture, and lets it come back of itself', () => {
+        const { events, head } = heard();
+        events.emit('walk.called', { to: 'street:arcade' });
+        expect(head.glance).toHaveBeenCalledWith('street:arcade');
+        expect(head.gesture).not.toHaveBeenCalled();
+        expect(head.act).not.toHaveBeenCalled();
+    });
+
     it('dodges what is escaped and jolts at what is seen, and does nothing for the rest', () => {
         const { events, head } = heard();
         events.emit('watcher.acted', { what: 'evaded' });

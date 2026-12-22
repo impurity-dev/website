@@ -25,6 +25,7 @@ import type { IdentityEvents } from '#lib/kit/identity';
 import type { ArcadeEvents } from '#lib/visit/arcade';
 import type { WristCommands, WristEvents } from '#lib/player/wrist';
 import type { PlayerEvents } from '#lib/player';
+import type { StreetEvents } from '#lib/visit/street';
 
 /** Handled by the director, which alone starts and stops stages. */
 type StageCommands = {
@@ -80,7 +81,8 @@ export type Events = ShellEvents &
     IntrusionEvents &
     IdentityEvents &
     WristEvents &
-    PlayerEvents;
+    PlayerEvents &
+    StreetEvents;
 
 /** The two channels, passed around together. */
 export type Messaging = {

@@ -114,6 +114,9 @@ export class LatticeSkin extends Lifecycle {
                 // what has happened to the street: doors shut and the camera turned (0 to 1), and
                 // seconds since the city came alive and since the shutter gave way (-1: not yet)
                 { name: 'marks', type: 'vec4<f32>', defaultValue: [0, 0, -1, -1] },
+                // the figure of the first walk's alleys: how seen it is at the first alley, far and near in the
+                // second (0 to 1), and how hard it is torn (0 to 1)
+                { name: 'sighting', type: 'vec4<f32>', defaultValue: [0, 0, 0, 0] },
                 // seconds since each stretch of the street began to fall away (-1: not yet)
                 { name: 'fall', type: 'vec4<f32>', defaultValue: [-1, -1, -1, -1] },
                 // seconds since the city's lash came out (-1: not yet), how far the train's doors are
@@ -239,6 +242,9 @@ export class LatticeSkin extends Lifecycle {
         setShaderUniform(this.material, 'fall', [...fall]);
         setShaderUniform(this.material, 'streetLine', [...line]);
     };
+
+    /** The figure of the first walk's alleys: how seen it is in each place (0 to 1), and how hard it is torn. */
+    setSighting = (seen: readonly [first: number, far: number, near: number], torn: number) => setShaderUniform(this.material, 'sighting', [...seen, torn]);
 
     /**
      * What the city does to you: its lash (seconds since it came out, -1: not, and where in the

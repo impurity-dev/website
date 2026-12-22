@@ -10,6 +10,10 @@ export type ShellEvents = {
     'shell.viewed': { dir: string; file: string | undefined };
     /** What the line being typed is about, if anything: the head turns to it. */
     'shell.facing': { what: string | undefined; strength: number };
+    /** Whether a line is being typed (something is in the prompt): nothing is said over it. */
+    'shell.typing': { typing: boolean };
+    /** A line was run, as though typed: any word at all (the first walk lets go of its stops by it). */
+    'shell.typed': { line: string };
     /** Files of the place the visitor is in have been read. */
     'shell.read': { paths: string[] };
     /** The shell picked these paths out. */

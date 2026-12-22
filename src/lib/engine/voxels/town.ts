@@ -103,8 +103,18 @@ export const Material = {
     /** An eye of one (`visit/street/plunge/mouth.ts`): on its lip, and on its tentacles' tips. `along` 0 is the slit, 1 the iris. */
     Eye: 54,
     /** (21 is free of the maw's, which takes every id over 50.) The wall burning away round where a bay is fixed to it: charred, embers in the char, a wash of heat out from the bay. `along` 0 at the bay, 1 at the edge of the burn. */
-    Cinder: 21
+    Cinder: 21,
+    /**
+     * The eyes of the figure in the first walk's two alleys (`visit/street/folk/walk.ts`): bright yellow,
+     * lit only while the walk has the figure seen (`sighting`), by the cube's seed (`SIGHTING`). Nothing else wears them but the looks.
+     */
+    WatchEyes: 55,
+    /** The figure's own dark: a silhouette that takes no light, shown and torn as its eyes are. */
+    Shade: 56
 } as const;
+
+/** Which of the `sighting` uniform's parts a figure's cube answers to, by its seed (mirrored in `town.vertex.wgsl`). */
+export const SIGHTING = { first: 0.125, far: 0.25, near: 0.375 } as const;
 export type MaterialId = (typeof Material)[keyof typeof Material];
 
 /** Added to a cube's material when it is aboard the train: whatever it is, it is carried with it. */

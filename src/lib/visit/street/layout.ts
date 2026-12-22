@@ -99,8 +99,12 @@ export const STANDS = {
     mouth: 0,
     stall: 58,
     cafe: 82,
+    /** Abreast the mouth of the first new alley, where the first walk halts (`folk/walk.ts`). */
+    lane1: 97.5,
     /** Before the mouths of the first two side alleys. */
     alley: 112.5,
+    /** Abreast the second new alley's mouth. */
+    lane2: 124.5,
     backalley: 136.5,
     out: LENGTH - 32,
     door: LENGTH - 12

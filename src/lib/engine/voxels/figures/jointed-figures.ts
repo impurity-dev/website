@@ -10,7 +10,7 @@ import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { LatticeSkin } from '#lib/engine/voxels/lattice/lattice-skin';
 import type { VoxelFactory } from '#lib/engine/voxels/lattice/factory';
-import { ABOARD, FOLK, type MaterialId } from '#lib/engine/voxels/town';
+import { ABOARD, FOLK, Material, type MaterialId } from '#lib/engine/voxels/town';
 
 /** A hinge, in the figure's own `[ahead, up, right]`. */
 export type Joint = {
@@ -66,6 +66,12 @@ export type Stance = {
      * drop out a few at a time (`swapAt`), none left at 1.
      */
     digital?: number;
+    /**
+     * Whether the eyes they have on you are lit, with `turn`: the bright yellow of the first walk's figure
+     * (`Material.WatchEyes`) in place of the turn's amber, for someone who looks at you and glitches back
+     * (`visit/street/folk/looks.ts`); false, they are not shown (pale, glitching); not given, as the turn has them.
+     */
+    glare?: boolean;
 };
 
 /** The coarse grid a digitising figure's cubes snap to, and their side. */
@@ -116,7 +122,7 @@ const partCount = (figures: readonly Figure[]) => figures.reduce((n, f) => n + f
 export const figureMatrices = (figures: readonly Figure[], stances: readonly Stance[], out: Float32Array<ArrayBuffer> = new Float32Array(partCount(figures) * 16)) => {
     let o = 0;
     figures.forEach((figure, i) => {
-        const { at, facing, angles, lift = 0, hidden, turn, glitch = 0, digital = 0 } = stances[i];
+        const { at, facing, angles, lift = 0, hidden, turn, glitch = 0, digital = 0, glare } = stances[i];
         if (hidden) {
             out.fill(0, o, (o += figure.parts.length * 16));
             return;
@@ -129,7 +135,7 @@ export const figureMatrices = (figures: readonly Figure[], stances: readonly Sta
         const straight = [world(REST.x), world(REST.y), world(REST.z)] as const;
         const folk = turn === undefined ? 0 : FOLK;
         for (const [p, part] of figure.parts.entries()) {
-            const unwatching = part.form === 'stare' && turn === undefined;
+            const unwatching = part.form === 'stare' && (turn === undefined || glare === false);
             if (unwatching || (part.form && (part.form === 'monster') !== (turn ?? 0) >= swapAt(p))) {
                 out.fill(0, o, (o += 16));
                 continue;
@@ -145,7 +151,7 @@ export const figureMatrices = (figures: readonly Figure[], stances: readonly Sta
             const [w, h, d] = part.size;
             out.set([x[0] * w, x[1] * w, x[2] * w, folk ? glitch : 0], o);
             out.set([y[0] * h, y[1] * h, y[2] * h, figure.seed], o + 4);
-            const material = part.material + (figure.aboard ? ABOARD : 0) + folk;
+            const material = (glare && part.form === 'stare' ? Material.WatchEyes : part.material) + (figure.aboard ? ABOARD : 0) + folk;
             out.set([z[0] * d, z[1] * d, z[2] * d, material], o + 8);
             out.set([at[0] + px, at[1] + py + lift, at[2] + pz, 1], o + 12);
             if (digital > 0.15) {

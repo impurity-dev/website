@@ -2,7 +2,7 @@ import type { Deed } from '#lib/kit/explore';
 import { blockOf } from '#lib/visit/street/ways/moves';
 import { isChaseWay, LEGS } from '#lib/visit/street/ways/street-chase';
 import type { Vec3Tuple } from '#lib/engine/math/math';
-import { posedFigure, posedStances } from '#lib/engine/voxels/figures/person';
+import { posedFigure, posedStances, type Person } from '#lib/engine/voxels/figures/person';
 import { PEOPLE } from '#lib/visit/street/folk/people';
 import { type Walker } from '#lib/visit/street/folk/crowd';
 import { personFigure } from '#lib/engine/voxels/figures/person';
@@ -73,10 +73,23 @@ export class StreetPeople {
         });
     };
 
+    /** One of the arcade people, looking at you now and then: head round, eyes lit yellow, then torn and back as they were (`looks.ts`). */
+    private looking = (stance: Stance, person: Person) => {
+        const { turn, yellow, tear } = this.host.looks.view();
+        const round = watching(person, stance, [this.host.eye[0], this.host.eye[2]], turn);
+        return { ...round, turn: 0, glitch: tear, glare: yellow };
+    };
+
     regularStances = () => {
         const k = this.host.stared === undefined ? 0 : Math.min(1, this.host.stared / STARING);
+        const look = this.host.looks.view();
         return posedStances(PEOPLE, STREET_FRAME, this.host.idle()).map((stance, i) => {
             const person = PEOPLE[i];
+            if (look.person === i && !k)
+                return this.host.fightFx.process(
+                    { ...this.looking(stance, person), hidden: this.left(person.look.seed, [stance.at[0], FLOOR + 1, stance.at[2]]) },
+                    HUSKS.chasers + HUSKS.walkers + i
+                );
             const turned = k ? watching(person, stance, [this.host.eye[0], this.host.eye[2]], k) : stance;
             return this.host.fightFx.process(
                 {

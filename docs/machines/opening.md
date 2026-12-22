@@ -196,6 +196,61 @@ stateDiagram-v2
   leaving --> strolling
 ```
 
+## The first walk and the looks (`visit/street/folk/walk.ts`, `looks.ts`)
+
+`Walk` (a `WalkMachine` of `WalkNodeState`s) is moved by the walker passing a stand (`player.passed`),
+by time (`tick`) and by any typed word (`typed`); the beat leaving `roam` ends it for good (`leave`).
+It plays once. `HOLDING` states stand the walker still (`Player.halt`, `resume`).
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> start
+  start --> shops : passed stall or cafe, bound down the road
+  start --> firstStop : passed lane1
+  shops --> firstStop : passed lane1
+  firstStop --> firstFlicker : time
+  firstFlicker --> firstEyes : time (6 s at most)
+  firstEyes --> firstRelease : the lamp goes out
+  firstStop --> firstRelease : a word typed
+  firstFlicker --> firstRelease : a word typed
+  firstEyes --> firstRelease : a word typed
+  firstRelease --> secondStop : passed lane2
+  start --> secondStop : passed lane2
+  shops --> secondStop : passed lane2
+  secondStop --> secondFlash : time
+  secondFlash --> secondJump : time
+  secondJump --> secondDecoy : time
+  secondDecoy --> secondLookback : his line's time, or a word
+  secondLookback --> secondGone : time
+  secondStop --> secondGone : a word typed
+  secondFlash --> secondGone : a word typed
+  secondJump --> secondGone : a word typed
+  secondLookback --> secondGone : a word typed
+  secondGone --> done : time
+  start --> done : leave
+  shops --> done : leave
+  firstRelease --> done : leave
+```
+
+(`leave`, from any other state too, goes to `done`.) The looks are a layer under it (`Looks`, a
+`LookMachine` of `LookState`s), seeded, one person of those by the arcade at a time, only in `roam`
+once the walk is under way and never at one of its stops (any look in hand ends where it is):
+
+```mermaid
+stateDiagram-v2
+  [*] --> normal
+  normal --> turning : the gap passes, someone by the arcade is in view
+  turning --> staring : the head is round
+  staring --> glitching : the stare's time
+  glitching --> normal : torn, then as they were
+  glitching --> noticed : the first time, nothing being typed
+  noticed --> normal : his line's time
+  turning --> normal : the walk holds you
+  staring --> normal : the walk holds you
+  glitching --> normal : the walk holds you
+```
+
 ## lessons (the arcade)
 
 The lesson on offer is the first not yet done; done out of turn, a lesson still counts. So any

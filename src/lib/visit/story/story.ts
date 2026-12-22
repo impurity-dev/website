@@ -300,6 +300,9 @@ export class Story {
         this.set({ message: { who: 'conductor', text: due.text }, serial: this.state.serial + 1 });
     };
 
+    /** A voice of the crew says a line on the channel, whichever beat it is (it is not the beat's own). */
+    remark = (who: Speaker, text: string) => this.set({ message: { who, text }, serial: this.state.serial + 1 });
+
     /**
      * The Watcher laughs or remarks as it hits you: a new line on the channel from it, at most one
      * every few seconds, whatever else is being said.

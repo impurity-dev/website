@@ -327,6 +327,7 @@
 
     const run = (line: string, via?: 'tab' | 'history') => {
         terminal.input(line);
+        events.emit('shell.typed', { line });
         const before = lines.length;
         showing = false;
         walked = false;
@@ -408,6 +409,7 @@
     const facingWhat = $derived(facing?.what);
     const facingStrength = $derived(facing?.strength ?? 0);
     $effect(() => events.emit('shell.facing', { what: facingWhat, strength: facingStrength }));
+    $effect(() => events.emit('shell.typing', { typing: input.length > 0 }));
     /** What is being looked at, offered at the prompt. */
     let offer = $state<string | undefined>();
     /** The processes in sight, the nearest first: what Tab after `kill ` takes. */

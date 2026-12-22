@@ -35,13 +35,15 @@ import {
     inAlley,
     DARK,
     ALLEYS,
+    FIRST_LANE,
+    SECOND_LANE,
     CAFE,
     CAFE_STEAM,
     CUP_STEAM,
     PAVED,
     STREET_FRAME
 } from './street';
-import { ARCADE_ROOM } from './layout';
+import { ARCADE_ROOM, STANDS } from './layout';
 import { inWay } from '#lib/visit/street/town/clearance';
 import { moverAt } from '#lib/engine/voxels/figures/movers';
 import { critters } from '#lib/visit/street/folk/critters';
@@ -406,12 +408,28 @@ describe('the side alleys', () => {
     const filled = new Set(blocks.map((b) => b.at.join()));
     const half = FINE / 2;
 
-    it('are two either side, apart from one another, in the long stretch past the espresso bar', () => {
-        expect(ALLEYS.map((a) => a.side).sort()).toEqual([-1, -1, 1, 1]);
+    it('are two either side and two more, apart from one another, in the long stretch past the espresso bar', () => {
+        expect(ALLEYS.map((a) => a.side).sort()).toEqual([-1, -1, 1, 1, 1, 1]);
         for (const a of ALLEYS) {
             expect(a.s).toBeGreaterThan(CAFE.s + CAFE.long);
             expect(a.s + a.wide).toBeLessThan(ARCADE.s);
+            // a gap between neighbours on one side, wide enough to walk
+            for (const b of ALLEYS.filter((o) => o !== a && o.side === a.side && o.s > a.s)) expect(b.s - (a.s + a.wide)).toBeGreaterThan(4);
         }
+    });
+
+    it('keeps the old four where they were, and the two of the first walk after them in the list', () => {
+        expect(ALLEYS.slice(0, 4).map((a) => [a.s, a.side])).toEqual([
+            [108, -1],
+            [133.5, 1],
+            [162, -1],
+            [186, 1]
+        ]);
+        expect(ALLEYS.slice(4)).toEqual([FIRST_LANE, SECOND_LANE]);
+        expect(FIRST_LANE.s).toBeLessThan(SECOND_LANE.s);
+        expect(FIRST_LANE.s).toBeLessThan(STANDS.alley);
+        expect(SECOND_LANE.s).toBeGreaterThan(STANDS.alley);
+        expect(SECOND_LANE.s + SECOND_LANE.wide).toBeLessThan(STANDS.backalley);
     });
 
     it('are dead ends: walled at the back and sides and roofed, no way through for the eye', () => {
