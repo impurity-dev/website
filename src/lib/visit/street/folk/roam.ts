@@ -7,11 +7,11 @@
 import type { PlaceDef, Thing } from '#lib/kit/explore';
 import { drink, eat, ESPRESSO_CARD, FED, HOURS, NOODLE_MENU, use, type Fed } from '#lib/visit/street/buildings/stall-menus';
 
-export const SPOTS = ['mouth', 'stall', 'cafe', 'alley', 'backalley', 'door'] as const;
+export const SPOTS = ['mouth', 'stall', 'cafe', 'lane1', 'alley', 'backalley', 'lane2', 'door'] as const;
 export type Spot = (typeof SPOTS)[number];
 
 /** The spots at the side alleys: walked to only by someone who looks for them. */
-const ALLEY_SPOTS: readonly Spot[] = ['alley', 'backalley'];
+const ALLEY_SPOTS: readonly Spot[] = ['lane1', 'alley', 'backalley', 'lane2'];
 
 /** What the head can be turned to in the street: a spot, or a thing seen from anywhere. */
 export const LOOKS = [...SPOTS, 'arcade', 'signs', 'lanterns', 'vending', 'wires', 'rail', 'shutter', 'cook', 'barista', 'machine', 'people', 'dogs', 'eye'] as const;
@@ -136,16 +136,20 @@ export const STREET: PlaceDef<Spot, Fed> = {
     called: {
         mouth: 'the shut end of the street',
         cafe: 'the espresso bar',
+        lane1: 'the first long alley, on the right',
         alley: 'the alley’s mouth',
         backalley: 'the back alley',
+        lane2: 'the second long alley, on the left',
         door: "the arcade's door"
     },
     views: {
         mouth: 'the shut end of the street: the shutter down behind you, the street running on to the arcade’s light.',
         stall: 'a noodle stall under a striped awning, steam curling off the pot, stools along the counter.',
         cafe: 'an old Italian espresso bar: dark wood, a marble counter, a brass machine breathing steam under a green awning.',
+        lane1: 'a long alley on the right, so deep and so dark the far end is only a guess. a lamp somewhere in it gutters.',
         alley: 'an alley with no light in it at all. three steps in, there is nothing. your eyes keep trying, and then something far back blinks.',
         backalley: 'a back alley, dripping. at its end a door with a light on behind it, and no handle on this side.',
+        lane2: 'a long alley on the left, a light far in it flickering over wet brick, and no sound but the drip.',
         door: 'FOUR NINES’ glass doors, warm light behind them and a jingle leaking out.'
     },
     things: THINGS,

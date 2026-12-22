@@ -28,7 +28,7 @@ const STREET_WALK: Vec3Tuple[] = [
     STATION_FEET.gates,
     STATION_FEET.stairtop,
     STATION_FEET.stairfoot,
-    ...(['mouth', 'stall', 'cafe', 'alley', 'backalley', 'out', 'door'] as const).map((stand): Vec3Tuple => [STAND_ASIDE[stand] ?? 0, STREET_FEET, STANDS[stand]])
+    ...(['mouth', 'stall', 'cafe', 'lane1', 'alley', 'backalley', 'lane2', 'out', 'door'] as const).map((stand): Vec3Tuple => [STAND_ASIDE[stand] ?? 0, STREET_FEET, STANDS[stand]])
 ];
 
 const stretches = (): Stretch[] => {

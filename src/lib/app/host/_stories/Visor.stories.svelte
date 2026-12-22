@@ -5,6 +5,8 @@
 
     const sees: Sees = {
         heading: 90,
+        pitch: 0,
+        zoom: 1,
         lock: { x: 52, y: 44, label: 'experience', strength: 0.8 },
         aims: [],
         tags: [
@@ -25,6 +27,7 @@
 
 <Story name="Full signal" />
 <Story name="Losing signal" args={{ signal: 30 }} />
+<Story name="Zoomed, looking down" args={{ sees: { ...sees, pitch: -20, zoom: 2.2 } as never }} />
 <Story name="Slowed" args={{ slowed: true }} />
 <Story name="Ghost" args={{ ghost: true }} />
 <Story name="Event clock" args={{ clock: { left: 4, seconds: 10 } as never }} />

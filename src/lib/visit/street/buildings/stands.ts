@@ -9,6 +9,7 @@ import { layout, type Route, type Waypoint } from '#lib/kit/waypoints';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { LookId } from '#lib/visit/street/folk/roam';
 import { CHASE_WAYS, isChaseWay, LEGS, RUNS, type ChaseWay, type Mark } from '#lib/visit/street/ways/street-chase';
+import { FIRST_LANE, LEANER, SECOND_LANE, SIGN_HIGH } from '#lib/visit/street/buildings/lanes';
 import { tableOf } from '#lib/core/data/table';
 import { FALL_SECONDS, fallingAt, RIFT } from '#lib/visit/street/fx/fall';
 import {
@@ -60,10 +61,10 @@ export const STANDS_IN_ORDER = [
     'mouth',
     'stall',
     'cafe',
-    'lane1',
     'alley',
-    'lane2',
+    'lane1',
     'backalley',
+    'lane2',
     'out',
     'door'
 ] as const;
@@ -86,8 +87,11 @@ const FACE_FROM_CARRIAGE: Vec3Tuple = [FACE_CARRIAGE[0] - CARRIAGE[0], FACE_CARR
 
 /** Into a side alley, from before its mouth. */
 function intoAlley(i: number): Vec3Tuple {
-    const { s, side, wide } = ALLEYS[i];
-    return streetPoint(s + wide / 2, side * (HALF + 6), FLOOR + 5.5);
+    const alley = ALLEYS[i];
+    const { s, side, wide } = alley;
+    // the first walk's long ones are looked down: the first to where the man leans, the second far down, where he will be
+    const deep = alley === FIRST_LANE ? LEANER.d : alley === SECOND_LANE ? 90 : 6;
+    return streetPoint(s + wide / 2, side * (HALF + deep), FLOOR + (alley === FIRST_LANE ? 4.5 : 5.5));
 }
 
 /** What the eyes rest on at each stand: down the street to the arcade, the stall, the espresso bar, the doors, back up the street. */
@@ -103,10 +107,10 @@ const FACES: Record<(typeof STANDS_IN_ORDER)[number], Vec3Tuple> = {
     stall: streetPoint(STALL.s + STALL.long / 2, STALL.side * (HALF - 3), FLOOR + 6.5),
     cafe: streetPoint(CAFE.s + CAFE.long / 2, CAFE.side * HALF, FLOOR + 11.5),
     // the first walk's two stops look into the two new alleys, and the old ones keep what they had
-    lane1: intoAlley(4),
     alley: intoAlley(0),
-    lane2: intoAlley(5),
+    lane1: intoAlley(4),
     backalley: intoAlley(1),
+    lane2: intoAlley(5),
     out: streetPoint(0, 0, FLOOR + 9),
     door: streetPoint(ARCADE.s, 0, FLOOR + 9)
 };
@@ -122,10 +126,10 @@ const FEET: Record<(typeof STANDS_IN_ORDER)[number], Vec3Tuple> = {
     mouth: feetAt('mouth'),
     stall: feetAt('stall'),
     cafe: feetAt('cafe'),
-    lane1: feetAt('lane1'),
     alley: feetAt('alley'),
-    lane2: feetAt('lane2'),
+    lane1: feetAt('lane1'),
     backalley: feetAt('backalley'),
+    lane2: feetAt('lane2'),
     out: feetAt('out'),
     door: feetAt('door')
 };
@@ -386,7 +390,7 @@ export const onFallingCar = (at: Vec3Tuple, tilt: number, slid: readonly [number
 };
 
 /** What the head can be turned to in the street: what can be looked at, and the drop. */
-export type Regard = LookId | 'lane1' | 'lane2' | 'drop' | 'wreck' | 'folk' | 'pit';
+export type Regard = LookId | 'lane1' | 'lane2' | 'lane2sign' | 'drop' | 'wreck' | 'folk' | 'pit';
 
 /** What the head turns to for each thing that can be looked at in the street. */
 export const LOOK_AT: Record<Regard, Vec3Tuple> = {
@@ -397,6 +401,8 @@ export const LOOK_AT: Record<Regard, Vec3Tuple> = {
     backalley: FACES.backalley,
     lane1: FACES.lane1,
     lane2: FACES.lane2,
+    // the sign over the second alley's mouth that points into it (the first of `walk-*` in `signage/street-signs.ts`)
+    lane2sign: streetPoint(SECOND_LANE.s + SECOND_LANE.wide / 2 - 2.5, -(HALF + 12), SIGN_HIGH),
     door: FACES.door,
     arcade: ARCADE_SIGN,
     signs: streetPoint(100, -HALF, 34),

@@ -50,6 +50,9 @@
         last = now;
     });
 
+    /** How far up or down the pointer goes the ladders' length (degrees), and the most the view zooms (`Player`). */
+    const PITCH_SPAN = 45;
+    const MAX_ZOOM = 2.6;
     const POINTS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'];
     /** The marks of the compass tape either side of the way ahead: 15 degrees apart. */
     const tape = $derived.by(() => {
@@ -64,6 +67,10 @@
             };
         }).filter((mark) => Math.abs(mark.off) < 48);
     });
+    /** Where the pointer rides on the tick ladders (percent down them): level in the middle, up above it, down below. */
+    const pointer = $derived(50 - (Math.max(-PITCH_SPAN, Math.min(PITCH_SPAN, sees.pitch)) / PITCH_SPAN) * 40);
+    /** How far into its range the zoom is (0 to 1), for its bar. */
+    const zoomed = $derived(Math.max(0, Math.min(1, (sees.zoom - 1) / (MAX_ZOOM - 1))));
     /** Whether one of the ways on offer is being typed: the others fall back. */
     const choosing = $derived(sees.aims.some((aim) => aim.held > 0));
 </script>
@@ -85,9 +92,16 @@
     <i class="corner bl"></i>
     <i class="corner br"></i>
     <i class="rivet a"></i><i class="rivet b"></i><i class="rivet c"></i><i class="rivet d"></i>
-    <i class="ladder l"></i><i class="ladder r"></i>
+    <!-- the tick ladders down either side: an arrow rides them to show how far up or down the head is -->
+    <i class="ladder l"><b class="up"></b><b class="down"></b><b class="pointer" style:top="{pointer}%"></b></i>
+    <i class="ladder r"><b class="up"></b><b class="down"></b><b class="pointer" style:top="{pointer}%"></b></i>
     <span class="cap">VISOR · LINKED</span>
     <span class="hexes"><b></b><b></b><b></b></span>
+    <!-- how far the view is zoomed in, and a bar of the range -->
+    <span class="zoom" role="meter" aria-label="zoom" aria-valuenow={sees.zoom} aria-valuemin="1" aria-valuemax={MAX_ZOOM}>
+        ZOOM <em>{sees.zoom.toFixed(1)}×</em>
+        <i><u style:width="{zoomed * 100}%"></u></i>
+    </span>
     <div class="tape">
         {#each tape as mark (mark.at)}
             <span style:left="{50 + mark.off}%">{mark.text}</span>
@@ -280,6 +294,44 @@
         -webkit-mask-image: linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent);
         mask-image: linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent);
     }
+    /* the ladders' arrow: points in at the middle of the view, and rides up and down with the head */
+    .ladder b {
+        position: absolute;
+        width: 0;
+        height: 0;
+        border: 0.28rem solid transparent;
+    }
+    .ladder b.pointer {
+        transform: translateY(-50%);
+        filter: drop-shadow(0 0 3px rgb(127 246 255 / 0.7));
+    }
+    .ladder.l b.pointer {
+        left: 0.5rem;
+        border-left: 0.45rem solid #7ff6ff;
+        border-right: 0;
+    }
+    .ladder.r b.pointer {
+        right: 0.5rem;
+        border-right: 0.45rem solid #7ff6ff;
+        border-left: 0;
+    }
+    /* and an arrow at each end of the ladder: up at the top, down at the bottom */
+    .ladder b.up,
+    .ladder b.down {
+        left: 50%;
+        margin-left: -0.28rem;
+        opacity: 0.55;
+    }
+    .ladder b.up {
+        top: -0.7rem;
+        border-bottom: 0.4rem solid rgb(127 246 255 / 0.8);
+        border-top: 0;
+    }
+    .ladder b.down {
+        bottom: -0.7rem;
+        border-top: 0.4rem solid rgb(127 246 255 / 0.8);
+        border-bottom: 0;
+    }
     .ladder.l {
         left: 0.35rem;
         border-left: 1px solid rgb(127 246 255 / 0.35);
@@ -295,6 +347,39 @@
         font-size: 0.5rem;
         letter-spacing: 0.35em;
         opacity: 0.5;
+    }
+    /* the zoom: the same small spaced type as the cap, its bar the length of the compass's tick */
+    .zoom {
+        position: absolute;
+        right: 6.2rem;
+        bottom: calc(var(--dock-height, 3.25rem) + 0.45rem);
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.5rem;
+        letter-spacing: 0.35em;
+        opacity: 0.7;
+    }
+    .zoom em {
+        font-style: normal;
+        letter-spacing: 0.1em;
+        font-size: 0.6rem;
+    }
+    .zoom i {
+        position: relative;
+        width: 3rem;
+        height: 3px;
+        background: repeating-linear-gradient(90deg, rgb(127 246 255 / 0.3) 0 1px, transparent 1px 0.5rem);
+        border-bottom: 1px solid rgb(127 246 255 / 0.35);
+    }
+    .zoom u {
+        position: absolute;
+        left: 0;
+        bottom: -1px;
+        height: 3px;
+        background: #7ff6ff;
+        box-shadow: 0 0 4px rgb(127 246 255 / 0.7);
+        transition: width 0.15s linear;
     }
     .hexes {
         position: absolute;
@@ -330,6 +415,9 @@
         .hexes,
         .ladder {
             display: none;
+        }
+        .zoom {
+            right: 1rem;
         }
     }
 </style>

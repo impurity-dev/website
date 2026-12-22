@@ -3,7 +3,7 @@ import { blockOf } from '#lib/visit/street/ways/moves';
 import { isChaseWay, LEGS } from '#lib/visit/street/ways/street-chase';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { posedFigure, posedStances, type Person } from '#lib/engine/voxels/figures/person';
-import { PEOPLE } from '#lib/visit/street/folk/people';
+import { MAN, PEOPLE } from '#lib/visit/street/folk/people';
 import { type Walker } from '#lib/visit/street/folk/crowd';
 import { personFigure } from '#lib/engine/voxels/figures/person';
 import { personStance } from '#lib/visit/street/folk/folk';
@@ -80,11 +80,32 @@ export class StreetPeople {
         return { ...round, turn: 0, glitch: tear, glare: yellow };
     };
 
+    /**
+     * The man of the first walk, as it has him: leaning in the first alley, smoking, till he looks round at you with his eyes lit;
+     * under each post of the second one at a time, eyes lit, torn as he comes close. Nothing of him is shown otherwise.
+     */
+    private theMan = (stance: Stance, person: Person, i: number): Stance | undefined => {
+        const { seen, tear } = this.host.walk;
+        const post = MAN.posts.indexOf(i);
+        if (i !== MAN.leaning && post < 0) return undefined;
+        const [glare, shown] = i === MAN.leaning ? [(seen[0] ?? 0) > 0, true] : [true, (seen[1 + post] ?? 0) > 0];
+        if (!shown) return { ...stance, hidden: true };
+        if (!glare) return stance;
+        const round = watching(person, stance, [this.host.eye[0], this.host.eye[2]], 1);
+        return { ...round, turn: 0, glitch: post < 0 ? 0 : tear, glare: true };
+    };
+
     regularStances = () => {
         const k = this.host.stared === undefined ? 0 : Math.min(1, this.host.stared / STARING);
         const look = this.host.looks.view();
         return posedStances(PEOPLE, STREET_FRAME, this.host.idle()).map((stance, i) => {
             const person = PEOPLE[i];
+            const man = this.theMan(stance, person, i);
+            if (man)
+                return this.host.fightFx.process(
+                    { ...man, hidden: man.hidden || this.left(person.look.seed, [stance.at[0], FLOOR + 1, stance.at[2]]) },
+                    HUSKS.chasers + HUSKS.walkers + i
+                );
             if (look.person === i && !k)
                 return this.host.fightFx.process(
                     { ...this.looking(stance, person), hidden: this.left(person.look.seed, [stance.at[0], FLOOR + 1, stance.at[2]]) },

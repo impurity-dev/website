@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '#lib/_test/random';
-import { DECOY_CALL, DECOY_LINE, FLICKER_MAX, flickerAt, TURN_LAG, HOLDING, LAMPS_AFTER, LAMPS_BEFORE, timesOf, Walk, WALK_LOOKS, type WalkView } from './walk';
+import { POSTS } from '#lib/visit/street/buildings/lanes';
+import { STEPS, DECOY_CALL, DECOY_LINE, FLICKER_MAX, flickerAt, HOLDING, LAMPS_AFTER, LAMPS_BEFORE, timesOf, Walk, WALK_LOOKS, type WalkCue, type WalkView } from './walk';
 
 const FRAME = 1 / 30;
 
@@ -53,10 +54,10 @@ describe('the first walk: its places', () => {
         const seen: string[] = [walk.node];
         const note = () => walk.node !== seen.at(-1) && seen.push(walk.node);
         run(walk, 20, false, note);
-        expect(seen).toEqual(['firstStop', 'firstFlicker', 'firstEyes', 'firstRelease']);
+        expect(seen).toEqual(['firstStop', 'firstKnock', 'firstFlicker', 'firstEyes', 'firstAway', 'firstBack', 'firstRelease']);
         walk.passed('lane2', 'door');
         run(walk, 30, false, note);
-        expect(seen.slice(4)).toEqual(['secondStop', 'secondFlash', 'secondJump', 'secondDecoy', 'secondLookback', 'secondGone', 'done']);
+        expect(seen.slice(7)).toEqual(['secondStop', 'secondDown', 'secondFlash', 'secondJump', 'secondDecoy', 'secondLookback', 'secondGone', 'done']);
     });
 
     it('lets the walker go the moment each stop is over, and not before', () => {
@@ -176,10 +177,19 @@ describe('the first walk: its timing is seeded', () => {
         for (let i = 0; i < 60; i++) {
             const t = timesOf(Math.floor(random() * 1e6));
             expect(t.firstFlicker).toBeLessThanOrEqual(FLICKER_MAX);
-            expect(t.firstFlicker).toBeGreaterThanOrEqual(3);
+            expect(t.firstFlicker).toBeGreaterThanOrEqual(1);
+            // the lamp is out and he looks round soon: within four seconds of the halt
+            expect(t.firstStop + t.firstFlicker).toBeLessThan(4);
+            // the steps down the second alley are the same each time, each quicker than the last
+            expect(t.secondFlash).toBeCloseTo(
+                STEPS.slice(0, 3).reduce((a, b) => a + b, 0),
+                6
+            );
             for (const seconds of Object.values(t)) expect(seconds).toBeGreaterThan(0);
             // the whole of both stops, and the line, is a short wait, never a lock
-            expect(t.firstStop + t.firstFlicker + t.firstEyes + t.secondStop + t.secondFlash + t.secondJump + t.secondDecoy + t.secondLookback).toBeLessThan(35);
+            expect(
+                t.firstStop + t.firstFlicker + t.firstEyes + t.firstAway + t.firstBack + t.secondStop + t.secondFlash + t.secondJump + t.secondDecoy + t.secondLookback
+            ).toBeLessThan(40);
         }
     });
 
@@ -196,68 +206,172 @@ describe('the first walk: its timing is seeded', () => {
     });
 });
 
-describe('the first walk: the figure and the light', () => {
+describe('the first walk: the man and the light', () => {
     const { views } = wholeWalk(false);
+    const posts = POSTS.length;
 
-    it('is dark in the first alley before, steady and lit in the second, and settled after', () => {
-        expect(views[0].lamps[0]).toBe(0);
-        expect(LAMPS_BEFORE).toEqual([0, 0.85]);
+    it('has the first alley’s lamp lit over him before, low after, and the second alley dark and empty all the way', () => {
+        expect(views[0].lamps).toEqual(LAMPS_BEFORE);
+        expect(LAMPS_BEFORE[0]).toBeGreaterThan(LAMPS_AFTER[0]);
+        expect(LAMPS_BEFORE.slice(1).every((l) => l === 0)).toBe(true);
         expect(views.at(-1)!.lamps).toEqual(LAMPS_AFTER);
+        expect(LAMPS_AFTER.slice(1).every((l) => l === 0)).toBe(true);
+        expect(views[0].lamps).toHaveLength(1 + posts);
     });
 
-    it('shows the figure only in light, never in two places, and never red (it has no red in it)', () => {
-        for (const v of views) {
-            v.seen.forEach((s, i) => {
-                const lamp = i === 0 ? v.lamps[0] : v.lamps[1];
-                if (s > 0) expect(lamp).toBeGreaterThanOrEqual(1);
-            });
-            expect(v.seen[1] + v.seen[2]).toBeLessThanOrEqual(1);
-            expect(v.seen[0] + v.seen[1] + v.seen[2]).toBeLessThanOrEqual(1);
+    it('has him smoking under the lamp, the lamp flickering out, then in the dark him looking round, then the zoom, then being drawn off, then smoking again', () => {
+        const walk = walkOf(false, 3);
+        goToDoor(walk);
+        const seenAt: Record<string, WalkView[]> = {};
+        run(walk, 30, false, (v) => (seenAt[v.node] ??= []).push(v));
+        // lit and smoking at the halt; the lamp goes out in the flicker
+        expect(seenAt.firstStop.every((v) => v.lamps[0] > 0 && v.seen[0] === 0 && v.zoom === 0)).toBe(true);
+        expect(seenAt.firstFlicker.at(-1)!.lamps[0]).toBe(0);
+        expect(new Set(seenAt.firstFlicker.map((v) => v.lamps[0])).size).toBeGreaterThan(1);
+        // in the dark he looks round sharply (a step, 0 then 1), and the zoom comes after it, never before
+        const eyes = seenAt.firstEyes;
+        expect(eyes.every((v) => v.lamps[0] === 0)).toBe(true);
+        expect(eyes[0].seen[0]).toBe(0);
+        expect(eyes.at(-1)!.seen[0]).toBe(1);
+        expect(new Set(eyes.map((v) => v.seen[0]))).toEqual(new Set([0, 1]));
+        const glared = eyes.findIndex((v) => v.seen[0] > 0);
+        const zoomed = eyes.findIndex((v) => v.zoom > 0);
+        expect(zoomed).toBeGreaterThan(glared);
+        expect(eyes.at(-1)!.zoom).toBeGreaterThan(0.5);
+        // drawn off: no longer looking round, the zoom let go, and the lamp back on over him; then he is smoking when the head is back
+        for (const v of [...seenAt.firstAway, ...seenAt.firstBack, ...seenAt.firstRelease]) expect(v.seen[0]).toBe(0);
+        expect(seenAt.firstAway.every((v) => v.zoom === 0)).toBe(true);
+        expect(seenAt.firstAway.at(-1)!.lamps[0]).toBeGreaterThan(0);
+        expect(seenAt.firstBack.every((v) => v.lamps[0] === LAMPS_AFTER[0])).toBe(true);
+        // he is seen glaring only in the eyes
+        for (const v of views.filter((w) => w.seen[0] > 0)) expect(v.node).toBe('firstEyes');
+    });
+
+    it('is not in the second alley while its light flickers off, then under the farthest post, then each nearer one in turn, one at a time', () => {
+        const walk = walkOf(false, 3);
+        goToDoor(walk);
+        run(walk, 40);
+        walk.passed('lane2', 'door');
+        const stop: WalkView[] = [];
+        run(walk, timesOf(3).secondStop - 0.1, false, (v) => stop.push(v));
+        expect(stop.every((v) => v.seen.every((s) => s === 0))).toBe(true);
+        // the light by the mouth flickers, and is out at the end
+        expect(new Set(stop.map((v) => v.lamps[posts])).size).toBeGreaterThan(1);
+        expect(stop.at(-1)!.lamps[posts]).toBe(0);
+        const steps: WalkView[] = [];
+        run(walk, timesOf(3).secondDown + timesOf(3).secondFlash + timesOf(3).secondJump, false, (v) => steps.push(v));
+        const order = steps.filter((v) => v.seen.slice(1).some(Boolean)).map((v) => v.seen.slice(1).indexOf(1));
+        expect([...new Set(order)]).toEqual([0, 1, 2, 3, 4, 5]);
+        for (const v of steps) {
+            // never two of him, and he is under a light that is on, the only one on
+            expect(v.seen.slice(1).filter(Boolean).length).toBeLessThanOrEqual(1);
+            v.seen.slice(1).forEach((s, i) => s > 0 && expect(v.lamps[i + 1]).toBeGreaterThan(0));
+            expect(v.lamps.slice(1).filter((l, i) => l > 0 && !v.seen[i + 1]).length).toBe(0);
         }
+        expect(walk.takeLine()).toBeUndefined();
     });
 
-    it('is seen in all three of its places, the third torn and the others not', () => {
-        for (const i of [0, 1, 2]) expect(views.some((v) => v.seen[i] > 0)).toBe(true);
-        expect(views.some((v) => v.seen[2] > 0 && v.tear > 0)).toBe(true);
-        expect(views.filter((v) => v.tear > 0).every((v) => v.seen[2] > 0)).toBe(true);
+    it('comes faster and faster: each post’s time under it shorter than the last, and he is far away at first', () => {
+        const walk = walkOf(false, 3);
+        goToDoor(walk);
+        run(walk, 40);
+        walk.passed('lane2', 'door');
+        const frames = new Array<number>(posts).fill(0);
+        run(walk, 40, false, (v) => v.seen.slice(1).forEach((s, i) => s > 0 && frames[i]++));
+        for (let i = 1; i < posts; i++) expect(frames[i]).toBeLessThan(frames[i - 1]);
+        expect(frames[0] * FRAME).toBeGreaterThan(1.2);
+        expect(frames.at(-1)! * FRAME).toBeLessThan(0.4);
+        for (let i = 1; i < STEPS.length; i++) expect(STEPS[i]).toBeLessThan(STEPS[i - 1]);
     });
 
-    it('moves only in the dark: nearer after a frame with nothing seen, never while seen and lit', () => {
-        let last = [0, 0, 0];
-        let gap = true;
-        for (const v of views) {
-            const now = v.seen;
-            const sum = now[0] + now[1] + now[2];
-            if (sum === 0) gap = true;
-            else {
-                // a place not seen the frame before is entered from nothing seen at all
-                const placed = now.findIndex((s) => s > 0);
-                if (last[placed] === 0) expect(gap).toBe(true);
-                gap = false;
-            }
-            last = [...now];
-        }
+    it('tears him as he comes closest, and not before', () => {
+        expect(views.some((v) => v.seen[posts] > 0 && v.tear > 0)).toBe(true);
+        expect(views.filter((v) => v.tear > 0).every((v) => v.seen[posts] > 0 || v.seen[posts - 1] > 0)).toBe(true);
+        expect(views.filter((v) => v.seen[1] > 0).every((v) => v.tear === 0)).toBe(true);
     });
 
-    it('is out of sight, the light steady, when the head comes back to the second alley', () => {
+    it('is out of sight and the alley dark when the head comes back to it', () => {
         const walk = walkOf();
         walk.passed('lane2', 'door');
         for (let guard = 0; walk.node !== 'secondLookback' && guard < 2000; guard++) walk.tick(FRAME, false);
         const view = walk.view();
         expect(view.look).toBe(WALK_LOOKS.second);
-        expect(view.seen).toEqual([0, 0, 0]);
-        expect(view.lamps[1]).toBe(LAMPS_AFTER[1]);
+        expect(view.seen.every((s) => s === 0)).toBe(true);
+        expect(view.lamps.slice(1).every((l) => l === 0)).toBe(true);
         expect(view.tear).toBe(0);
     });
 
-    it('turns the head to each alley, and holds it there through the decoy (the glance is the line’s)', () => {
+    it('zooms the visor in only once he has looked round at you in the first, and most on him far off in the second, letting go when pulled away', () => {
+        expect(views.find((v) => v.node === 'firstStop')!.zoom).toBe(0);
+        expect(views.find((v) => v.node === 'firstFlicker')!.zoom).toBe(0);
+        expect(Math.max(...views.filter((v) => v.node === 'firstEyes').map((v) => v.zoom))).toBeGreaterThan(0.5);
+        const zooms = views.filter((v) => v.node === 'secondFlash' || v.node === 'secondJump').map((v) => v.zoom);
+        expect(new Set(zooms).size).toBeGreaterThanOrEqual(6);
+        expect(zooms[0]).toBeGreaterThan(zooms.at(-1)!);
+        expect(Math.max(...views.map((v) => v.zoom))).toBeLessThanOrEqual(1);
+        for (const node of ['firstAway', 'firstBack', 'firstRelease', 'secondDecoy', 'secondLookback', 'done']) expect(views.find((v) => v.node === node)!.zoom).toBe(0);
+        for (const v of views.filter((w) => !w.holding)) expect(v.zoom).toBe(0);
+    });
+
+    it('tells what was seen and felt, once each: he looks round, you are drawn off, he is nearer six times, he tears', () => {
+        const walk = walkOf(false, 3);
+        goToDoor(walk);
+        const cues: WalkCue[] = [];
+        run(walk, 20, false, () => cues.push(...walk.takeCues()));
+        walk.passed('lane2', 'door');
+        run(walk, 30, false, () => cues.push(...walk.takeCues()));
+        expect(cues.filter((c) => c.kind === 'glare')).toHaveLength(1);
+        expect(cues.filter((c) => c.kind === 'away')).toHaveLength(1);
+        expect(cues.flatMap((c) => (c.kind === 'step' ? [c.n] : []))).toEqual([0, 1, 2, 3, 4, 5]);
+        expect(cues.filter((c) => c.kind === 'tear').length).toBeGreaterThanOrEqual(1);
+        // in order: the look, the draw, then the steps
+        const kinds = cues.map((c) => c.kind);
+        expect(kinds.indexOf('glare')).toBeLessThan(kinds.indexOf('away'));
+        expect(kinds.indexOf('away')).toBeLessThan(kinds.indexOf('step'));
+        expect(walk.takeCues()).toEqual([]);
+    });
+
+    it('turns the head to each alley, and holds it there through being drawn off and the decoy (the glances are the cues’)', () => {
         const looks: (string | undefined)[] = [];
         for (const v of views) if (v.look !== looks.at(-1)) looks.push(v.look);
-        expect(looks).toEqual([WALK_LOOKS.first, undefined, WALK_LOOKS.second, undefined]);
+        expect(looks).toEqual([WALK_LOOKS.first, undefined, WALK_LOOKS.sign, WALK_LOOKS.second, undefined]);
     });
 
     it('lets go of the head whenever the walk is not holding', () => {
         for (const v of views.filter((w) => !w.holding)) expect(v.look).toBeUndefined();
+    });
+});
+
+describe('the first walk: the rat and the bin, the sign', () => {
+    it('holds still and looks at nothing while a rat runs to the bin, and then the bin falls with a cue and the head turns to it', () => {
+        const walk = walkOf(false, 3);
+        goToDoor(walk);
+        const stop = run(walk, timesOf(3).firstStop - 0.1);
+        expect(stop.every((v) => v.holding && v.look === undefined && v.rat && !v.knocked)).toBe(true);
+        expect(walk.takeCues()).toEqual([]);
+        const next = run(walk, 0.3);
+        expect(walk.takeCues()).toEqual([{ kind: 'knock' }]);
+        expect(next.at(-1)).toMatchObject({ node: 'firstKnock', look: WALK_LOOKS.first, rat: true, knocked: true });
+    });
+
+    it('lets the rat go, and the bin lie, once the lamp has failed; none under reduced motion, the bin still falls', () => {
+        const { views } = wholeWalk(false);
+        const last = views.findLastIndex((v) => v.rat);
+        expect(views[last + 1].node).toBe('firstEyes');
+        expect(views.at(-1)!.knocked).toBe(true);
+        const calm = wholeWalk(true).views;
+        expect(calm.some((v) => v.rat)).toBe(false);
+        expect(calm.some((v) => v.knocked)).toBe(true);
+    });
+
+    it('does not knock the bin when the first alley is hurried past, but the second still looks at its sign first, then down it', () => {
+        const walk = walkOf();
+        walk.passed('lane2', 'door');
+        const sign = run(walk, 0.1).at(-1)!;
+        expect(sign).toMatchObject({ node: 'secondStop', look: WALK_LOOKS.sign });
+        run(walk, timesOf(3).secondStop);
+        expect(walk.view()).toMatchObject({ node: 'secondDown', look: WALK_LOOKS.second });
+        expect(walk.view().knocked).toBe(false);
     });
 });
 
@@ -317,23 +431,15 @@ describe('the first walk: WINSLOW’s line', () => {
 describe('the first walk: under reduced motion', () => {
     const { views } = wholeWalk(true);
 
-    it('has no flicker, flash or tear: the lamp steady and dim, in only a few values', () => {
+    it('has no flicker, stutter or tear: the lamps steady and dim, in only a few values', () => {
         expect(views.every((v) => v.tear === 0)).toBe(true);
         const values = new Set(views.flatMap((v) => v.lamps));
-        expect([...values].sort()).toEqual([0.3, 0.35, 0.85, 0.9]);
+        expect([...values].sort()).toEqual([0, 0.2, 0.4, 0.6]);
     });
 
-    it('has the figure simply there once the head has come round, and gone only once the walk is on and the head turned', () => {
-        for (let i = 1; i < views.length; i++) {
-            const [was, now] = [views[i - 1], views[i]];
-            for (const k of [0, 1, 2]) {
-                // it comes while the head is still coming round, or goes with the head already turned away
-                if (was.seen[k] === 0 && now.seen[k] > 0) expect(now.holding).toBe(true);
-                if (was.seen[k] > 0 && now.seen[k] === 0) expect(now.look).toBeUndefined();
-            }
-        }
+    it('still shows him, glaring in the first alley and under each post of the second, cut in and out', () => {
         expect(views.some((v) => v.seen[0] > 0)).toBe(true);
-        expect(views.some((v) => v.seen[1] > 0)).toBe(true);
+        for (let i = 1; i <= POSTS.length; i++) expect(views.some((v) => v.seen[i] > 0)).toBe(true);
     });
 
     it('says the line but does not call the head from the second alley', () => {
@@ -345,14 +451,5 @@ describe('the first walk: under reduced motion', () => {
             said ??= walk.takeLine();
         }
         expect(said).toEqual({ text: DECOY_LINE, call: undefined });
-    });
-
-    it('keeps the figure for the time it takes the head to turn from it', () => {
-        const walk = walkOf(true);
-        goToDoor(walk);
-        for (let guard = 0; walk.node !== 'firstRelease' && guard < 2000; guard++) walk.tick(FRAME, false);
-        expect(walk.view().seen[0]).toBe(1);
-        run(walk, TURN_LAG + 0.2);
-        expect(walk.view().seen[0]).toBe(0);
     });
 });

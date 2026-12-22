@@ -256,6 +256,7 @@ export class FrameSystems {
             aims: travelling || realm !== this.host.hub ? [] : (this.host.offered ?? []).map((word) => ({ word, at: WAY_AIMS[word], tones: this.host.tones[word] })),
             shots: travelling || realm !== this.host.hub ? [] : (this.host.street?.shot() ?? []),
             from: this.host.player.emitter,
+            zoom: this.host.player.zoom,
             targets:
                 travelling || realm !== this.host.hub
                     ? []

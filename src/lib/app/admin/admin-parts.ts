@@ -9,6 +9,7 @@ import { LogViewer } from '#lib/kit/shell';
 import { GaitMachine } from '#lib/kit/waypoints';
 import { LESSONS } from '#lib/visit/arcade';
 import { CHAPTERS } from '#lib/visit/city/hub';
+import { Walk, WALK_SEED } from '#lib/visit/street';
 import type { Mount } from './graph';
 
 /** A puzzle (`kit/puzzle`): a state per step and `solved`, each reaching every other. */
@@ -44,6 +45,8 @@ const standIns = (): Mount[] => [
     { under: '', machine: new LegActor().machine, standIn: true },
     { under: '', machine: new Expression().machine, standIn: true },
     { under: '', machine: new GaitMachine(), standIn: true },
+    // the first walk down the street (its two long alleys), run by the world host, drawn in the street's beat
+    { under: 'app:world:stages:opening:story:roam', machine: new Walk({ seed: WALK_SEED, reduced: false }).machine, standIn: true },
     ...puzzleMachines()
 ];
 

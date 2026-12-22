@@ -382,21 +382,29 @@ describe('the first walk and the looks, as they are drawn', () => {
             voxels,
             settings: new Settings({ matches: () => false })
         });
-    const sighting = () =>
-        vi
-            .mocked(setShaderUniform)
-            .mock.calls.filter(([, name]) => name === 'sighting')
-            .at(-1)?.[2];
-    const view = (extra = {}) => ({ node: 'firstEyes' as const, holding: true, lamps: [0.4, 0.9] as const, seen: [1, 0, 0] as const, tear: 0, ...extra });
+    const view = (extra = {}) => ({
+        node: 'firstEyes' as const,
+        holding: true,
+        lamps: [0.4, 0, 0, 0, 0, 0, 0] as const,
+        seen: [1, 0, 0, 0, 0, 0, 0] as const,
+        tear: 0,
+        knocked: false,
+        rat: false,
+        ...extra
+    });
 
-    it('tells the shader how seen the figure is and how torn, as the walk has it', async () => {
+    it('keeps what the walk says of the man, for the people to show: who is seen and how torn', async () => {
         const street = await made();
-        street.walking(view({ seen: [0, 0, 1], tear: 1 }), false);
+        street.walking(view({ seen: [0, 0, 0, 0, 0, 0, 1], tear: 1 }), false);
         street.update(0.1);
-        expect(sighting()).toEqual([0, 0, 1, 1]);
-        street.walking(view({ seen: [1, 0, 0], tear: 0 }), false);
-        street.update(0.1);
-        expect(sighting()).toEqual([1, 0, 0, 0]);
+        expect(street.walk).toMatchObject({ seen: [0, 0, 0, 0, 0, 0, 1], tear: 1 });
+        street.walking(view({ seen: [1, 0, 0, 0, 0, 0, 0], tear: 0 }), false);
+        expect(street.walk.seen[0]).toBe(1);
+    });
+
+    it('says when one of the arcade people is glitching in sight', async () => {
+        const street = await made();
+        expect(street.glitching()).toBe(false);
     });
 
     it('lets the arcade people look only on the street’s own beat, once the walk is under way and not holding', async () => {

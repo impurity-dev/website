@@ -17,12 +17,41 @@
 
     const status = $derived(hudStatus($watcher));
 
+    /** Something startled your nerves (the first walk's man): the panel flickers its warnings and the pulse spikes, as hard as `level` (1 to 3). */
+    const WARNINGS = ['SOMETHING STIRS', 'BEING WATCHED', 'IT SEES YOU', 'WARNING'];
+    let alarm = $state<{ level: number } | undefined>(undefined);
+    let warning = $state(0);
+    $effect(() => {
+        let off: ReturnType<typeof setTimeout> | undefined;
+        let flick: ReturnType<typeof setInterval> | undefined;
+        const stop = events.on('watcher.startled', ({ level }) => {
+            alarm = { level };
+            clearTimeout(off);
+            clearInterval(flick);
+            // (less motion: one steady warning, no flicker)
+            if (!untrack(() => prefersReducedMotion.current)) flick = setInterval(() => (warning = (warning + 1) % WARNINGS.length), 130);
+            else warning = 2;
+            off = setTimeout(
+                () => {
+                    alarm = undefined;
+                    clearInterval(flick);
+                },
+                700 + level * 600
+            );
+        });
+        return () => {
+            stop?.();
+            clearTimeout(off);
+            clearInterval(flick);
+        };
+    });
+
     /** How long a new status takes to come out of the noise. */
     const DECODE_MS = 450;
     const DECODE_STEP = 45;
     let shown = $state('');
     // on its own, so that only a new word restarts the effect, not every tick of the countdown
-    const label = $derived(status.label);
+    const label = $derived(alarm ? WARNINGS[warning] : status.label);
     $effect(() => {
         const word = label;
         if (untrack(() => prefersReducedMotion.current)) {
@@ -57,7 +86,7 @@
     );
 </script>
 
-<div class="hud {status.state}" class:critical={status.critical} role="group" aria-label="identity status">
+<div class="hud {status.state}" class:critical={status.critical} class:startled={!!alarm} style:--spike={alarm?.level ?? 0} role="group" aria-label="identity status">
     <div class="shell">
         <div class="readout">
             <div class="alias"><i class="live" aria-hidden="true"></i>{alias}</div>
@@ -70,7 +99,7 @@
             <svg class="vitals" viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true">
                 <path d={flat ? 'M0 8H150' : `M0 8${BEATS}`} />
             </svg>
-            <div class="risk">TRACE RISK: {status.risk}</div>
+            <div class="risk">TRACE RISK: {alarm ? 'SPIKING' : status.risk}</div>
         </div>
 
         <HudFigure state={status.state} critical={status.critical} {settings} />
@@ -238,6 +267,31 @@
     .exposed .vitals {
         --beat: 0.38s;
     }
+    /* startled: the pulse races and spikes, the panel flickers red */
+    .startled {
+        --tone: #ff2a3c;
+        animation: startle 0.16s steps(1) infinite;
+    }
+    .startled .vitals {
+        --beat: 0.18s;
+        transform: scaleY(calc(1 + var(--spike) * 0.6));
+    }
+    @keyframes startle {
+        0% {
+            opacity: 1;
+        }
+        25% {
+            opacity: 0.4;
+        }
+        50% {
+            opacity: 1;
+            transform: translateX(2px);
+        }
+        75% {
+            opacity: 0.6;
+            transform: translateX(-2px);
+        }
+    }
     .ghost .vitals {
         --beat: 3.4s;
         opacity: 0.45;
@@ -297,6 +351,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+        .hud,
         .hud :global(*) {
             animation: none !important;
         }

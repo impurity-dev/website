@@ -233,6 +233,7 @@ describe('the crowd noticing you', () => {
         crowd.watch({ s: near.s - 6, u: 0, lunge: true });
         stepped(crowd, 6);
         expect(Math.abs(near.u)).toBeLessThan(LUNGE.clear + 1);
-        for (const [w, was] of from) expect(Math.abs(w.u)).toBeGreaterThanOrEqual(Math.min(was, LUNGE.clear) - 0.5);
+        // (someone staring at you leans in a little off their lane's edge, never onto the way)
+        for (const [w, was] of from) expect(Math.abs(w.u)).toBeGreaterThanOrEqual(Math.min(was, LUNGE.clear) - 0.75);
     });
 });

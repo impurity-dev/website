@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Stance } from '#lib/engine/voxels/figures/jointed-figures';
 import { J } from '#lib/engine/voxels/figures/person';
-import { ARCADE_FOLK, PEOPLE } from '#lib/visit/street/folk/people';
+import { ARCADE_FOLK, MAN, PEOPLE } from '#lib/visit/street/folk/people';
 import type { LookView } from '#lib/visit/street/folk/looks';
 import { streetPoint } from './layout';
 import { StreetPeople } from './street-people';
@@ -12,6 +12,7 @@ const NONE: LookView = { person: undefined, turn: 0, yellow: false, tear: 0 };
 const peopleOf = (look: LookView, extra: Record<string, unknown> = {}) => {
     const host = {
         looks: { view: () => look },
+        walk: { seen: [0, 0, 0, 0, 0, 0, 0], tear: 0 },
         eye: streetPoint(262, 0, 7),
         stared: undefined,
         at: 'roam',
@@ -40,6 +41,39 @@ describe('the arcade people who look', () => {
         expect(stances).toHaveLength(PEOPLE.length);
         for (const s of stances) expect(s.turn).toBeUndefined();
         for (const s of stances) expect(s.glare).toBeUndefined();
+    });
+
+    describe('the man of the first walk', () => {
+        const man = (seen: number[], tear = 0) => peopleOf(NONE, { walk: { seen, tear } }).regularStances();
+        const zeros = [0, 0, 0, 0, 0, 0, 0];
+
+        it('leans on the wall smoking, seen, his head about its own business, till the walk has him look round', () => {
+            const stance = man(zeros)[MAN.leaning];
+            expect(stance.hidden).toBeFalsy();
+            expect(stance.turn).toBeUndefined();
+            expect(stance.glare).toBeUndefined();
+        });
+
+        it('looks round at you, sharply, his eyes lit, as the walk says', () => {
+            const idle = man(zeros)[MAN.leaning];
+            const glaring = man([1, 0, 0, 0, 0, 0, 0])[MAN.leaning];
+            expect(glaring.glare).toBe(true);
+            expect(glaring.turn).toBe(0);
+            expect(glaring.angles![J.neck]).not.toBe(idle.angles?.[J.neck] ?? 0);
+            expect(glaring.hidden).toBeFalsy();
+        });
+
+        it('is under no post until the walk puts him there, then under one at a time, eyes lit, torn as it says', () => {
+            for (const post of MAN.posts) expect(man(zeros)[post].hidden).toBe(true);
+            MAN.posts.forEach((post, i) => {
+                const seen = zeros.map((_, k) => (k === 1 + i ? 1 : 0));
+                const stances = man(seen, 0.6);
+                expect(stances[post].hidden).toBeFalsy();
+                expect(stances[post].glare).toBe(true);
+                expect(stances[post].glitch).toBe(0.6);
+                for (const other of MAN.posts.filter((o) => o !== post)) expect(stances[other].hidden).toBe(true);
+            });
+        });
     });
 
     it('turns the head of the one looking, lights their eyes when it says, and tears them as it says', () => {

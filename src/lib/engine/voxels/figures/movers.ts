@@ -140,6 +140,11 @@ export class MoverSwarm extends Lifecycle {
 
     private readonly movers: readonly Mover[];
 
+    /** Seconds on their clock, for starting a mover at the beginning of its way. */
+    get clock() {
+        return this.time;
+    }
+
     /** Their clock set to `time` (seconds since they began), for movers that play once. */
     seek = (time: number) => void (this.time = time);
 

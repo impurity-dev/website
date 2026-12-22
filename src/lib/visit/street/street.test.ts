@@ -1,6 +1,7 @@
 import { figureMatrices } from '#lib/engine/voxels/figures/jointed-figures';
 import { posedFigure, posedStances } from '#lib/engine/voxels/figures/person';
 import { existsSync, readFileSync } from 'node:fs';
+import { LAMPS_BEFORE } from '#lib/visit/street/folk/walk';
 import { ALLEY_DOOR } from '#lib/visit/street/buildings/chase-alley';
 import { describe, expect, it } from 'vitest';
 import { ATLAS, cellOf, packCells } from '#lib/engine/effects/light/neon';
@@ -278,7 +279,7 @@ describe('the street’s signs', () => {
             expect(s, sign.id).toBeLessThanOrEqual(ARCADE.s);
         }
         expect(SIGNS.map((s) => s.text)).toEqual(expect.arrayContaining(['FOUR NINES', 'フォーナインズ']));
-        expect(SIGNS.filter((s) => s.flicker === 'odd').map((s) => s.text)).toEqual(['見']);
+        expect(SIGNS.filter((s) => s.flicker === 'odd').map((s) => s.text)).toEqual(['クラブ', '見']);
     });
 
     it('use only characters the Japanese font was cut down to', () => {
@@ -409,7 +410,7 @@ describe('the side alleys', () => {
     const half = FINE / 2;
 
     it('are two either side and two more, apart from one another, in the long stretch past the espresso bar', () => {
-        expect(ALLEYS.map((a) => a.side).sort()).toEqual([-1, -1, 1, 1, 1, 1]);
+        expect(ALLEYS.map((a) => a.side).sort()).toEqual([-1, -1, -1, 1, 1, 1]);
         for (const a of ALLEYS) {
             expect(a.s).toBeGreaterThan(CAFE.s + CAFE.long);
             expect(a.s + a.wide).toBeLessThan(ARCADE.s);
@@ -427,9 +428,27 @@ describe('the side alleys', () => {
         ]);
         expect(ALLEYS.slice(4)).toEqual([FIRST_LANE, SECOND_LANE]);
         expect(FIRST_LANE.s).toBeLessThan(SECOND_LANE.s);
-        expect(FIRST_LANE.s).toBeLessThan(STANDS.alley);
-        expect(SECOND_LANE.s).toBeGreaterThan(STANDS.alley);
-        expect(SECOND_LANE.s + SECOND_LANE.wide).toBeLessThan(STANDS.backalley);
+        expect(FIRST_LANE.s).toBeGreaterThan(STANDS.alley);
+        expect(FIRST_LANE.s - (CAFE.s + CAFE.long)).toBeGreaterThan(20);
+        // the first on the right, the second on the left, well on, and both much longer than the rest
+        expect([FIRST_LANE.side, SECOND_LANE.side]).toEqual([1, -1]);
+        expect(SECOND_LANE.s).toBeGreaterThan(STANDS.backalley);
+        expect(SECOND_LANE.s - FIRST_LANE.s).toBeGreaterThan(40);
+        for (const lane of [FIRST_LANE, SECOND_LANE]) for (const a of ALLEYS.slice(0, 4)) expect(lane.deep).toBeGreaterThan(a.deep * 1.5);
+    });
+
+    it('lets the eye run the whole length of the two long ones, with no wall of the city across them', () => {
+        const eye = STREET_FEET + EYES - 1;
+        for (const a of [FIRST_LANE, SECOND_LANE]) {
+            const mid = a.s + a.wide / 2;
+            // (the cubes on the eye's line down the middle, once; then each step along it)
+            const line = blocks.filter((b) => Math.abs(b.at[1] - eye) <= b.size / 2 && Math.abs(b.at[2] - mid) <= b.size / 2 && b.at[0] * a.side - HALF > 0);
+            for (let d = 2; d < a.deep - 1; d += 1.5) {
+                const u = a.side * (HALF + d);
+                const across = line.filter((b) => Math.abs(b.at[0] - u) <= b.size / 2);
+                expect(across, `${a.s} ${d}`).toEqual([]);
+            }
+        }
     });
 
     it('are dead ends: walled at the back and sides and roofed, no way through for the eye', () => {
@@ -507,7 +526,8 @@ describe('the street’s lights', () => {
 
     it('take the nearest of the standing ones, whatever passes first', () => {
         const near = streetPoint(CAFE.s + CAFE.long / 2, -(HALF - 2), FLOOR + 7);
-        const lit = lightsAt({ time: 0, eye: near, steady: true });
+        // (the walk's lamps, lit, come first wherever they are: none lit here)
+        const lit = lightsAt({ time: 0, eye: near, steady: true, lanes: LAMPS_BEFORE.map(() => 0) });
         expect(lit[0].at.map(Math.round)).toEqual(near.map(Math.round));
         const passing = [{ at: eye, radius: 5, colour: [1, 0, 0] as [number, number, number] }];
         expect(lightsAt({ time: 0, eye, passing })[0]).toBe(passing[0]);

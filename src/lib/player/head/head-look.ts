@@ -10,9 +10,8 @@ import type { Pose } from '#lib/engine/cameras/director';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { len3, sub3 } from '#lib/engine/voxels/shapes';
 import type { Settings } from '#lib/core/runtime/settings';
+import { LOOK_SECONDS, LOOK_SECONDS_REDUCED, smoother } from '#lib/player/head/easing';
 
-/** Seconds for the head to come most of the way round to what is being typed. */
-const FACE_LAG = 0.25;
 /** A move of the feet, in a frame, that brings the head back to the way ahead. */
 const SET_OFF = 0.08;
 /** A turn made unasked: how long it is held, and how far round it comes. */
@@ -41,6 +40,10 @@ export class HeadLook {
     /** What the prompt is about, and how sure the typing is. */
     private facing: { what: string; strength: number } | undefined;
     private faced: Hold | undefined;
+    /** How far round the look has come, 0 to 1 (its curve is `smoother`). */
+    private ramp = 0;
+    /** How far round the thing last looked at was to be held. */
+    private strength = 0;
     /** Something turned to unasked, for a while. */
     private glanced: { what: string; left: number } | undefined;
     /** Where the feet were last frame, to tell when they set off. */
@@ -70,6 +73,7 @@ export class HeadLook {
     clear = () => {
         this.stood = undefined;
         this.faced = undefined;
+        this.ramp = 0;
         this.glanced = undefined;
         this.headActor.clear();
     };
@@ -84,14 +88,14 @@ export class HeadLook {
         const wanted = this.facing ?? (this.glanced && { what: this.glanced.what, strength: GLANCE_STRENGTH });
         this.stood = [...rest.position];
         const at = wanted && this.props.world.locate(wanted.what);
-        const k = 1 - Math.exp(-delta / (this.props.settings.reducedMotion ? 0.05 : FACE_LAG));
-        if (wanted && at) {
-            const before = this.faced?.what === wanted.what ? this.faced.amount : 0;
-            this.faced = { what: wanted.what, at, amount: before + (wanted.strength - before) * k };
-        } else if (this.faced) {
-            const amount = this.faced.amount * (1 - k);
-            this.faced = amount < 0.01 ? undefined : { ...this.faced, amount };
-        }
+        // a look comes round on a smooth curve (`smoother`): a new thing waits for the last to let go, never jumps to it
+        const rate = delta / (this.props.settings.reducedMotion ? LOOK_SECONDS_REDUCED : LOOK_SECONDS);
+        const same = wanted && at && (!this.faced || this.faced.what === wanted.what);
+        // (a new thing, or none, lets the last go three times as fast as it came: the prompt comes first)
+        this.ramp = Math.max(0, Math.min(1, this.ramp + (same ? rate : -rate * (wanted ? 3 : 1))));
+        if (same) this.strength = wanted.strength;
+        if (same) this.faced = { what: wanted.what, at, amount: this.strength * smoother(this.ramp) };
+        else if (this.faced) this.faced = this.ramp <= 0 ? undefined : { ...this.faced, amount: this.strength * smoother(this.ramp) };
         const turned = this.faced ? towards(rest, this.faced.at, this.faced.amount) : rest;
         return gestured(turned, this.headActor.step(delta, this.props.settings.reducedMotion), stature);
     };

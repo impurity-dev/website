@@ -1,3 +1,4 @@
+import { describe } from '#lib/core/messaging/describe';
 import { logger } from '#lib/core/runtime/logging';
 
 export type TypedListener<T, K extends keyof T> = (payload: T[K]) => void;
@@ -21,7 +22,7 @@ export class EventBus<T extends Record<string, unknown>> {
     };
 
     emit = <K extends keyof T>(event: K, payload: T[K]) => {
-        logger.info(`event ${event.toString()} ${JSON.stringify(payload)}`);
+        logger.info(`event ${event.toString()} ${describe(payload)}`);
         this.listeners[event]?.forEach((handler) => handler(payload));
     };
 

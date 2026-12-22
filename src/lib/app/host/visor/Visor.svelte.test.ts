@@ -5,6 +5,8 @@ import Visor from './Visor.svelte';
 
 const sees = (over: Partial<Sees> = {}): Sees => ({
     heading: 90,
+    pitch: 0,
+    zoom: 1,
     lock: undefined,
     aims: [],
     tags: [],
@@ -33,7 +35,7 @@ describe('Visor', () => {
         const { target } = show({ signal: 70 });
 
         expect(target.querySelector('.visor')?.getAttribute('aria-hidden')).toBe('true');
-        expect(target.querySelector('[role="meter"]')?.getAttribute('aria-valuenow')).toBe('70');
+        expect(target.querySelector('[aria-label="signal"]')?.getAttribute('aria-valuenow')).toBe('70');
         expect(target.textContent).toContain('VISOR');
     });
 
@@ -43,6 +45,27 @@ describe('Visor', () => {
 
         expect(marks).toContain('E');
         expect(marks.length).toBeGreaterThan(3);
+    });
+
+    it('says how far the view is zoomed, in a number and a bar', () => {
+        const { target } = show({ sees: sees({ zoom: 1.8 }) });
+        const meter = target.querySelector('[aria-label="zoom"]')!;
+        expect(meter.getAttribute('aria-valuenow')).toBe('1.8');
+        expect(meter.textContent).toContain('1.8×');
+        expect(target.querySelector<HTMLElement>('.zoom u')!.style.width).toBe('50%');
+        expect(show({ sees: sees({ zoom: 1 }) }).target.querySelector<HTMLElement>('.zoom u')!.style.width).toBe('0%');
+    });
+
+    it('rides an arrow up and down the tick ladders as the head tips: level in the middle, up above it, down below', () => {
+        const top = (pitch: number) => [...show({ sees: sees({ pitch }) }).target.querySelectorAll<HTMLElement>('.ladder .pointer')].map((p) => parseFloat(p.style.top));
+        const [level, up, down] = [top(0), top(30), top(-30)];
+        expect(level).toEqual([50, 50]);
+        expect(up[0]).toBeLessThan(50);
+        expect(down[0]).toBeGreaterThan(50);
+        // both ladders alike, and it stops at the ends
+        expect(up[0]).toBe(up[1]);
+        expect(top(90)[0]).toBe(10);
+        expect(top(-90)[0]).toBe(90);
     });
 
     it('shows time dragging, and the time left of an open event', () => {

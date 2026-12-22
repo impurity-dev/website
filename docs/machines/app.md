@@ -133,7 +133,7 @@ stateDiagram-v2
   quiet --> street : calm, out of the arcade
   street --> station : stand carriage … stairtop
   street --> cafe : stand cafe
-  street --> passage : stand alley, backalley
+  street --> passage : stand lane1, alley, backalley, lane2
   street --> run : stand run:*
   run --> roof : run:train, falling
   street --> safehouse : sheltered

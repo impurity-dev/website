@@ -107,6 +107,30 @@ describe('what the world sounds like, event by event', () => {
         expect(audio.rose).toHaveBeenCalledWith(3, 1, 0);
     });
 
+    it('has him look round at you with a horror sting, a glitch seen with its own sound, and being drawn off with a clatter', () => {
+        const { emit, played } = setup();
+        emit('walk.felt', { kind: 'glare' });
+        emit('walk.felt', { kind: 'tear' });
+        emit('walk.felt', { kind: 'away' });
+        expect(played()).toEqual(['dread', 'glitch', 'clatter']);
+    });
+
+    it('beats each time he is nearer, more beats the nearer he is, and a sting when he is closest', () => {
+        const { emit, played } = setup();
+        const beats = (n: number) => {
+            const before = played().length;
+            emit('walk.felt', { kind: 'step', n, of: 6 });
+            return played().slice(before);
+        };
+        const heard = [0, 1, 2, 3, 4, 5].map(beats);
+        const counts = heard.map((effects) => effects.filter((e) => e === 'thump').length);
+        expect(counts[0]).toBe(1);
+        expect(counts.at(-1)).toBe(3);
+        for (let i = 1; i < counts.length; i++) expect(counts[i]).toBeGreaterThanOrEqual(counts[i - 1]);
+        expect(heard.at(-1)).toContain('dread');
+        expect(heard[0]).not.toContain('dread');
+    });
+
     it('drops the music out in the air off the roof, and brings it back as you land, once', () => {
         vi.useFakeTimers();
         const { emit, sends } = setup();

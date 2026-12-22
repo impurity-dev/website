@@ -25,12 +25,14 @@ import { CameraController } from '#lib/player/camera/world';
 import { ontoCorners, type ArmActName, type DeckPower } from '#lib/player/body';
 import type { ViewModel } from '#lib/player/body/world';
 import { CharacterController, type BodyMove, type Stand } from '#lib/player/feet';
-import { HeadCues, HeadLook, Locator, Parallax, type GestureName, type Pursuit } from '#lib/player/head';
+import { EASE_OMEGA, EASE_OMEGA_REDUCED, HeadCues, HeadLook, Locator, Parallax, settle, type GestureName, type Pursuit } from '#lib/player/head';
 import type { PlayerEvents } from './messages';
 import { PlayerParts } from './parts';
 
 /** Seconds after landing for pointer-parallax to fade back in. */
 const PARALLAX_EASE_IN = 0.8;
+/** The most the visor zooms: how many times narrower the lens gets. */
+const MAX_ZOOM = 2.6;
 
 /** The height of the eyes where a place does not say. */
 const STATURE = 6;
@@ -311,8 +313,24 @@ export class Player extends Lifecycle {
         else camera.setPose(this.head.pose(realm.rig(this.rigTime), wall, stature), Math.min(1, this.rigTime / PARALLAX_EASE_IN));
     };
 
-    /** At a run the lens widens, and kicks wider through the air (never under less motion). */
-    private stretch = ({ wall }: PlayerFrame) => this.camera.setFov(this.parallax.stretch(this.shown!.realm.fov ?? BASE_FOV, wall));
+    /** At a run the lens widens, and kicks wider through the air (never under less motion); zoomed in, it narrows. */
+    private stretch = ({ wall, delta }: PlayerFrame) => {
+        const next = settle(this.zoomed.amount, this.zoomed.speed, this.zoomed.goal, delta, this.props.settings.reducedMotion ? EASE_OMEGA_REDUCED : EASE_OMEGA);
+        this.zoomed = { ...this.zoomed, amount: Math.max(0, next.value), speed: next.speed };
+        const fov = this.parallax.stretch(this.shown!.realm.fov ?? BASE_FOV, wall);
+        this.camera.setFov(2 * Math.atan(Math.tan(fov / 2) / this.zoom));
+    };
+
+    /** How far the visor is zoomed in on what is looked at: 0 (not) to 1 (all the way), where it is going and where it is. */
+    private zoomed = { goal: 0, amount: 0, speed: 0 };
+
+    /** Zoom the visor in on what is being looked at, easing there (`level` 0 to 1; 0 lets go). */
+    zoomTo = (level: number) => void (this.zoomed.goal = Math.max(0, Math.min(1, level)));
+
+    /** How many times the view is zoomed (1: not), as the visor says. */
+    get zoom() {
+        return 1 + this.zoomed.amount * (MAX_ZOOM - 1);
+    }
 
     /** Tell the realm where the eyes are. */
     private lookFrom = () => {

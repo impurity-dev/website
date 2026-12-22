@@ -248,6 +248,30 @@ export const WORLD_EFFECTS = {
             level: 0.2
         });
     },
+    dread: (p, at) => {
+        // two low notes a half-step apart, beating against each other, and a shriek over them
+        p.tone({ at, type: 'sawtooth', from: 55, to: 41, length: 2.6, attack: 0.05, level: 0.32, wet: 0.8 });
+        p.tone({ at, type: 'sawtooth', from: 58.3, to: 43.4, length: 2.6, attack: 0.05, level: 0.28, wet: 0.8 });
+        p.tone({ at: at + 0.02, type: 'square', from: 1480, to: 1396, length: 0.9, attack: 0.01, level: 0.07, wet: 0.6 });
+        p.tone({ at: at + 0.02, type: 'square', from: 2093, to: 1976, length: 0.7, attack: 0.01, level: 0.05, wet: 0.6 });
+        p.burst({ at, band: 'bandpass', from: 300, to: 2400, q: 2, length: 1.2, attack: 0.4, level: 0.2, wet: 0.8 });
+    },
+    thump: (p, at) => {
+        p.tone({ at, type: 'sine', from: 92, to: 36, length: 0.38, attack: 0.004, level: 0.75 });
+        p.burst({ at, band: 'lowpass', from: 420, to: 60, length: 0.2, attack: 0.002, level: 0.3 });
+    },
+    clatter: (p, at) => {
+        for (const [after, from] of [
+            [0, 2600],
+            [0.06, 3400],
+            [0.11, 2100],
+            [0.19, 3900],
+            [0.26, 2800],
+            [0.4, 3100]
+        ] as const)
+            p.burst({ at: at + after, band: 'bandpass', from, q: 9, length: 0.06, level: 0.24 - after * 0.2, wet: 0.5 });
+        p.tone({ at, type: 'triangle', from: 220, to: 160, length: 0.3, level: 0.2, wet: 0.4 });
+    },
     lurk: (p, at) => {
         p.burst({
             at,

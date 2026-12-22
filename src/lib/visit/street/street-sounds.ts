@@ -61,8 +61,10 @@ const OF_STAND: Partial<Record<Stand, Locale>> = {
     gates: 'station',
     stairtop: 'station',
     cafe: 'cafe',
+    lane1: 'passage',
     alley: 'passage',
     backalley: 'passage',
+    lane2: 'passage',
     falling: 'roof'
 };
 /** Looked up by where the story says you stand, which is any place's spot: free text, so a map. */

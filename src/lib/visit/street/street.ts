@@ -51,7 +51,7 @@ export const streetBlocks = (): Block[] => {
     blocks.keepOut = (u, y, s) => inBore(u, y, s) || inPassage(u, y, s) || inCafe(u, y, s) || inAlley(u, y, s) || inWay(u, y, s);
     shadow(blocks);
     BUILDINGS.forEach((b) => building(blocks, b));
-    blocks.keepOut = inBore;
+    blocks.keepOut = (u, y, s) => inBore(u, y, s) || inAlley(u, y, s);
     quarter(blocks);
     roofs(blocks);
     alley(blocks);
@@ -79,7 +79,7 @@ export const streetBlocks = (): Block[] => {
     // the alley behind the shutter is clear of the gate's body and the city beyond
     blocks.keepOut = inBreach;
     gate(blocks);
-    blocks.keepOut = (u, y, s) => inBore(u, y, s) || inWay(u, y, s) || inBreach(u, y, s);
+    blocks.keepOut = (u, y, s) => inBore(u, y, s) || inWay(u, y, s) || inBreach(u, y, s) || inAlley(u, y, s);
     behind(blocks);
     blocks.keepOut = undefined;
     breach(blocks);

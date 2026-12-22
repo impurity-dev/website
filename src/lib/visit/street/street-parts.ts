@@ -19,6 +19,7 @@ import { townCars } from '#lib/visit/street/ways/traffic';
 import { whiffOptions } from '#lib/visit/street/fx/whiff';
 import { FigureSwarm, type Figure, type Stance } from '#lib/engine/voxels/figures/jointed-figures';
 import { critters } from '#lib/visit/street/folk/critters';
+import type { AlleyRats } from '#lib/visit/street/folk/rats';
 import { birds, hoverCars } from '#lib/visit/street/town/sky';
 import { Screens } from '#lib/engine/effects/surface/screens';
 import { ALLEYS, DARK, ventOf } from '#lib/visit/street/buildings/side-alleys';
@@ -81,6 +82,7 @@ export type StreetPartsProps = {
     regularFigures: Figure[];
     chaserFigures: Figure[];
     flyers: ReturnType<typeof hoverCars>;
+    rats: AlleyRats;
     momentMovers: ReturnType<typeof spectacleMovers>;
     stageList: ReturnType<typeof stages>;
     streetAds: ReturnType<typeof streetHolograms>;
@@ -99,6 +101,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         regularFigures,
         chaserFigures,
         flyers,
+        rats,
         momentMovers,
         stageList,
         streetAds,
@@ -187,7 +190,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         shaders,
         voxels,
         name: 'street-life',
-        movers: [...flyers, ...birds(), ...critters()],
+        movers: [...flyers, ...birds(), ...critters(), ...rats.movers],
         accent: ANGRY,
         calm: CALM
     });

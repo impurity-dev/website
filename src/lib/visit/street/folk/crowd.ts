@@ -47,9 +47,9 @@ type Zone = {
 
 const ZONES: Record<ZoneId, Zone> = {
     // left of you, wide where it can be, giving you room where you cross toward the café
-    left: { from: 38, to: 286, lanes: (s) => [Math.min(0, youAt(s)) - CLEAR, -11.6] },
+    left: { from: 22, to: 286, lanes: (s) => [Math.min(0, youAt(s)) - CLEAR, -11.6] },
     // right of you, narrow: short of the stall's stools
-    right: { from: 40, to: 288, lanes: () => [CLEAR, 7] },
+    right: { from: 24, to: 288, lanes: () => [CLEAR, 7] },
     // the right-hand pavement of the long end
     pavement: { from: 99, to: 272, lanes: () => [11.5, 13.5] },
     // between them, the bike's

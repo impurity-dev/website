@@ -203,6 +203,18 @@ class SoundDirector extends Lifecycle {
             events.on('city.trainPassed', ({ from }) => void audio.passing(from)),
             events.on('city.lurked', () => audio.play('lurk')),
             events.on('city.blast', () => audio.play('blast')),
+            // the first walk: he looks round (horror), something draws you off, he is nearer (a beat, more of them the nearer), a glitch seen
+            events.on('walk.felt', ({ kind, n = 0, of = 1 }) => {
+                if (kind === 'glare') audio.play('dread');
+                if (kind === 'away' || kind === 'knock') audio.play('clatter');
+                if (kind === 'tear') audio.play('glitch');
+                if (kind === 'step') {
+                    // a beat each time, and a second and a third close behind as he gets near
+                    const beats = [0, ...(n >= Math.floor(of / 2) ? [0.16] : []), ...(n >= of - 2 ? [0.3] : [])];
+                    for (const after of beats) audio.play('thump', after);
+                    if (n >= of - 1) audio.play('dread', 0.1);
+                }
+            }),
             // the last fight: the signal breaks up as it begins
             events.on('stage.changed', ({ to }) => {
                 if (to === 'blackout') audio.play('glitch');

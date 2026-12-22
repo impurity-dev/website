@@ -324,6 +324,41 @@ describe('the feet on every way of the run, with the motion asked for and with l
     });
 });
 
+describe('the feet on the street: going to a place', () => {
+    /** How far (radians) the head is turned off the way the feet go, at each frame of the walk, with how far there is to go. */
+    const approach = (reduced: boolean) => {
+        const { characterController, frames } = setup(reduced);
+        characterController.stance.send({ type: 'stand', station: 'mouth' });
+        frames(2);
+        characterController.stance.send({ type: 'stand', station: 'cafe' });
+        const goal = standAt('cafe');
+        const off = (pose: Pose) => {
+            const h = characterController.feet.street.heading;
+            const way = { position: pose.position, target: [pose.position[0] + Math.sin(h), pose.position[1], pose.position[2] + Math.cos(h)] as Pose['target'] };
+            return Math.abs(turnBetween(bearing(pose).yaw, bearing(way).yaw));
+        };
+        const seen: { left: number; off: number }[] = [];
+        for (let i = 0; i < 1200; i++) {
+            const pose = frames(0.05)!;
+            seen.push({ left: Math.hypot(pose.position[0] - goal.position[0], pose.position[2] - goal.position[2]), off: off(pose) });
+            if (characterController.feet.street.target === undefined) break;
+        }
+        return seen;
+    };
+
+    it('turns the head to it more and more over the last of the way, not all at once on arriving, and not under reduced motion', () => {
+        const [eased, calm] = [approach(false), approach(true)];
+        const at = (seen: typeof eased, left: number) => seen.find((x) => x.left < left)!;
+        // the same place on the way: the head is round further when it is eased in than when it is not asked to
+        expect(at(eased, 14).off).toBeGreaterThan(at(calm, 14).off + 0.1);
+        expect(at(eased, 30).off).toBeLessThan(at(eased, 14).off + 0.05);
+        // eased: no frame is a jump
+        // (till the last steps, where the feet themselves turn in to the place)
+        const walking = eased.filter((x) => x.left > 8);
+        for (let i = 1; i < walking.length; i++) expect(Math.abs(walking[i].off - walking[i - 1].off)).toBeLessThan(0.2);
+    });
+});
+
 describe('the feet on the street: passing, halting and going on', () => {
     const toDoor = () => {
         const made = setup();

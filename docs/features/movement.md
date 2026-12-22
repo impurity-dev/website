@@ -52,8 +52,16 @@ The visitor's camera, head, feet and arms are one `Player` ([player](player.md))
 - **Not floaty (owner, 2026-12-10: Mirror's Edge):** on a run the eyes lead along the way
   (`leadOf`, `LEAD` on: into a corner before it comes) and the head turns hard and settles fast
   (`RUNNING` gait, `stride`'s `settle`); walking turns at 3.5 rad/s; a face or glance comes round
-  in ~0.25 s (`FACE_LAG`). On a run the head leans into a turn (`LEAN`, the camera's roll:
+  eased, the same as every look (below). On a run the head leans into a turn (`LEAN`, the camera's roll:
   `CameraController.setRoll`, `rolledUp`); never under reduced motion.
+- **Looks ease in and out (owner, 2026-12-22):** any turn of the head that is not the visitor's own is a timed tween on a smooth curve
+  (`player/head/easing.ts`: `smoother`, `LOOK_SECONDS` 0.9 s), **not a spring** (a spring wandered left and right). The story's
+  `direct` goes through a `Gaze`: it tweens the turn in the **angle**, the short way, from wherever the head is (a new look starts from the
+  last, no snap, never a point glided across the head, which swept the view round); a line's `face` and a `glance` (`HeadLook`) ramp on the
+  same curve, a new thing letting the last go three times as fast, so the prompt comes first. Reduced motion: a moment
+  (`LOOK_SECONDS_REDUCED`). New looks use these, never a set of the target. (`settle`, a spring, is only for the zoom.)
+- **The visor zooms (owner, 2026-12-22):** `Player.zoomTo(0..1)` narrows the lens up to `MAX_ZOOM` (2.6x), eased the same way; the
+  visor shows `ZOOM n.n×` with a bar and an arrow riding its tick ladders for pitch. The first walk zooms on each alley it holds the head to.
 - Clearance lets a vault's straight line pass the thing it vaults, nothing else. One lens per screen shape (`LENS`), a fixed tip (`FRAMING`): opening the log
   moves nothing. Drag turns the head; typing or setting off faces it ahead.
 - `engine/cameras/head.ts` (pure): turns first, never jumps. Places keep eyes at `EYE`, with short
@@ -91,3 +99,5 @@ The visitor's camera, head, feet and arms are one `Player` ([player](player.md))
 - **A kill** (`service.killed`) holds the head on it for a beat (`kill` gesture), then lets go; the arrival has no gap over 3 s (`intro.test.ts`).
 - **Not built:** cuts for beats (the old `told-beats-drawn` has none left to draw); a kill's pause
   in the chase fights; feet pointing the wrong way in the shutter fall (needs a look).
+
+- **Going to a place** (`cd`, a stand): over the last 36 units the head comes round to the place's own view (`APPROACH` in `character-controller.ts`, up to 0.9 of the way, smoothstep by distance), so arriving is not a turn. Not under reduced motion, nor on a chase run.

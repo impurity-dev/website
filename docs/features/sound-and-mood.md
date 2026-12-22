@@ -121,7 +121,10 @@ at most 3 per cent; an effect in `EFFECT_FAMILY` gets the signature as a layer u
 | `glitch`    | three square ticks at 1840, 920, 2760 Hz            | `error`, `traced`, `glitch`           |
 
 - `blast` is heard on `city.blast` (nothing emits it yet: a tentacle kill or a drone blast is to);
-  `glitch` as the blackout stage begins.
+  `glitch` as the blackout stage begins, and whenever anyone glitches in sight (`walk.felt` `tear`).
+- **The first walk's nerves (owner, 2026-12-22):** `walk.felt` (`app/audio/sound.ts`): `dread` (two low notes a half-step apart, a shriek over
+  them) as the man looks round; `clatter` (a scatter of rings) as you are drawn off; a `thump` (a deep sine falling from 92 to 36 Hz) for each
+  step nearer, two and then three beats close behind as he comes close, a `dread` at the closest. The identity panel's flicker is `watcher.startled`.
 - Rendered each, then (2026-12-15: every locale and arcade spot rms 0.05 to 0.074, big sounds peak under 0.9).
 
 ## Channel sounds

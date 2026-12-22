@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { View } from '#lib/engine/scene/framing';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import { aimOf, GLANCE, Hud, placeMarkers, tagsOf } from './hud';
 
 const view: View = { pose: { position: [0, 0, 0], target: [0, 0, 10] }, fov: 1, aspect: 1 };
@@ -71,6 +72,19 @@ describe('what is laid over the world', () => {
             from: [31.25, 88.04]
         });
         expect(visor.mock.calls.at(-1)![0].beams).toEqual([{ x: 50, y: 50, id: 3, from: [31.3, 88] }]);
+    });
+
+    it('says how far up or down the head is, and how far the view is zoomed in', () => {
+        const visor = vi.fn();
+        const hud = new Hud({ events: { emit: vi.fn() } as never, listeners: { markers: vi.fn(), visor } });
+        const ask = (zoom?: number, tipped = view) => hud.regard({ view: tipped, held: undefined, sights: undefined, looking: false, regard: vi.fn(), zoom });
+        ask();
+        expect(visor.mock.calls.at(-1)![0]).toMatchObject({ pitch: 0, zoom: 1 });
+        ask(2.26);
+        expect(visor.mock.calls.at(-1)![0].zoom).toBe(2.3);
+        const up = { ...view, pose: { position: view.pose.position, target: [view.pose.target[0], view.pose.position[1] + 10, view.pose.target[2]] as Vec3Tuple } };
+        ask(1, up);
+        expect(visor.mock.calls.at(-1)![0].pitch).toBeGreaterThan(20);
     });
 
     it('colours a way by whoever points down it, two colours where they disagree', () => {

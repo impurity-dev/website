@@ -59,6 +59,10 @@ export const tagsOf = (view: View, targets: readonly { pid: number; chaser: bool
 export type Visor = {
     /** Degrees round from east, 0..359. */
     heading: number;
+    /** Degrees up (+) or down (-) from level. */
+    pitch: number;
+    /** How many times the view is zoomed in (1: not), to a tenth. */
+    zoom: number;
     /** What is being faced or looked at: where on screen, in percent, and how surely. */
     lock: { x: number; y: number; label: string; strength: number } | undefined;
     aims: Aim[];
@@ -168,7 +172,8 @@ export class Hud {
         aims = [],
         targets = [],
         shots = [],
-        from = [84, 102]
+        from = [84, 102],
+        zoom = 1
     }: {
         view: View;
         /** What a typed line has the head hold, while at rest. */
@@ -185,6 +190,8 @@ export class Hud {
         shots?: readonly { at: Vec3Tuple; id: number }[];
         /** Where the deck's emitter is on screen (percent): the shot leaves from it. */
         from?: [number, number];
+        /** How many times the view is zoomed in. */
+        zoom?: number;
     }) => {
         const onScreen = (point: Vec3Tuple): ScreenPoint | undefined => {
             const { at, depth } = worldToScreen(view, point);
@@ -228,9 +235,11 @@ export class Hud {
             this.pids = pids.join();
             this.props.events.emit('world.targets', { pids });
         }
-        const { yaw } = bearing(view.pose);
+        const { yaw, pitch } = bearing(view.pose);
         this.visor({
             heading: (Math.round((yaw * 180) / Math.PI) + 360) % 360,
+            pitch: Math.round((pitch * 180) / Math.PI),
+            zoom: Math.round(zoom * 10) / 10,
             lock,
             aims: aims.map(({ word, at, tones = [] }) => ({
                 ...aimOf(view, at, `cd ${word}`, held?.what === WAY + word ? held.amount : 0),

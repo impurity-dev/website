@@ -4,4 +4,9 @@ export type StreetEvents = {
     'walk.called': { to: string };
     /** A voice of the crew says a line in the first walk (WINSLOW's: outside any beat's script). */
     'walk.spoke': { who: 'butler'; text: string };
+    /**
+     * Something of the first walk is seen and felt: he looks round (`glare`), something draws you off (`away`), he is under the
+     * next post, nearer (`step`, the `n`th of `of`), or someone glitches (`tear`). For the sounds and the panel.
+     */
+    'walk.felt': { kind: 'glare' | 'away' | 'step' | 'tear' | 'knock'; n?: number; of?: number };
 };

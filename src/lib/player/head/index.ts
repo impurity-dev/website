@@ -5,3 +5,4 @@ export { HeadLook } from './head-look';
 export type { Hold } from './head-look';
 export { Parallax } from './parallax';
 export type { Pursuit } from './parallax';
+export { EASE_OMEGA, EASE_OMEGA_REDUCED, Gaze, settle } from './easing';

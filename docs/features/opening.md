@@ -63,7 +63,7 @@ flowchart LR
 | `neon.ts` + `engine/effects/light/neon.ts`                           | The signs as neon panels                                                                                                                                                           |
 | `layout`, `buildings`, `furniture`, `signs`, `street.ts`, `cubes.ts` | The cubes                                                                                                                                                                          |
 | `cafe.ts`                                                            | The espresso bar                                                                                                                                                                   |
-| `side-alleys.ts`                                                     | The side alleys, one of them with no light, two with a figure (the first walk)                                                                                                     |
+| `side-alleys.ts`                                                     | The side alleys, one of them with no light, two long ones, `lanes.ts`, for the first walk                                                                                          |
 | `folk/walk.ts`, `folk/looks.ts`                                      | The first walk's two stops and the looks of the arcade people (below)                                                                                                              |
 | `crowd.ts`, `folk.ts`, `people.ts`                                   | Those on foot, and those who stay put                                                                                                                                              |
 | `critters.ts`, `sky.ts`                                              | What else moves in it, as movers                                                                                                                                                   |
@@ -119,23 +119,43 @@ flowchart LR
       effect). Passers-by hurry past, robot dogs stare in, nobody enters. Once the world turns, black arms (`Gloom`) grow out of it right
       across the road, over your head as you run.
     - The other alleys are roofed dead ends; you are never prompted into any of them.
-    - **The first walk (owner, 2026-12-21)** ([machine](../machines/opening.md#the-first-walk-and-the-looks-visitstreetfolkwalkts-looksts)):
-      once, on the way to the arcade in `roam`, the walker halts abreast two new alleys (`FIRST_LANE`, `SECOND_LANE`,
-      after the old four in `ALLEYS`; stands `lane1`, `lane2`). The head is held on each (`Walk.view().look`, `LOOK_AT.lane1`).
-      The first is dark; its lamp stutters (`flickerAt`, seeded) and a figure with yellow eyes is there in the lit beats.
-      The second: a flash with the figure far back, a flash with it nearer and torn, then WINSLOW's line (`DECOY_LINE`) calls the
-      head to the arcade (`walk.called` → the cue row → `head.glance`, which ends of itself, so the head is back on the alley),
-      and the alley is empty, the light steady. A typed word ends any stop; nothing locks. It plays once per visit.
-    - The figure is cubes in the alleys (`Material.Shade`, eyes `Material.WatchEyes`, seeds `SIGHTING`), never moved: the `sighting`
-      uniform says how seen each of its three places is and how torn (`town.vertex.wgsl`, numbers tested equal). It is never named
-      and never red; `Watching` (the dark alley's pale eyes) is untouched. It changes only while the lamp is out or the head is round
-      from it (`TURN_LAG`); the two alleys' lamps are the walk's (`lanes` in `lightsAt`), not the clock's.
+    - **The first stretch has life (owner, 2026-12-22):** the stall is pinned at 61–70 by the chase (leg 2's `stall` way and swing, leg 3's
+      passages at 47–67, the collapse stretch at 70), so the road before it is filled instead of the stall moved: the crowd walks from 22/24
+      (`ZONES`), six more people stand about 20–55 (`PEOPLE`), two more vending machines (`VENDING`, 20 right, 33 left), three small shop signs
+      (`kissa`, `ramune-early`, `chemist`) and a warm spill light at 25. Tests keep them spread (no gap over ~20 units).
+    - **The first walk (owner, 2026-12-21, reworked 2026-12-22)** ([machine](../machines/opening.md#the-first-walk-and-the-looks-visitstreetfolkwalkts-looksts)):
+      once, on the way to the arcade in `roam`, the walker halts abreast two long alleys, each 48 deep, 9 wide and 18 high:
+      `FIRST_LANE` on the **right** at 118.5, a long walk past the espresso bar, and `SECOND_LANE` on the **left** at 216, out in the empty
+      stretch (`LANE_DEEP`). Stands `lane1` (after `alley`) and `lane2` (after `backalley`); both are street spots too, so `cd lane1` and
+      the State map have them (the map also draws the `walk` machine under `roam`). The alleys are kept clear of the quarter and the
+      city behind the rows (`street.ts` `keepOut`), so you see down the whole of them. The lights by both are turned down: their lamps
+      give `LANE_DIM` of the walk's light and the neon spill beside them is dim.
+    - **First alley (right, 118.5; 72 deep, 20 high):** a long dark yard of bins, crates and rats (`lanes.ts` `dress`; the rats scurry to and fro as movers, `folk/rats.ts`). An ordinary
+      man (a jointed person, never cubes: `MAN.leaning`, pose `smoke`, a cigarette's red end) leans on its wall under a lamp
+      (`leanerLamp`), smoking. You halt, **the head not turned**: a rat runs the wall to a bin (`BIN`) and **knocks it over** (a `clatter`,
+      cue `knock`, `KNOCK_AFTER` s), and the noise is what turns the head, easing onto him; the lamp flickers out; **in the dark he looks round at you sharply**,
+      eyes bright yellow (`Stance.glare`); **then** the visor zooms in on his eyes; something draws you off (a clatter, the head to the
+      espresso bar: `AWAY_CALL`); looking back, the lamp is on and he is smoking again; the walk goes on.
+    - **Second alley (left, 216; 132 deep, 34 high, 12 wide):** a walkway, not a yard: shady doors (lit, shut, under neon:
+      `BUSINESSES`), their signs hung over it (`walk-*` in `street-signs.ts`), bins, crates, rats, and six lamp posts 26 high (`POSTS`,
+      `postOf`). Empty and dark. You halt and **look first at a sign over its mouth that points into it** (`lane2sign`, the first `walk-*`,
+      larger and guttering), then down the alley (`secondDown`): the light by its mouth flickers off. Then far down (118 in) a post's light comes on with the same man
+      under it (`MAN.posts`, eyes lit), goes off, and the next one nearer comes on with him under it, **quicker each time** (`STEPS`:
+      1.9, 1.3, 0.9, 0.62, 0.42, 0.28 s), torn in glitching cubes as he gets close; then WINSLOW's line (`DECOY_LINE`) pulls the head
+      to the arcade (`walk.called`), and the alley is dark and empty. A typed word ends any stop; nothing locks. Once per visit.
+    - **Sound and nerves:** every cue of the walk is one `walk.felt` (`knock`, `glare`, `away`, `step n of 6`, `tear`; `walk.ts` `WalkCue`,
+      `first-walk.ts` `felt`): `dread` (a horror sting) when he looks round, `clatter` when you are drawn off, a `thump` for each step
+      nearer (two, then three beats close behind as he gets near, and a sting at the closest), and `glitch` whenever anyone glitches in
+      sight (the walk's man or an arcade person: `StreetSet.glitching`). Each also sends `watcher.startled` (level 1 to 3): the
+      identity panel at the top right flickers its warnings (IT SEES YOU, WARNING…) and its pulse races and spikes (`Hud.svelte`).
+    - **The visor** zooms in on what the walk has the head on (`Player.zoom`, up to 2.6×, eased; `Visor.zoom`) and shows it: a ZOOM
+      readout and bar at the foot, and an arrow riding the tick ladders at the sides for how far up or down the head is (`Visor.pitch`).
     - **The arcade people look (owner, 2026-12-21)** (`looks.ts`): now and then one of `ARCADE_FOLK` in view (`inView`) turns their head to you,
       their eyes light the figure's yellow (`Stance.glare`), they tear (`FOLK` glitch) and are as they were; the first time WINSLOW says
       "That's odd. Must be a bug." (`StreetSet.remarked`). A few a visit, one at a time, never at a stop of the walk, never in the
       street's turn (`WATCHING` beats take them over).
-    - Under reduced motion: no flicker (a steady dim lamp), no tear, the figure simply there once the head is round and gone once the
-      walk is on, the line said without calling the head; a look is a steady glance and a cut back.
+    - Under reduced motion: no flicker (steady dim lamps), no tear, the man cut in and out as in the lively walk, the look and the zoom
+      a moment, the line said without calling the head; a look is a steady glance and a cut back.
     - Not built: a figure that follows (it never moves); the looks after the arcade.
     - Under reduced motion lamps neither stutter nor breathe (the people still walk).
 - Foreshadowing stays subtle; a test forbids naming the Watcher there.

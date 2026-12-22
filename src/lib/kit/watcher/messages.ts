@@ -7,6 +7,8 @@ export type WatcherEvents = {
     'service.killed': { index: number };
     /** How near the nearest drone is to the viewer, in tenths (0 none .. 10 beside them). */
     'drones.near': { level: number };
+    /** Something startled the viewer's nerves (the first walk's man): the identity panel flickers its warnings and the pulse spikes, as hard as `level` (1 to 3). */
+    'watcher.startled': { level: number };
 };
 
 export type WatcherCommands = {

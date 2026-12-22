@@ -175,8 +175,8 @@ export const LEGS: readonly Leg[] = [
         ways: {
             // along the noodle stall, under the lip of its awning, behind its customers
             stall: [
-                [2.25 + WIDER, 79],
-                [2.25 + WIDER, 70],
+                [2.25 + WIDER, 73],
+                [2.25 + WIDER, 68],
                 [1, 66]
             ],
             lanterns: [[-1.5, 76]],
@@ -191,9 +191,9 @@ export const LEGS: readonly Leg[] = [
                 needs: 'keychain',
                 // up, over the stall's awning, and down past it
                 via: [
-                    [2, 81.5, 3],
-                    [4.5 + WIDER, 77, 11.5],
-                    [6 + WIDER, 73, 12.5],
+                    [2, 80, 3],
+                    [4.5 + WIDER, 76, 11.5],
+                    [6 + WIDER, 72, 12.5],
                     [4.5 + WIDER, 69, 11.5],
                     [2, 66.5, 3]
                 ],

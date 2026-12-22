@@ -102,4 +102,49 @@ describe('Hud', () => {
         flushSync();
         expect(target.querySelector('.pulse.gain')).not.toBeNull();
     });
+
+    it('flickers its warnings and spikes the pulse when startled, as hard as it is told, then settles', () => {
+        vi.useFakeTimers();
+        const { target, events } = mountHud();
+        const hud = target.querySelector<HTMLElement>('.hud')!;
+        expect(hud.classList.contains('startled')).toBe(false);
+        events.emit('watcher.startled', { level: 3 });
+        flushSync();
+        expect(hud.classList.contains('startled')).toBe(true);
+        expect(hud.style.getPropertyValue('--spike')).toBe('3');
+        expect(target.querySelector('.risk')!.textContent).toContain('SPIKING');
+        // its warnings go round while it lasts
+        const said = new Set<string>();
+        for (let i = 0; i < 12; i++) {
+            vi.advanceTimersByTime(130);
+            flushSync();
+            said.add(spoken(target)!);
+        }
+        expect(said.size).toBeGreaterThan(2);
+        for (const word of said) expect(['SOMETHING STIRS', 'BEING WATCHED', 'IT SEES YOU', 'WARNING']).toContain(word);
+        // then it is itself again
+        vi.advanceTimersByTime(3000);
+        flushSync();
+        expect(hud.classList.contains('startled')).toBe(false);
+        expect(spoken(target)).toBe('HIDDEN');
+        vi.useRealTimers();
+    });
+
+    it('lasts longer, and spikes harder, the harder it is startled', () => {
+        vi.useFakeTimers();
+        const { target, events } = mountHud();
+        const hud = target.querySelector<HTMLElement>('.hud')!;
+        events.emit('watcher.startled', { level: 1 });
+        flushSync();
+        expect(hud.style.getPropertyValue('--spike')).toBe('1');
+        vi.advanceTimersByTime(1400);
+        flushSync();
+        expect(hud.classList.contains('startled')).toBe(false);
+        events.emit('watcher.startled', { level: 3 });
+        flushSync();
+        vi.advanceTimersByTime(1400);
+        flushSync();
+        expect(hud.classList.contains('startled')).toBe(true);
+        vi.useRealTimers();
+    });
 });

@@ -21,7 +21,7 @@ export type Look = {
     height: number;
     head: 'hair' | 'long' | 'hood' | 'cap';
     umbrella: boolean;
-    carries?: 'bag' | 'pack' | 'box' | 'phone' | 'ladle';
+    carries?: 'bag' | 'pack' | 'box' | 'phone' | 'ladle' | 'cigarette';
     /** A strip of light down the front of the coat. */
     lit: boolean;
 };
@@ -157,6 +157,8 @@ export const personFigure = (look: Look, shin = 4): Figure => {
     if (look.carries === 'bag') block([-0.5, 0.5], [5, 7], [3.4], Material.Awning);
     // held in the right hand: its screen lit, or hanging into the pot
     if (look.carries === 'phone') cube(1, 7.5, 2.55, Material.Screen, J.elbowR);
+    // a cigarette: its lit end in the right hand, at the mouth
+    if (look.carries === 'cigarette') cube(1.5, 8, 2.2, Material.Lantern, J.elbowR);
     if (look.carries === 'ladle')
         for (const [a, u] of [
             [-1, 7.5],
@@ -196,9 +198,9 @@ export const personFigure = (look: Look, shin = 4): Figure => {
 
 /**
  * What someone staying put is doing: standing about, standing under an umbrella, sitting,
- * working at a counter, playing a cabinet, holding a strap overhead or looking at a phone.
+ * working at a counter, playing a cabinet, holding a strap overhead, looking at a phone or smoking.
  */
-export type Pose = 'stand' | 'umbrella' | 'sit' | 'work' | 'play' | 'strap' | 'phone';
+export type Pose = 'stand' | 'umbrella' | 'sit' | 'work' | 'play' | 'strap' | 'phone' | 'smoke';
 
 export type Person = {
     /** Where their feet are, on the grid's own axes. */
@@ -219,7 +221,7 @@ export const posedFigure = (person: Person): Figure => {
     const held: Look = {
         ...look,
         umbrella: pose === 'umbrella',
-        carries: pose === 'phone' ? 'phone' : look.carries
+        carries: pose === 'phone' ? 'phone' : pose === 'smoke' ? 'cigarette' : look.carries
     };
     const shin = pose === 'sit' ? Math.round(seatOf(person) / (C * look.height)) : undefined;
     return personFigure(held, shin);
@@ -245,6 +247,8 @@ const posedStance = (person: Person, time: number) => {
         arms('L', 0.35, 1.35);
         arms('R', 0.35, 1.35);
     }
+    // the cigarette held up to the mouth, the other hand loose; a long slow pull now and then
+    if (pose === 'smoke') arms('R', 0.55 + 0.1 * Math.max(0, Math.sin(t * 0.5)), 1.95);
     if (pose === 'play') {
         // both hands to the controls, tapping in turn
         const tap = Math.sin(t * 9);

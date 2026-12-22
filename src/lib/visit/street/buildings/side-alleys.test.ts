@@ -1,59 +1,86 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { describeCubes, cubesOf } from '#lib/_test/cubes';
-import { Material, SIGHTING } from '#lib/engine/voxels/town';
-import { HALF } from '#lib/visit/street/layout';
-import { alleys, ALLEYS, DARK, FIGURES, FIRST_LANE, reaching, SECOND_LANE, shadow } from './side-alleys';
+import { Material } from '#lib/engine/voxels/town';
+import { HALF, PAVED } from '#lib/visit/street/layout';
+import { alleys, ALLEYS, FIRST_LANE, reaching, SECOND_LANE, shadow } from './side-alleys';
+import { BUSINESSES, LEANER, LEANER_AT, leanerLamp, postOf, POSTS, RATS, STANDS_UNDER } from './lanes';
 
 describeCubes('the side alleys: shadow', () => cubesOf(shadow));
 describeCubes('the side alleys: alleys', () => cubesOf(alleys));
 describeCubes('the side alleys: reaching', () => cubesOf(reaching));
 
-describe('the figure of the first walk', () => {
+describe('the first walk’s two long alleys', () => {
     const cubes = cubesOf(alleys);
-    const eyes = cubes.filter((c) => c.material === Material.WatchEyes);
-    const shades = cubes.filter((c) => c.material === Material.Shade);
     const inside = (a: (typeof ALLEYS)[number]) => (c: { at: readonly number[] }) => c.at[0] * a.side - HALF > 0 && c.at[2] > a.s && c.at[2] < a.s + a.wide;
 
-    it('is seen in the two new alleys only, three places in all, each a seed the shader answers to', () => {
-        expect(FIGURES.map((f) => f.seed)).toEqual([SIGHTING.first, SIGHTING.far, SIGHTING.near]);
-        for (const cube of [...eyes, ...shades]) expect([FIRST_LANE, SECOND_LANE].some((a) => inside(a)(cube))).toBe(true);
-        for (const a of ALLEYS.filter((o) => o !== FIRST_LANE && o !== SECOND_LANE)) expect([...eyes, ...shades].filter(inside(a))).toEqual([]);
-    });
-
-    it('has two eyes in each of its places, none in the dark alley, and never the pale ones', () => {
-        for (const f of FIGURES) expect(eyes.filter((c) => c.seed === f.seed)).toHaveLength(2);
-        expect(eyes.filter(inside(DARK))).toEqual([]);
-        expect(cubes.filter((c) => c.material === Material.Watching).filter(inside(FIRST_LANE))).toEqual([]);
-        expect(cubes.filter((c) => c.material === Material.Watching).filter(inside(SECOND_LANE))).toEqual([]);
-    });
-
-    it('stands with its eyes in its head, higher than anything in it but the pipes and the lamp', () => {
-        for (const f of FIGURES) {
-            const mine = shades.filter((c) => c.seed === f.seed);
-            const top = Math.max(...mine.map((c) => c.at[1]));
-            for (const e of eyes.filter((c) => c.seed === f.seed)) expect(e.at[1]).toBeGreaterThan(top - 1.6);
-            expect(mine.length).toBeGreaterThan(30);
+    it('are the first on the right and the second on the left, a long way apart, and both far longer than the old ones', () => {
+        expect([FIRST_LANE.side, SECOND_LANE.side]).toEqual([1, -1]);
+        expect(SECOND_LANE.s - FIRST_LANE.s).toBeGreaterThan(80);
+        for (const old of ALLEYS.slice(0, 4)) {
+            expect(FIRST_LANE.deep).toBeGreaterThan(old.deep * 3);
+            expect(SECOND_LANE.deep).toBeGreaterThan(FIRST_LANE.deep * 1.5);
         }
+        // the second is a walkway: wider, and much taller, its lamps higher than the first's
+        expect(SECOND_LANE.wide).toBeGreaterThan(FIRST_LANE.wide);
+        expect(SECOND_LANE.high).toBeGreaterThan(FIRST_LANE.high * 1.5);
+        expect(postOf(0)[1]).toBeGreaterThan(leanerLamp()[1] + 8);
     });
 
-    it('is nearer the street the second time it is seen, in the same alley', () => {
-        const [, far, near] = FIGURES;
-        expect(far.alley).toBe(near.alley);
-        expect(near.d).toBeLessThan(far.d);
-        expect(far.d - near.d).toBeGreaterThanOrEqual(4);
+    it('hold no cubes of a man: he is a jointed person, never cubes, and the eyes of a look are not built in', () => {
+        expect(cubes.filter((c) => c.material === Material.WatchEyes)).toEqual([]);
+    });
+
+    it('have a lamp over where the man leans, and over each of six posts, each a long way farther in than the one nearer', () => {
+        expect(leanerLamp()[0] * FIRST_LANE.side - HALF).toBeCloseTo(LEANER.d, 5);
+        expect(POSTS).toHaveLength(6);
+        for (let i = 1; i < POSTS.length; i++) expect(POSTS[i - 1] - POSTS[i]).toBeGreaterThanOrEqual(14);
+        expect(POSTS[0]).toBeGreaterThan(100);
+        POSTS.forEach((d, i) => {
+            const [u, y, s] = postOf(i);
+            expect(u * SECOND_LANE.side - HALF).toBeCloseTo(d, 5);
+            expect(s).toBeCloseTo(SECOND_LANE.s + SECOND_LANE.wide / 2, 5);
+            expect(y).toBeGreaterThan(PAVED + 20);
+        });
+    });
+
+    it('put him where the lamps are: leaning on the wall under the first, facing across; under each post, facing the street', () => {
+        const lean = LEANER_AT();
+        expect(lean.at[0] * FIRST_LANE.side - HALF).toBeCloseTo(LEANER.d, 5);
+        expect(lean.at[2] - FIRST_LANE.s).toBeLessThan(3);
+        POSTS.forEach((d, i) => {
+            const under = STANDS_UNDER(i);
+            expect(under.at[0] * SECOND_LANE.side - HALF).toBeCloseTo(d, 5);
+            // the street is toward the mouth: along `u` the way the side is not
+            expect(under.faces[0]).toBe(-SECOND_LANE.side);
+        });
+    });
+
+    it('are dressed: bins and crates down both, rats in each, and doors, lit and shut and under neon, down the second', () => {
+        expect(RATS.filter((r) => r.alley === FIRST_LANE).length).toBeGreaterThanOrEqual(4);
+        expect(RATS.filter((r) => r.alley === SECOND_LANE).length).toBeGreaterThanOrEqual(6);
+        expect(new Set(BUSINESSES.map((b) => b.kind))).toEqual(new Set(['lit', 'shut', 'neon']));
+        expect(new Set(BUSINESSES.map((b) => b.wall))).toEqual(new Set([0, 1]));
+        for (const a of [FIRST_LANE, SECOND_LANE]) {
+            const mine = cubes.filter(inside(a));
+            expect(mine.filter((c) => c.material === Material.Trim && c.at[1] < PAVED + 3.2).length).toBeGreaterThan(8);
+        }
+        expect(cubes.filter(inside(SECOND_LANE)).filter((c) => c.material === Material.Neon).length).toBeGreaterThan(10);
+        expect(cubes.filter(inside(SECOND_LANE)).filter((c) => c.material === Material.Warm).length).toBeGreaterThan(40);
+    });
+
+    it('keep every rat on the floor inside its alley, and clear of where he stands', () => {
+        for (const r of RATS) {
+            expect(r.along).toBeGreaterThan(0.75);
+            expect(r.along).toBeLessThan(r.alley.wide - 0.75);
+            expect(r.d).toBeLessThan(r.alley.deep - 1);
+        }
     });
 });
 
-describe('the shader’s numbers for the figure', () => {
+describe('the shader’s numbers for the eyes of a look', () => {
     const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');
     const fragment = readFileSync('src/lib/engine/shaders/wgsl/town.fragment.wgsl', 'utf8');
-
-    it('answers to the same seeds the cubes are laid with', () => {
-        expect(vertex).toContain(`const SIGHT_FIRST: f32 = ${SIGHTING.first};`);
-        expect(vertex).toContain(`const SIGHT_FAR: f32 = ${SIGHTING.far};`);
-        expect(vertex).toContain(`const SIGHT_NEAR: f32 = ${SIGHTING.near};`);
-    });
 
     it('draws the eyes bright yellow, never red, and does not touch the pale ones', () => {
         const eyes = /isMaterial\(kind, WATCHEYES\)\) \{\s*return vec4<f32>\(applyFog\(vec3<f32>\(([\d.]+), ([\d.]+), ([\d.]+)\)/.exec(fragment)!;
@@ -66,11 +93,8 @@ describe('the shader’s numbers for the figure', () => {
         expect(fragment).toContain('mix(vec3<f32>(0.65, 0.95, 0.5) * open * 2.0, vec3<f32>(1.0, 0.04, 0.03) * 3.0, anger)');
     });
 
-    it('keeps the figure out of the street’s heaving and shoving, and out of the mouths’ ids', () => {
+    it('keeps the eyes out of the mouths’ ids', () => {
         expect(vertex).toContain('let maw = material > 50.5 && material < 54.5;');
-        expect(vertex).toContain('maw || figure, time)');
-        expect(vertex).toContain('!maw && !figure && !folk');
         expect(Material.WatchEyes).toBeGreaterThan(54.5);
-        expect(Material.Shade).toBeLessThan(56.5);
     });
 });

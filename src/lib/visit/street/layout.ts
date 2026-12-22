@@ -97,15 +97,15 @@ export const GATE = { s: -18, deep: 15, storeys: 7, shutter: { half: 7.5, high: 
 /** `out`: a few paces down from the arcade's door, where you are when something stirs. */
 export const STANDS = {
     mouth: 0,
-    stall: 58,
+    stall: 49,
     cafe: 82,
     /** Abreast the mouth of the first new alley, where the first walk halts (`folk/walk.ts`). */
-    lane1: 97.5,
+    lane1: 123,
     /** Before the mouths of the first two side alleys. */
     alley: 112.5,
-    /** Abreast the second new alley's mouth. */
-    lane2: 124.5,
     backalley: 136.5,
+    /** Abreast the second new alley's mouth, on the left, out in the long empty stretch, so the road is not all in one place. */
+    lane2: 222,
     out: LENGTH - 32,
     door: LENGTH - 12
 } as const;
@@ -163,11 +163,14 @@ export const VENDING: readonly { s: number; side: 1 | -1 }[] = [
     { s: 52, side: -1 },
     { s: 59.25, side: -1 },
     { s: 46, side: 1 },
-    { s: 104, side: -1 }
+    { s: 104, side: -1 },
+    // and two in the first stretch, so it is not bare
+    { s: 20, side: 1 },
+    { s: 33, side: -1 }
 ];
 
 /** The noodle stall, against the right-hand wall a little way down. */
-export const STALL = { s: 70, side: 1 as const, long: 9 };
+export const STALL = { s: 61, side: 1 as const, long: 9 };
 
 /**
  * The espresso bar, set into the ground floor of a left-hand building, between its pilasters: from

@@ -4,6 +4,7 @@
  * font subset (a test checks). Fiction about the street, never about the owner. Pure.
  */
 import type { Vec3Tuple } from '#lib/engine/math/math';
+import { SECOND_LANE, SIGN_HIGH } from '#lib/visit/street/buildings/lanes';
 import { FLOOR, HALF, streetPoint, GATE, ARCADE, VENDING, STALL, PAVED, RAIL, CAFE } from '#lib/visit/street/layout';
 import { STOP, TRAIN, TRAIN_FLOOR, YOUR_DOOR } from '#lib/visit/street/ways/train';
 import { WELCOME_FACE } from '#lib/visit/street/rail/entrance';
@@ -11,7 +12,32 @@ import { WELCOME_FACE } from '#lib/visit/street/rail/entrance';
 /** A sign's colour while calm (the turn makes them all red). */
 export type SignTone = 'cyan' | 'magenta' | 'amber' | 'white' | 'blue';
 
+/** The second long alley's signs (`buildings/lanes.ts`): the shady businesses down it, hung over the walkway, each farther in than the last. */
+const WALKWAY = [
+    { id: 'walk-club', text: 'クラブ', d: 12, tone: 'magenta' },
+    { id: 'walk-fortune', text: '占い', d: 24, tone: 'cyan' },
+    { id: 'walk-liquor', text: '酒', d: 38, tone: 'amber' },
+    { id: 'walk-chemist', text: '薬', d: 52, tone: 'white' },
+    { id: 'walk-noodles', text: '麺', d: 64, tone: 'amber' },
+    { id: 'walk-games', text: 'ゲーム', d: 80, tone: 'cyan' },
+    { id: 'walk-data', text: 'データ', d: 92, tone: 'blue' },
+    { id: 'walk-repair', text: '修理', d: 106, tone: 'amber' },
+    { id: 'walk-onsen', text: '温泉', d: 116, tone: 'magenta' }
+] as const;
+
 export const SIGN_IDS = [
+    'walk-club',
+    'walk-fortune',
+    'walk-liquor',
+    'walk-chemist',
+    'walk-noodles',
+    'walk-games',
+    'walk-data',
+    'walk-repair',
+    'walk-onsen',
+    'kissa',
+    'ramune-early',
+    'chemist',
     'karaoke',
     'allnight',
     'ramen',
@@ -93,6 +119,22 @@ const hung = (id: SignId, text: string, s: number, side: 1 | -1, y: number, tone
  * about the owner. Every character here must be in the font subset (a test checks).
  */
 export const SIGNS: readonly Sign[] = [
+    // down the second long alley: over the walkway, alternating sides of its middle, each facing back up it
+    ...WALKWAY.map((w, i): Sign => ({
+        id: w.id,
+        text: w.text,
+        vertical: true,
+        at: streetPoint(SECOND_LANE.s + SECOND_LANE.wide / 2 + (i % 2 ? 2.5 : -2.5), -(HALF + w.d), SIGN_HIGH + (i % 3) * 1.5),
+        // the first, over the mouth, is the one the head is turned to: larger, and it gutters
+        size: i === 0 ? 3.2 : 2.4,
+        tone: w.tone,
+        faces: 'across',
+        ...(i === 0 ? { flicker: 'odd' as const } : {})
+    })),
+    // the first stretch: small shop signs, so the wall is not bare between the izakaya and the hotel
+    hung('kissa', '喫茶', 22, -1, 14, 'amber'),
+    hung('ramune-early', 'ラムネ', 29, -1, 16, 'cyan'),
+    hung('chemist', '薬', 44, 1, 13, 'white'),
     hung('karaoke', 'カラオケ', 60, -1, 24, 'magenta', { flicker: 'now-and-then' }),
     hung('allnight', '24時間', 50, 1, 20, 'cyan'),
     hung('ramen', 'ラーメン', STALL.s - 2, 1, 18, 'amber'),

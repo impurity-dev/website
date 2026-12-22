@@ -46,6 +46,14 @@ describe('the state map graph', () => {
         expect(ids).toContain('app:world:stages:explore:hub:chapter:chapter:investigating:puzzle:solved');
     });
 
+    it('has the street’s first walk, its two long alleys among the spots, in the street’s beat', () => {
+        const roam = 'app:world:stages:opening:story:roam';
+        for (const node of ['firstStop', 'firstKnock', 'firstEyes', 'secondStop', 'secondDown', 'secondFlash', 'secondDecoy', 'secondGone'])
+            expect(ids).toContain(`${roam}:walk:${node}`);
+        for (const spot of ['lane1', 'lane2']) expect(ids).toContain(`${roam}:street:${spot}`);
+        expect(graph.edges).toContainEqual({ from: `${roam}:walk:firstStop`, to: `${roam}:walk:firstKnock` });
+    });
+
     it('gives no state a name with a colon', () => {
         for (const { machine } of mounts) for (const state of Object.keys(machine.graph())) expect(state).not.toContain(':');
     });

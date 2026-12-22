@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { LAMP_COUNT } from '#lib/engine/effects/light/lamps';
 import { FIXED_LIGHTS, lightsAt, strengthAt, trainLights } from './street-lights';
-import { FIRST_LANE, SECOND_LANE, lampOf } from '#lib/visit/street/buildings/side-alleys';
-import { LAMPS_AFTER, LAMPS_BEFORE } from '#lib/visit/street/folk/walk';
+import { FIRST_LANE, lampOf } from '#lib/visit/street/buildings/side-alleys';
+import { postOf, POSTS } from '#lib/visit/street/buildings/lanes';
+import { LAMPS_AFTER, LAMPS_BEFORE, type Lamps } from '#lib/visit/street/folk/walk';
 import { streetPoint } from '#lib/visit/street/layout';
 
 describe('strengthAt, how bright a moving light is', () => {
@@ -54,8 +55,9 @@ describe('lightsAt', () => {
     });
 
     it('takes the standing lights nearest the eye, brightened', () => {
-        const lit = lightsAt({ time: 0, eye, steady: true });
-        const nearest = [...FIXED_LIGHTS].sort(
+        // (the walk's lamps are none of this: they come first, when lit, wherever they are)
+        const lit = lightsAt({ time: 0, eye, steady: true, lanes: LAMPS_BEFORE.map(() => 0) });
+        const nearest = FIXED_LIGHTS.filter((l) => l.lane === undefined).sort(
             (a, b) => Math.hypot(a.at[0] - eye[0], a.at[1] - eye[1], a.at[2] - eye[2]) - a.radius - (Math.hypot(b.at[0] - eye[0], b.at[1] - eye[1], b.at[2] - eye[2]) - b.radius)
         )[0];
 
@@ -72,35 +74,55 @@ describe('lightsAt', () => {
     });
 });
 
-describe('the first walk’s two lamps', () => {
-    const lamps = [FIRST_LANE, SECOND_LANE].map((a) => {
-        const [u, y, s] = lampOf(a);
-        return streetPoint(s, u, y - 0.75);
-    });
-    const [first, second] = lamps;
+describe('the first walk’s lamps', () => {
+    const lamps = [
+        (() => {
+            const [u, y, s] = lampOf(FIRST_LANE);
+            return streetPoint(s, u, y - 0.75);
+        })(),
+        ...POSTS.map((_, i) => {
+            const [u, y, s] = postOf(i);
+            return streetPoint(s, u, y - 0.75);
+        })
+    ];
+    const [first, farthest] = lamps;
+    const nearest = lamps.at(-1)!;
+    const quiet = (over: Record<number, number>) => lamps.map((_, i) => over[i] ?? 0);
     const eye = (at: number[]) => [at[0], at[1], at[2]] as [number, number, number];
     const near = (lit: ReturnType<typeof lightsAt>, at: number[]) => lit.find((l) => Math.hypot(l.at[0] - at[0], l.at[1] - at[1], l.at[2] - at[2]) < 0.01);
+    const lit = (lanes: Lamps, at: number[], time = 1) => near(lightsAt({ time, eye: eye(first), lanes }), at)?.colour[0] ?? 0;
 
-    it('are in the list once each, lit by the walk and never by the clock', () => {
-        expect(FIXED_LIGHTS.filter((l) => l.lane !== undefined).map((l) => l.lane)).toEqual([0, 1]);
+    it('are in the list once each, the first alley’s and one on each post of the second, lit by the walk and never by the clock', () => {
+        expect(FIXED_LIGHTS.filter((l) => l.lane !== undefined).map((l) => l.lane)).toEqual(lamps.map((_, i) => i));
         expect(FIXED_LIGHTS.filter((l) => l.lane !== undefined).every((l) => l.moves === undefined)).toBe(true);
         for (const [i, at] of lamps.entries()) expect(FIXED_LIGHTS.filter((l) => l.lane === i && Math.hypot(l.at[0] - at[0], l.at[2] - at[2]) < 0.01)).toHaveLength(1);
     });
 
-    it('burn as the walk says, whatever the time', () => {
-        const strength = (lanes: readonly [number, number], at: number[], time: number) => near(lightsAt({ time, eye: eye(first), lanes }), at)!.colour[0];
-        // dark in the one, lit in the other, before the walk (the default)
-        expect(strength(LAMPS_BEFORE, first, 1)).toBe(0);
-        expect(strength(LAMPS_BEFORE, second, 1)).toBeGreaterThan(0);
-        expect(near(lightsAt({ time: 3, eye: eye(first) }), first)!.colour[0]).toBe(0);
-        // the walk's own, the same at any time
-        expect(strength(LAMPS_AFTER, first, 1)).toBe(strength(LAMPS_AFTER, first, 7.7));
-        expect(strength([1.8, 0], second, 2)).toBe(0);
-        expect(strength([0, 1.8], second, 2)).toBeGreaterThan(strength([0, 1], second, 2));
+    it('burn as the walk says, whatever the time, and are not in the list when out', () => {
+        // all dark before the walk (the default), the first alley's low after it
+        for (const at of lamps) expect(lit(quiet({}), at)).toBe(0);
+        expect(near(lightsAt({ time: 3, eye: eye(first) }), farthest)).toBeUndefined();
+        expect(lit(LAMPS_AFTER, first)).toBe(lit(LAMPS_AFTER, first, 7.7));
+        expect(lit(LAMPS_AFTER, first)).toBeGreaterThan(0);
+        expect(lit(LAMPS_AFTER, farthest)).toBe(0);
+        // one post on and the others off, whatever that is
+        expect(lit(quiet({ [lamps.length - 1]: 1 }), nearest, 2)).toBeGreaterThan(0);
+        expect(lit(quiet({ [lamps.length - 1]: 1 }), farthest, 2)).toBe(0);
+        expect(lit(quiet({ 1: 1.8 }), farthest, 2)).toBeGreaterThan(lit(quiet({ 1: 1 }), farthest, 2));
+    });
+
+    it('are always among the lights, however far down their alley and the street, once lit', () => {
+        const far = eye(streetPoint(0, 0, 8));
+        expect(near(lightsAt({ time: 1, eye: far, lanes: quiet({ 1: 1 }) }), farthest)).toBeDefined();
     });
 
     it('burn the same under reduced motion: the walk has already made them steady', () => {
-        const [a, b] = [true, false].map((steady) => near(lightsAt({ time: 4.4, eye: eye(first), steady, lanes: [0.35, 0.35] }), first)!.colour);
+        const [a, b] = [true, false].map((steady) => near(lightsAt({ time: 4.4, eye: eye(first), steady, lanes: quiet({ 0: 0.35 }) }), first)!.colour);
         expect(a).toEqual(b);
+    });
+
+    it('are dim: the long alleys’ lamps give only part of what they are told', () => {
+        const full = FIXED_LIGHTS.find((l) => l.lane === 0)!.colour[0] * 1.35;
+        expect(lit(quiet({ 0: 1 }), first)).toBeLessThan(full);
     });
 });

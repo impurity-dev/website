@@ -30,7 +30,8 @@ import { Whiff, WHIFF_BELOW } from '#lib/visit/street/fx/whiff';
 import { drones, flyingLights, hoverCars } from '#lib/visit/street/town/sky';
 import { screenState, streetHolograms, streetScreens } from '#lib/visit/street/signage/ads';
 import { LURK, lurks } from '#lib/visit/street/buildings/side-alleys';
-import { LAMPS_BEFORE, WALK_SEED, type WalkView } from '#lib/visit/street/folk/walk';
+import { WALK_NOT_BEGUN, WALK_SEED, type WalkSeen } from '#lib/visit/street/folk/walk';
+import { AlleyRats } from '#lib/visit/street/folk/rats';
 import { Looks, lookersAt, looksAllowed } from '#lib/visit/street/folk/looks';
 import { sinceLaid, townHolograms } from '#lib/visit/street/signage/street-holograms';
 import { ignite } from '#lib/engine/effects/light/ignite';
@@ -111,8 +112,10 @@ export class StreetSet extends Lifecycle {
     readonly whiff: InstanceType<typeof Whiff>;
     /** How long it has stood: what its train runs to. */
     time = 0;
-    /** What the first walk asks of its two alleys: their lamps, and how seen and torn the figure in them is. */
-    private walk: Pick<WalkView, 'node' | 'holding' | 'lamps' | 'seen' | 'tear'> = { node: 'start', holding: false, lamps: LAMPS_BEFORE, seen: [0, 0, 0], tear: 0 };
+    /** What the first walk asks of the street this frame (`Walk.view`): who is seen and how torn, for the people. */
+    walk: WalkSeen = WALK_NOT_BEGUN;
+    /** The rats of the two long alleys, and the bin one of them knocks over. */
+    private readonly rats = new AlleyRats();
     /** Whether a line is being typed: nothing is said over it. */
     private typing = false;
     /** The arcade people who now and then look at you with yellow eyes, and glitch back (`folk/looks.ts`). */
@@ -195,6 +198,7 @@ export class StreetSet extends Lifecycle {
             chaserFigures: this.people.chaserFigures,
             flyers: this.flyers,
             momentMovers: this.momentMovers,
+            rats: this.rats,
             stageList: this.stageList,
             streetAds: this.streetAds,
             wallScreens: this.wallScreens,
@@ -526,10 +530,10 @@ export class StreetSet extends Lifecycle {
     hole = () => (this.shown ? hole() : undefined);
 
     /** The first walk's alleys as it has them this frame (`Walk.view`). */
-    walking = (view: Pick<WalkView, 'node' | 'holding' | 'lamps' | 'seen' | 'tear'>, typing: boolean) => {
-        this.walk = view;
-        this.typing = typing;
-    };
+    walking = (view: WalkSeen, typing: boolean) => void ([this.walk, this.typing] = [view, typing]);
+
+    /** Whether one of the arcade people is glitching in sight now. */
+    glitching = () => this.looks.view().tear > 0;
 
     /** What WINSLOW says of the first of the arcade people to look at you, when it is time. */
     remarked = () => this.looks.takeLine();
@@ -561,7 +565,6 @@ export class StreetSet extends Lifecycle {
             this.falls.slice(1).map((f) => f ?? -1),
             this.line
         );
-        this.parts.skin.setSighting(this.walk.seen, this.walk.tear);
         this.looking(dt);
         this.fallStream();
         this.plunging();
@@ -608,7 +611,7 @@ export class StreetSet extends Lifecycle {
         this.people.chase(dt);
         this.fightFx.step(dt);
         // what is up in the air stays; what is on the ground goes with the crowd
-        this.parts.life.update(dt, (mover, at) => at[1] < LOW && this.people.gone(mover.seed));
+        this.parts.life.update(dt, (mover, at) => this.rats.hidden(mover, this.walk, this.parts.life.clock) || (at[1] < LOW && this.people.gone(mover.seed)));
         // its adverts of light go out once the city has woken
         this.parts.adverts.setActive(this.shown && this.alive === undefined);
         this.parts.adverts.power((i) => this.sinceBuilt(this.streetAds[i].at), this.steadyLight);

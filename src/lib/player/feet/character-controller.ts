@@ -14,6 +14,7 @@ import type { Vec3Tuple } from '#lib/engine/math/math';
 import { State, StateMachine, type Handlers } from '#lib/core/machine/state-machine';
 import { add3, sub3 } from '#lib/engine/voxels/shapes';
 import { NavAgent, groundOf } from '#lib/kit/waypoints';
+import { Gaze } from '#lib/player/head';
 import { DUCK, STATIONS } from '#lib/visit/later/world';
 import { EYES, SHORE_LAYOUT } from '#lib/visit/later';
 import {
@@ -64,6 +65,8 @@ export type StanceInput =
 
 /** How far round the head comes to what the story has it look at. */
 const DIRECTED = 0.92;
+/** Going to a place, the head comes round to it over the last of the way: from this far off (units), up to this much (0..1) of the way round. */
+const APPROACH = { from: 36, most: 0.9 } as const;
 /** How the head comes round while walking from stand to stand. */
 const WADE = { speed: 80, turn: 3.5 } as const;
 /**
@@ -179,6 +182,8 @@ export class CharacterController {
     private requested: Stand | undefined;
     /** What the story has the head turned to, in the street. */
     directed: Regard | Vec3Tuple | undefined;
+    /** How the head comes round to it, and lets go. */
+    readonly gaze = new Gaze();
     /** The feet, one on each ground, and which of them is the one walking. */
     readonly feet: Record<Ground, NavAgent>;
     ground: Ground | undefined;
@@ -270,6 +275,7 @@ export class CharacterController {
     /** Forget where they were and were asked to be, so the next stand is not walked to. */
     reset = () => {
         this.requested = this.station = this.directed = this.ground = this.sent = undefined;
+        this.gaze.clear();
         this.glide = this.guided = undefined;
     };
 
@@ -308,7 +314,7 @@ export class CharacterController {
      * fall with each step, eyes ahead while going and on what the place is for once there. `stand`
      * is sent for once (none: the walk home, already on its way). True once there.
      */
-    walkTo = (stand: Stand | undefined, { ground, goal, via, from, run, eyes: over }: Along, delta: number, there: (eyes: Vec3Tuple) => Pose) => {
+    walkTo = (stand: Stand | undefined, { ground, goal, via, from, run, eyes: over }: Along, delta: number, there: (eyes: Vec3Tuple) => Pose, place?: Pose) => {
         const feet = this.feet[ground];
         if (stand !== undefined && stand !== this.sent) {
             // put on another ground (from the street to the water, say): you are where you are put
@@ -370,7 +376,10 @@ export class CharacterController {
         };
         if (parkour?.look) this.looked = parkour.look;
         const drawn = this.drawn.step(parkour?.look ? parkour.weight : 0, delta);
-        const wanted: Pose = moving ? (this.looked && drawn > 0 ? towards(ahead, this.looked, drawn) : ahead) : there(eyes);
+        // going to a place, the head turns to it more and more as it nears, never all at once on arriving
+        const near = place && !word && !reduced ? Math.max(0, Math.min(1, 1 - Math.hypot(at[0] - place.position[0], at[2] - place.position[2]) / APPROACH.from)) : 0;
+        const leaning = near * near * (3 - 2 * near) * APPROACH.most;
+        const wanted: Pose = moving ? (this.looked && drawn > 0 ? towards(ahead, this.looked, drawn) : leaning > 0 ? towards(ahead, place!.target, leaning) : ahead) : there(eyes);
         this.follow({ ...wanted, position: eyes }, delta, word && moving && !reduced ? RUNNING : WADE);
         return !moving;
     };
@@ -529,15 +538,22 @@ class StanceStandingState extends State<Stance, StanceInput> {
                     }
                     body.putAt('arcade', OUTSIDE);
                 }
-                body.walkTo(body.station!, along, delta, (eyes) => {
-                    const low: Pose = {
-                        position: add3(eyes, [0, ducked && body.station ? -DUCK : 0, 0]),
-                        target: stand.target
-                    };
-                    if (!body.directed) return low;
-                    const at = typeof body.directed === 'string' ? LOOK_AT[body.directed] : body.directed;
-                    return towards(low, at, DIRECTED);
-                });
+                body.walkTo(
+                    body.station!,
+                    along,
+                    delta,
+                    (eyes) => {
+                        const low: Pose = {
+                            position: add3(eyes, [0, ducked && body.station ? -DUCK : 0, 0]),
+                            target: stand.target
+                        };
+                        // straight to it, eased in and out by the angle, never snapped (`Gaze`)
+                        const to = body.directed && (typeof body.directed === 'string' ? LOOK_AT[body.directed] : body.directed);
+                        const goal = to ? towards(low, to, DIRECTED) : low;
+                        return body.gaze.step({ delta, goal, ahead: low, engaged: !!to, reduced: body.props.settings.reducedMotion });
+                    },
+                    stand
+                );
             }
         };
     }

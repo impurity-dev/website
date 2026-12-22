@@ -8,6 +8,7 @@ import type { Spot } from '#lib/engine/effects/light/spotlights';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { Rgb } from '#lib/content/locations';
 import { ALLEYS, DARK, FIRST_LANE, lampOf, SECOND_LANE } from '#lib/visit/street/buildings/side-alleys';
+import { postOf, POSTS } from '#lib/visit/street/buildings/lanes';
 import { LAMPS_BEFORE, type Lamps } from '#lib/visit/street/folk/walk';
 import { ALLEY_LAMP } from '#lib/visit/street/buildings/chase-alley';
 import { ARCADE, CAFE, FLOOR, HALF, RAIL, STALL, streetPoint, VENDING } from '#lib/visit/street/layout';
@@ -20,14 +21,17 @@ import { TRAIN, TRAIN_FLOOR, TRAIN_LENGTH } from '#lib/visit/street/ways/train';
 export const STREET_DIM = 0.8;
 export const RIDE_DIM = 0.62;
 
+/** How much of its walk's light each of the two long alleys' lamps gives: they are meant to be dark. */
+const LANE_DIM = 0.55;
+
 /** How much brighter its lamps burn for the dark round them. */
 const LAMP_GAIN = 1.35;
 
 export type StreetLight = Spot & {
     /** A failing tube stutters; a sign breathes. None: steady. */
     moves?: 'stutter' | 'breathe';
-    /** The first walk's alleys' lamps (0, 1): lit as the walk has them (`Walk.view`), never by the clock. */
-    lane?: 0 | 1;
+    /** The first walk's alleys' lamps (the first alley's, then the second's four posts): lit as the walk has them (`Walk.view`), never by the clock. */
+    lane?: number;
 };
 
 /** A light at `s` along the street, `u` across it and `y` up. */
@@ -49,6 +53,8 @@ export const FIXED_LIGHTS: readonly StreetLight[] = [
     at(ALLEY_LAMP.s, ALLEY_LAMP.u, ALLEY_LAMP.y - FLOOR - 0.5, 14, SICKLY, 'stutter'),
     at(CAFE.s + CAFE.long / 2, CAFE.side * (HALF - 2), 7, 18, [0.55, 0.32, 0.12]),
     at(STALL.s + STALL.long / 2, STALL.side * (HALF - 7), 7, 18, [0.9, 0.42, 0.2]),
+    // a warm spill from the first stretch's small shops
+    at(25, -(HALF - 3), 8, 12, [0.4, 0.26, 0.12]),
     at(ARCADE.s - 8, 0, 11, 44, CYAN, 'breathe'),
     ...VENDING.map((v) => at(v.s + 1, v.side * (HALF - 4), 4, 10, [0.55, 0.65, 0.8])),
     // (none in the dark one; the first walk's two are the walk's to light)
@@ -61,17 +67,23 @@ export const FIXED_LIGHTS: readonly StreetLight[] = [
             moves: 'stutter' as const
         };
     }),
-    // the first walk's: the one is dark and then stutters and settles low, the other is lit and then flashes
-    ...[FIRST_LANE, SECOND_LANE].map((a, i) => {
-        const [u, y, s] = lampOf(a);
-        return { at: streetPoint(s, u, y - 0.75), radius: 9, colour: i ? AMBER : SICKLY, lane: i as 0 | 1 };
+    // the first walk's: the first alley's lamp over the man sitting (dark, then stuttering, then low), and a light on each post
+    // of the second, which comes on with him under it, then goes off as the next comes on
+    (() => {
+        const [u, y, s] = lampOf(FIRST_LANE);
+        return { at: streetPoint(s, u, y - 0.75), radius: 9, colour: SICKLY, lane: 0 };
+    })(),
+    ...POSTS.map((_, i) => {
+        const [u, y, s] = postOf(i);
+        return { at: streetPoint(s, u, y - 0.75), radius: 9, colour: AMBER, lane: i + 1 };
     }),
     // neon spilling onto the walls it hangs from, down both sides
     at(50, HALF - 3, 18, 22, CYAN, 'breathe'),
     at(62, -(HALF - 3), 20, 24, MAGENTA, 'breathe'),
-    at(95, HALF - 3, 24, 24, [0.2, 0.35, 0.95], 'breathe'),
+    // (the neon by the two long alleys is turned right down: they are meant to be dark)
+    at(95, HALF - 3, 24, 24, [0.06, 0.1, 0.28], 'breathe'),
     at(136, -(HALF - 3), 16, 20, MAGENTA, 'breathe'),
-    at(146, HALF - 3, 14, 22, AMBER, 'breathe'),
+    at(146, HALF - 3, 14, 22, [0.28, 0.16, 0.06], 'breathe'),
     at(172, -(HALF - 3), 18, 24, CYAN, 'breathe'),
     at(196, HALF - 3, 16, 22, MAGENTA, 'breathe')
 ];
@@ -129,10 +141,12 @@ export const lightsAt = ({
     lanes?: Lamps;
 }): Spot[] => {
     const moving = [...trainLights(train), ...passing];
-    const standing = FIXED_LIGHTS.map((light, i) => {
-        const k = LAMP_GAIN * (light.lane !== undefined ? lanes[light.lane] : steady ? 1 : strengthAt(light.moves, i, time));
-        const { at: where, radius, colour } = light;
-        return { at: where, radius, colour: [colour[0] * k, colour[1] * k, colour[2] * k] as Rgb };
-    }).sort((a, b) => gap(a, eye) - gap(b, eye));
-    return [...moving, ...standing].slice(0, LAMP_COUNT);
+    const shine = (light: StreetLight, k: number): Spot => ({ at: light.at, radius: light.radius, colour: light.colour.map((c) => c * k) as Rgb });
+    // the walk's lamps, when lit, are always among them, however far down their alley they are
+    const walks = FIXED_LIGHTS.filter((light) => light.lane !== undefined && lanes[light.lane] > 0).map((light) => shine(light, LAMP_GAIN * lanes[light.lane!] * LANE_DIM));
+    const standing = FIXED_LIGHTS.map((light, i): [StreetLight, number] => [light, i])
+        .filter(([light]) => light.lane === undefined)
+        .map(([light, i]) => shine(light, LAMP_GAIN * (steady ? 1 : strengthAt(light.moves, i, time))))
+        .sort((a, b) => gap(a, eye) - gap(b, eye));
+    return [...moving, ...walks, ...standing].slice(0, LAMP_COUNT);
 };

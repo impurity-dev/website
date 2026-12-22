@@ -97,6 +97,12 @@ export type Effect =
     | 'thunder'
     /** Something in the dark: a long wet breath in, and a run of clicks from its throat. */
     | 'lurk'
+    /** Something looks round at you: a low drone grinding on a half-step, a shriek of high notes over it, a wash of noise. */
+    | 'dread'
+    /** One beat of something coming nearer: a deep, dull thump. */
+    | 'thump'
+    /** Metal knocked over somewhere off: a short scatter of rings. */
+    | 'clatter'
     /** Something big going off: the explosion family at its largest. */
     | 'blast'
     /** A signal breaking up: the glitch family. */

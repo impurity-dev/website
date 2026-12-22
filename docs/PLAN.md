@@ -24,15 +24,15 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
-| 03 | [The first walk: two alleys and a figure](plan/03-first-walk-alleys.md) | In progress | - |
 | 04 | [One kill word and the shot](plan/04-one-kill-and-shot.md) | To do | - |
 | 05 | [The runs: hurled things, intersections, a steady camera](plan/05-run-and-hurl.md) | To do | [one-kill-and-shot](plan/04-one-kill-and-shot.md) |
 | 06 | [The mouth pursues](plan/06-mouth-pursuit.md) | To do | [run-and-hurl](plan/05-run-and-hurl.md) |
 | 07 | [The alley and the climb](plan/07-alley-and-climb.md) | To do | [mouth-pursuit](plan/06-mouth-pursuit.md) |
 | 08 | [The train](plan/08-the-train.md) | To do | [run-and-hurl](plan/05-run-and-hurl.md) |
 | 09 | [The shutter, the ground and the fall](plan/09-shutter-and-fall.md) | To do | [run-and-hurl](plan/05-run-and-hurl.md) |
+| 10 | [The noodle stall, earlier on the street](plan/10-noodles-earlier.md) | To do | - |
 
-### To do (6)
+### To do (7)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
@@ -42,12 +42,11 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | 07 | [The alley and the climb](plan/07-alley-and-climb.md) | 0/5 | [mouth-pursuit](plan/06-mouth-pursuit.md) | Make the chase alley darker, wider and richer, climb a fire-escape ladder then stairs to the roof, and keep everything still until the second roof. |
 | 08 | [The train](plan/08-the-train.md) | 0/7 | [run-and-hurl](plan/05-run-and-hurl.md) | The train stays flat as you land and run, the glass roof breaks, and the car slides back as a treadmill until you leap off. |
 | 09 | [The shutter, the ground and the fall](plan/09-shutter-and-fall.md) | 0/4 | [run-and-hurl](plan/05-run-and-hurl.md) | The shutter, the shaking ground, and the cinematic fall to the portal with hops, misses and the maw. |
+| 10 | [The noodle stall, earlier on the street](plan/10-noodles-earlier.md) | 0/5 | - | Move the noodle stall earlier on the street (it sits at 61–70, pinned by the chase), so the first walk is not "nothing, then everything, then nothing, then the arcade". |
 
-### In progress (1)
+### In progress (0)
 
-| # | Plan | Tasks | Blocked by | Summary |
-| - | ---- | ----- | ---------- | ------- |
-| 03 | [The first walk: two alleys and a figure](plan/03-first-walk-alleys.md) | 9/10 | - | Arcade people who now and then look at you with yellow eyes and glitch back (WINSLOW calls it a bug); two new alleys on the street's first walk, before the arcade: a lamp that flickers, a figure with yellow eyes that is never named, and a WINSLOW decoy; nothing locks. |
+Nothing.
 
 ### Reviewing (0)
 

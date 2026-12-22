@@ -1,14 +1,17 @@
 /**
- * The first walk down the street (owner, 2026-12-21): once, on the way to the arcade, the walk halts at
- * two new alleys. At the first the lamp stutters and a figure with yellow eyes is barely there; at the
- * second the light flashes, the figure is at the back and then, torn, nearer, WINSLOW calls the head to the
- * arcade, and when it comes back the alley is empty and the light steady. A machine of its own, moved
+ * The first walk down the street (owner, 2026-12-21, reworked 2026-12-22): once, on the way to the arcade, the walk
+ * halts at two long alleys. In the first a man leans on the wall smoking under a lamp; it flickers out, he looks
+ * round at you with yellow eyes, the visor zooms in on them, something draws you off, and when you look back he is
+ * smoking again. The second is empty and dark; far down it a post's light comes on with the same man under it, goes
+ * off, and the next one nearer comes on, faster and faster, till he is close and torn; then WINSLOW calls the head
+ * to the arcade, and when it comes back the alley is dark and empty. A machine of its own, moved
  * by the walker passing a mark and by time; each stop also ends on any typed word, so nothing is locked.
  * Pure, seeded: what it asks of the world is `view`, read each frame.
  */
 import { rng } from '#lib/core/data/rng';
 import { State, StateMachine, statesOf, type Handlers } from '#lib/core/machine/state-machine';
 import { STANDS } from '#lib/visit/street/layout';
+import { KNOCK_AFTER, POSTS } from '#lib/visit/street/buildings/lanes';
 
 /** The seed of the visit's first walk: the same stops, the same flicker, every time. */
 export const WALK_SEED = 21;
@@ -17,13 +20,17 @@ export const WALK_SEED = 21;
 const WALK_MARKS = { stall: 'stall', cafe: 'cafe', first: 'lane1', second: 'lane2' } as const;
 
 /** What the head is turned to at each alley: names of `LOOK_AT`. */
-export const WALK_LOOKS = { first: 'lane1', second: 'lane2' } as const;
+/** The second's first look is at a sign over its mouth that points into it, and then down it. */
+export const WALK_LOOKS = { first: 'lane1', second: 'lane2', sign: 'lane2sign' } as const;
 
 /**
  * Where WINSLOW's line calls the head for a moment, as the locator names it (`street:arcade`): a glance the
  * head ends of itself, so it comes back to the alley when the line is over (not asked, not a command).
  */
 export const DECOY_CALL = 'street:arcade';
+
+/** Where something draws the head off the first alley, for a moment: the espresso bar's neon behind you (as the locator names it); the head comes back of itself. */
+export const AWAY_CALL = 'street:cafe';
 
 /** What WINSLOW says to draw the eye off the second alley: a draft, with no new résumé claim. */
 export const DECOY_LINE = 'FOUR NINES is just ahead, and it is open. Eyes on the arcade; there is nothing back there to see.';
@@ -35,10 +42,14 @@ const NODES = [
     'start',
     'shops',
     'firstStop',
+    'firstKnock',
     'firstFlicker',
     'firstEyes',
+    'firstAway',
+    'firstBack',
     'firstRelease',
     'secondStop',
+    'secondDown',
     'secondFlash',
     'secondJump',
     'secondDecoy',
@@ -49,15 +60,37 @@ const NODES = [
 export type WalkNode = (typeof NODES)[number];
 
 /** Which places hold the walker still. */
-export const HOLDING: readonly WalkNode[] = ['firstStop', 'firstFlicker', 'firstEyes', 'secondStop', 'secondFlash', 'secondJump', 'secondDecoy', 'secondLookback'];
+export const HOLDING: readonly WalkNode[] = [
+    'firstStop',
+    'firstKnock',
+    'firstFlicker',
+    'firstEyes',
+    'firstAway',
+    'firstBack',
+    'secondStop',
+    'secondDown',
+    'secondFlash',
+    'secondJump',
+    'secondDecoy',
+    'secondLookback'
+];
 
 /** How long (seconds) each timed place lasts. */
 export type WalkTimes = {
+    /** Held still, nothing looked at, a rat running down the alley's wall to a bin. */
     firstStop: number;
+    /** The bin is down, the head turned to the noise. */
+    firstKnock: number;
     firstFlicker: number;
     firstEyes: number;
+    /** Drawn off by something, the head away from the alley, till it is back. */
+    firstAway: number;
+    firstBack: number;
     firstRelease: number;
+    /** The head on a sign over the mouth that points into it. */
     secondStop: number;
+    /** Then down the alley, the light dark. */
+    secondDown: number;
     secondFlash: number;
     secondJump: number;
     /** After his line has been said: as long as the head holds a glance (3.5 s), so it is back as this ends. */
@@ -69,28 +102,51 @@ export type WalkTimes = {
 /** The flicker is over, whatever the seed says, by this long. */
 export const FLICKER_MAX = 6;
 
+/** How long he is under each post of the second alley (seconds): the farthest first, each quicker than the last. */
+export const STEPS = [1.9, 1.3, 0.9, 0.62, 0.42, 0.28] as const;
+
 /** The times a seed gives: the same visit, the same stops. */
 export const timesOf = (seed: number): WalkTimes => {
     const random = rng(seed);
     const between = (from: number, to: number) => from + (to - from) * random();
+    const sum = (steps: readonly number[]) => steps.reduce((a, b) => a + b, 0);
     return {
-        firstStop: between(1.4, 2.2),
-        firstFlicker: between(3, FLICKER_MAX),
-        firstEyes: between(2.8, 3.6),
+        // the rat's run to the bin is this long: the bin falls as it ends
+        firstStop: KNOCK_AFTER,
+        firstKnock: between(1.2, 1.5),
+        firstFlicker: between(1, 1.4),
+        firstEyes: between(2.6, 3.2),
+        firstAway: between(3, 3.4),
+        firstBack: 1.2,
         firstRelease: 0.8,
-        secondStop: between(1.4, 2.2),
-        secondFlash: between(1.3, 1.7),
-        secondJump: between(1.5, 1.9),
+        secondStop: between(1.6, 2),
+        secondDown: between(1, 1.3),
+        // his steps, three in each: not random, or the quickening would be lost
+        secondFlash: sum(STEPS.slice(0, 3)),
+        secondJump: sum(STEPS.slice(3)),
         secondDecoy: between(3.4, 3.6),
         secondLookback: between(1.2, 1.6),
         secondGone: 0.6
     };
 };
 
-/** How lit each lamp is: 0 out, 1 an ordinary one, more a flash. */
-export type Lamps = readonly [first: number, second: number];
-/** How seen the figure is: at the first alley, far in the second, near in the second (0 to 1). */
-type Seen = readonly [first: number, far: number, near: number];
+/** How lit each lamp is: 0 out, 1 an ordinary one: the first alley's, then the posts of the second, the farthest first. */
+export type Lamps = readonly number[];
+/** How seen the man is: how much he glares in the first alley (his head to you, eyes lit), then under each post of the second (0 to 1). */
+type Seen = readonly number[];
+
+/** What the walk tells the world happened this frame, for its sounds and the HUD: heard once. */
+export type WalkCue =
+    /** A rat knocked the bin over. */
+    | { kind: 'knock' }
+    /** He looked round at you. */
+    | { kind: 'glare' }
+    /** Something drew the head away from the first alley. */
+    | { kind: 'away' }
+    /** He is under post `n` (of `of`): nearer than the last, and quicker. */
+    | { kind: 'step'; n: number; of: number }
+    /** His cubes tore. */
+    | { kind: 'tear' };
 
 /** What the world is asked to do this frame. */
 export type WalkView = {
@@ -102,24 +158,50 @@ export type WalkView = {
     look: string | undefined;
     lamps: Lamps;
     seen: Seen;
-    /** How hard the figure's cubes are torn (0 to 1). */
+    /** How hard the man's cubes are torn (0 to 1). */
     tear: number;
+    /** How far the visor zooms in on what is looked at (0: not at all, 1: all the way). */
+    zoom: number;
+    /** The bin in the first alley is down. */
+    knocked: boolean;
+    /** The rat that knocks it is running (not under reduced motion). */
+    rat: boolean;
 };
 
-/** The lamps before the walk: the first alley dark, the second lit. */
-export const LAMPS_BEFORE: Lamps = [0, 0.85];
-/** And after it: the first settled low, the second steady on. */
-export const LAMPS_AFTER: Lamps = [0.3, 0.9];
+/** What the street needs of the walk each frame: the lamps, who is seen and how torn, whether the bin is down and the rat running. */
+export type WalkSeen = Pick<WalkView, 'node' | 'holding' | 'lamps' | 'seen' | 'tear' | 'knocked' | 'rat'>;
+
+/** How lit the first alley's lamp is, lit over him and low: a lamp's own level, before the alley's dimming. */
+const LAMP_LIT = 0.6;
+const LAMP_LOW = 0.4;
+/** The lamps before the walk: the first alley's lit over the man, the rest dark. */
+export const LAMPS_BEFORE: Lamps = [LAMP_LIT, ...POSTS.map(() => 0)];
+/** And after it: the first settled low, the second alley dark and empty. */
+export const LAMPS_AFTER: Lamps = [LAMP_LOW, ...POSTS.map(() => 0)];
+/** Before the walk: the first alley's lamp lit, nobody seen, the bin up. */
+export const WALK_NOT_BEGUN: WalkSeen = { node: 'start', holding: false, lamps: LAMPS_BEFORE, seen: LAMPS_BEFORE.map(() => 0), tear: 0, knocked: false, rat: false };
+
 /** A lamp under reduced motion: steady and dim, in place of a stutter. */
-const LAMP_STEADY = 0.35;
-/** How bright a flash is, and how long it lasts (seconds). */
-const FLASH = { power: 1.8, length: 0.35 } as const;
+const LAMP_STEADY = 0.2;
+/** A lamp that is on over him, and how long it stutters as it comes on (seconds). */
+const LAMP_ON = 0.9;
+const STUTTER = 0.25;
+/** Seconds into being drawn off before the lamp over him is lit again, low. */
+const AWAY_LIT = 0.6;
+/** Seconds into the eyes before he looks round, and before the visor zooms (after he has). */
+const GLARE_AFTER = 0.3;
+const ZOOM_AFTER = 0.9;
+/** Seconds before the first alley's flicker ends that the lamp is out, and the second's. */
+const FIRST_OUT_BEFORE = 0.35;
+const OFF_BEFORE = 0.6;
+/** The dark between one post and the next, at most (seconds). */
+const STEP_GAP = 0.14;
+/** How far the visor zooms (0 to 1): at his glare, at the second alley, and under each post (most for the farthest). */
+const ZOOM = { glare: 0.85, second: 0.35, posts: [0.95, 0.9, 0.8, 0.7, 0.6, 0.5] } as const;
+/** How torn he is under each post: only as he comes close. */
+const TEARS = [0, 0, 0, 0, 0.6, 1] as const;
 /** How long a beat of the flicker is, and how much of it is lit. */
 const FLICKER = { beat: 0.09, lit: 0.45, low: 0.06 } as const;
-/** Seconds before the second flash in the jump, where it is dark between. */
-const JUMP_DARK = 0.5;
-/** Seconds the head takes to come round to an alley or away from it: the figure waits that long to be there, or to go, so it never changes with the head on it. */
-export const TURN_LAG = 0.4;
 
 const hash = (n: number) => {
     const h = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -158,11 +240,15 @@ const forward = (node: string, bound: string | undefined) => {
 
 /** Where the time of each timed place takes it. */
 const AFTER: Partial<Record<WalkNode, WalkNode>> = {
-    firstStop: 'firstFlicker',
+    firstStop: 'firstKnock',
+    firstKnock: 'firstFlicker',
     firstFlicker: 'firstEyes',
-    firstEyes: 'firstRelease',
+    firstEyes: 'firstAway',
+    firstAway: 'firstBack',
+    firstBack: 'firstRelease',
     firstRelease: undefined,
-    secondStop: 'secondFlash',
+    secondStop: 'secondDown',
+    secondDown: 'secondFlash',
     secondFlash: 'secondJump',
     secondJump: 'secondDecoy',
     secondDecoy: 'secondLookback',
@@ -173,9 +259,13 @@ const AFTER: Partial<Record<WalkNode, WalkNode>> = {
 /** Where a typed word takes each: out of the stop, the way the walk goes on. */
 const HURRIED: Partial<Record<WalkNode, WalkNode>> = {
     firstStop: 'firstRelease',
+    firstKnock: 'firstRelease',
     firstFlicker: 'firstRelease',
     firstEyes: 'firstRelease',
+    firstAway: 'firstRelease',
+    firstBack: 'firstRelease',
     secondStop: 'secondGone',
+    secondDown: 'secondGone',
     secondFlash: 'secondGone',
     secondJump: 'secondGone',
     secondDecoy: 'secondLookback',
@@ -251,6 +341,11 @@ export class Walk {
     private readonly reduced: boolean;
     /** The beat the opening is at; it plays only in `WALK_BEATS`. */
     private beat: string | undefined;
+    private readonly cues: WalkCue[] = [];
+    /** The bin has been knocked over (or the first alley has been gone by). */
+    private bin = false;
+    /** What the last frame showed, to tell what has just begun. */
+    private before: { seen: readonly number[]; tear: number; node: WalkNode | undefined } = { seen: [], tear: 0, node: undefined };
 
     constructor(props: WalkProps) {
         const { seed, reduced } = props;
@@ -279,6 +374,9 @@ export class Walk {
     reset = () => {
         this.machine.stop();
         this.body.pending = false;
+        this.cues.length = 0;
+        this.bin = false;
+        this.before = { seen: [], tear: 0, node: undefined };
         this.machine.start();
     };
 
@@ -295,6 +393,22 @@ export class Walk {
         this.body.typing = typing;
         if (!this.active) return;
         this.machine.send({ type: 'tick', dt });
+        this.noticed();
+    };
+
+    /** What the walk has done that is heard and felt, since last asked, once each. */
+    takeCues = (): WalkCue[] => this.cues.splice(0);
+
+    /** The cues of this frame: a look, a step nearer, a tear, being drawn off, each when it begins. */
+    private noticed = () => {
+        if (FIRST.includes(this.node) && this.node !== 'firstStop') this.bin = true;
+        const { seen, tear } = this.scene();
+        if (this.node === 'firstKnock' && this.before.node !== 'firstKnock') this.cues.push({ kind: 'knock' });
+        if (seen[0] > 0 && !(this.before.seen[0] > 0)) this.cues.push({ kind: 'glare' });
+        if (this.node === 'firstAway' && this.before.node !== 'firstAway') this.cues.push({ kind: 'away' });
+        for (let i = 0; i < POSTS.length; i++) if (seen[1 + i] > 0 && !(this.before.seen[1 + i] > 0)) this.cues.push({ kind: 'step', n: i, of: POSTS.length });
+        if (tear > 0 && !(this.before.tear > 0)) this.cues.push({ kind: 'tear' });
+        this.before = { seen, tear, node: this.node };
     };
 
     /** WINSLOW's line, once, when it is time for it, and where it calls the head (none under reduced motion). */
@@ -310,59 +424,65 @@ export class Walk {
         const holding = HOLDING.includes(node);
         const second = node.startsWith('second');
         let look: string | undefined;
-        if (holding) look = second ? WALK_LOOKS.second : WALK_LOOKS.first;
-        const { lamps, seen, tear } = this.reduced ? this.steady() : this.lively();
-        return { node, holding, look, lamps, seen, tear };
+        if (holding && second) look = node === 'secondStop' ? WALK_LOOKS.sign : WALK_LOOKS.second;
+        // the first is not looked at till the bin has fallen: the noise is what turns the head
+        else if (holding && node !== 'firstStop') look = WALK_LOOKS.first;
+        const rat = !this.reduced && ['firstStop', 'firstKnock', 'firstFlicker'].includes(node);
+        return { node, holding, look, ...this.scene(), knocked: this.bin, rat };
     };
 
-    /** With the lamps stuttering and the figure torn. */
-    private lively = (): Pick<WalkView, 'lamps' | 'seen' | 'tear'> => {
-        const { node } = this;
+    /** The two alleys as the node has them: the lamps, who is seen, how torn, and how far the visor zooms. */
+    private scene = (): Pick<WalkView, 'lamps' | 'seen' | 'tear' | 'zoom'> => {
+        const { node, reduced } = this;
         const t = this.body.since;
         const { times } = this.body;
-        const lamps: [number, number] = [this.passedFirst ? LAMPS_AFTER[0] : LAMPS_BEFORE[0], LAMPS_BEFORE[1]];
-        const seen: [number, number, number] = [0, 0, 0];
-        let tear = 0;
-        if (node === 'firstFlicker' || node === 'firstEyes') {
-            lamps[0] = flickerAt(this.seed, t);
-            // the lamp goes out on the eyes, last, and takes the figure with it
-            if (node === 'firstEyes') lamps[0] = t >= times.firstEyes - FLASH.length ? 0 : lamps[0];
-            // seen in the lit beats of the lamp, and only then
-            if (node === 'firstEyes' && lamps[0] === 1) seen[0] = 1;
+        // (less motion: the lamps steady and dim, nothing stutters, nothing is torn; who is seen is the same, cut in)
+        const lamps = LAMPS_BEFORE.map(() => 0);
+        const seen = LAMPS_BEFORE.map(() => 0);
+        lamps[0] = this.firstLampDone ? LAMPS_AFTER[0] : LAMPS_BEFORE[0];
+        let [tear, zoom] = [0, 0];
+        const flicker = (at: number, offset = 0) => (reduced ? LAMP_STEADY : flickerAt(this.seed + offset, at));
+        // the first: lit over him, smoking; it flickers and is out; in the dark he looks round, then the visor zooms on his eyes;
+        // something draws you off, and looking back he is smoking again under the lamp
+        if (node === 'firstFlicker') lamps[0] = t < times.firstFlicker - FIRST_OUT_BEFORE ? flicker(t) : 0;
+        if (node === 'firstEyes') {
+            lamps[0] = 0;
+            seen[0] = t >= GLARE_AFTER ? 1 : 0;
+            zoom = t >= ZOOM_AFTER ? ZOOM.glare : 0;
         }
-        if (node === 'firstRelease') lamps[0] = LAMPS_AFTER[0] * Math.min(1, t / times.firstRelease);
+        if (node === 'firstAway') lamps[0] = t >= AWAY_LIT ? LAMPS_AFTER[0] : 0;
+        if (node === 'firstBack') lamps[0] = LAMPS_AFTER[0];
+        // the second: nobody there; the light by its mouth flickers and goes off; then far down he is under a post
+        if (node === 'secondStop') lamps[POSTS.length] = t < times.secondStop - OFF_BEFORE ? flicker(t, 5) : 0;
+        if (node === 'secondDown') zoom = ZOOM.second;
         if (node === 'secondFlash' || node === 'secondJump') {
-            const flashing = node === 'secondFlash' ? t < FLASH.length : t >= JUMP_DARK && t < JUMP_DARK + FLASH.length;
-            lamps[1] = flashing ? FLASH.power : 0;
-            if (flashing) seen[node === 'secondFlash' ? 1 : 2] = 1;
-            tear = flashing && node === 'secondJump' ? 1 : 0;
+            const now = this.step(t, node === 'secondFlash' ? 0 : 3);
+            const gap = Math.min(STEP_GAP, STEPS[now.post] * 0.2);
+            if (now.into >= gap && now.into < STEPS[now.post] - gap) {
+                lamps[1 + now.post] = reduced ? LAMP_STEADY : now.into < gap + STUTTER ? flickerAt(this.seed + now.post, now.into) : LAMP_ON;
+                seen[1 + now.post] = 1;
+                tear = reduced ? 0 : TEARS[now.post];
+            }
+            zoom = ZOOM.posts[now.post];
         }
-        if (node === 'secondDecoy') lamps[1] = 0;
-        if (node === 'secondLookback' || node === 'secondGone' || node === 'done') lamps[1] = LAMPS_AFTER[1];
-        return { lamps, seen, tear };
+        return { lamps, seen, tear, zoom };
     };
 
-    /** With less motion: the lamp steady and dim, the figure simply there once the head is on it and gone once the walk is on and the head turned. */
-    private steady = (): Pick<WalkView, 'lamps' | 'seen' | 'tear'> => {
-        const { node } = this;
-        const t = this.body.since;
-        const lamps: [number, number] = [this.passedFirst ? LAMPS_AFTER[0] : LAMPS_BEFORE[0], LAMPS_BEFORE[1]];
-        const seen: [number, number, number] = [0, 0, 0];
-        if (node === 'firstStop') [lamps[0], seen[0]] = [LAMP_STEADY, t >= TURN_LAG ? 1 : 0];
-        if (node === 'firstFlicker' || node === 'firstEyes') [lamps[0], seen[0]] = [LAMP_STEADY, 1];
-        if (node === 'firstRelease') [lamps[0], seen[0]] = [LAMPS_AFTER[0], t < TURN_LAG ? 1 : 0];
-        if (node === 'secondStop') [lamps[1], seen[1]] = [LAMP_STEADY, t >= TURN_LAG ? 1 : 0];
-        if (['secondFlash', 'secondJump', 'secondDecoy', 'secondLookback'].includes(node)) [lamps[1], seen[1]] = [LAMP_STEADY, 1];
-        if (node === 'secondGone') [lamps[1], seen[1]] = [LAMPS_AFTER[1], t < TURN_LAG ? 1 : 0];
-        if (node === 'done') lamps[1] = LAMPS_AFTER[1];
-        return { lamps, seen, tear: 0 };
+    /** Which post he is under `t` seconds into a node that begins at post `first`, and how far into his time there. */
+    private step = (t: number, first: number) => {
+        let [post, into] = [first, t];
+        while (post < STEPS.length - 1 && into >= STEPS[post]) into -= STEPS[post++];
+        return { post, into };
     };
 
-    /** Whether the first alley's walk is over, so its lamp stands at its after. */
-    private get passedFirst() {
-        return !['start', 'shops', 'firstStop', 'firstFlicker', 'firstEyes'].includes(this.node);
+    /** Whether the first alley's lamp is over with its flicker and settled: it stands at its after. */
+    private get firstLampDone() {
+        return ['firstBack', 'firstRelease', 'secondStop', 'secondDown', 'secondFlash', 'secondJump', 'secondDecoy', 'secondLookback', 'secondGone', 'done'].includes(this.node);
     }
 }
+
+/** The nodes of the first alley. */
+const FIRST: readonly WalkNode[] = ['firstStop', 'firstKnock', 'firstFlicker', 'firstEyes', 'firstAway', 'firstBack', 'firstRelease'];
 
 /** The beats before the street's own, in which the walk is only waiting. */
 const PRE: readonly string[] = ['ride', 'platform'];

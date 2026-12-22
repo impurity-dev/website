@@ -162,7 +162,7 @@ describe('Viewport', () => {
     it('labels what is in view, shows the visor and the slow of the chase', async () => {
         const { target } = await make();
         hosts[0].options.onMarkers([]);
-        hosts[0].options.onVisor({ heading: 10, lock: undefined, aims: [], tags: [], beams: [] });
+        hosts[0].options.onVisor({ pitch: 0, zoom: 1, heading: 10, lock: undefined, aims: [], tags: [], beams: [] });
         game.messages.events.emit('opening.paced', { rate: 0.2 });
         flushSync();
 
@@ -199,7 +199,7 @@ describe('Viewport', () => {
 
     it('turns a tap on a process into the command that kills it', async () => {
         const { target } = await make();
-        hosts[0].options.onVisor({ heading: 0, lock: undefined, aims: [], tags: [{ x: 30, y: 40, pid: 101, off: false }], beams: [] });
+        hosts[0].options.onVisor({ pitch: 0, zoom: 1, heading: 0, lock: undefined, aims: [], tags: [{ x: 30, y: 40, pid: 101, off: false }], beams: [] });
         flushSync();
         const ran: unknown[] = [];
         game.messages.commands.handle('shell.run', (p) => void ran.push(p));

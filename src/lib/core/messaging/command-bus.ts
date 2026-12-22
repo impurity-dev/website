@@ -1,3 +1,4 @@
+import { describe } from '#lib/core/messaging/describe';
 import { logger } from '#lib/core/runtime/logging';
 
 /** What a command answers with, by command. A command with none just says yes or no. */
@@ -37,7 +38,7 @@ export class CommandBus<T extends Record<string, unknown>, R extends Replies<T> 
             logger.warn(`no handler for ${command.toString()}`);
             return { accepted: false, answer: undefined };
         }
-        logger.info(`command ${command.toString()} ${JSON.stringify(payload)}`);
+        logger.info(`command ${command.toString()} ${describe(payload)}`);
         const answer = handler(payload);
         return { accepted: answer !== false, answer };
     };

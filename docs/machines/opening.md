@@ -150,7 +150,7 @@ stateDiagram-v2
   backalley --> door : walk
 ```
 
-`alley` and `backalley` walk to and from every other spot, like the rest.
+`alley`, `backalley` and the first walk's two long alleys (`lane1` on the right, `lane2` on the left; owner, 2026-12-22) walk to and from every other spot, like the rest. The walk machine below is mounted in the state map under `roam` (`roam:walk:*`, a stand-in in `app/admin/admin-parts.ts`).
 
 **Available commands are state** (owner, 2026-12-14): while a place is explored (`roam`'s street,
 `arcade`) its explorer machine says which words it answers to (`Explorer.words()`: `help pwd ls cd go
@@ -209,21 +209,29 @@ stateDiagram-v2
   start --> shops : passed stall or cafe, bound down the road
   start --> firstStop : passed lane1
   shops --> firstStop : passed lane1
-  firstStop --> firstFlicker : time
-  firstFlicker --> firstEyes : time (6 s at most)
-  firstEyes --> firstRelease : the lamp goes out
+  firstStop --> firstKnock : time (held, head not turned: a rat runs to a bin)
+  firstKnock --> firstFlicker : time (the bin is down, a clatter; the head turns to the noise)
+  firstFlicker --> firstEyes : time (the lamp flickers out)
+  firstEyes --> firstAway : time (in the dark he looked round, then the visor zoomed)
+  firstAway --> firstBack : time (drawn off: a clatter, the head to the espresso bar)
+  firstBack --> firstRelease : time (the head is back: the lamp on, he is smoking)
   firstStop --> firstRelease : a word typed
+  firstKnock --> firstRelease : a word typed
   firstFlicker --> firstRelease : a word typed
   firstEyes --> firstRelease : a word typed
+  firstAway --> firstRelease : a word typed
+  firstBack --> firstRelease : a word typed
   firstRelease --> secondStop : passed lane2
   start --> secondStop : passed lane2
   shops --> secondStop : passed lane2
-  secondStop --> secondFlash : time
-  secondFlash --> secondJump : time
-  secondJump --> secondDecoy : time
+  secondStop --> secondDown : time (the head on the sign over the mouth that points into it; the light flickers off)
+  secondDown --> secondFlash : time (then down the alley, dark, nobody there)
+  secondFlash --> secondJump : time (under the farthest post, then the next)
+  secondJump --> secondDecoy : time (under the next, then the nearest, torn)
   secondDecoy --> secondLookback : his line's time, or a word
   secondLookback --> secondGone : time
   secondStop --> secondGone : a word typed
+  secondDown --> secondGone : a word typed
   secondFlash --> secondGone : a word typed
   secondJump --> secondGone : a word typed
   secondLookback --> secondGone : a word typed

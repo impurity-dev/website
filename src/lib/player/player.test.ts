@@ -108,6 +108,29 @@ describe('Player', () => {
         expect(player.emitter).toEqual([50, 50]);
     });
 
+    it('zooms the lens in as it is asked to, easing there and back, and never past its most', () => {
+        const { player, rig } = make();
+        player.enter({} as never, {} as never, eyes);
+        const lens = () => rig.setFov.mock.calls.at(-1)![0] as number;
+        player.update('lens', frame());
+        expect([player.zoom, lens()]).toEqual([1, 1.2]);
+        player.zoomTo(1);
+        const widths: number[] = [];
+        for (let i = 0; i < 400; i++) {
+            player.update('lens', frame());
+            widths.push(lens());
+        }
+        // narrower and narrower, smoothly, never past the most
+        expect(widths.every((w, i) => i === 0 || w <= widths[i - 1] + 1e-9)).toBe(true);
+        expect(player.zoom).toBeGreaterThan(2.4);
+        expect(player.zoom).toBeLessThanOrEqual(2.6 + 1e-9);
+        expect(lens()).toBeLessThan(0.6);
+        player.zoomTo(0);
+        for (let i = 0; i < 600; i++) player.update('lens', frame());
+        expect(player.zoom).toBeCloseTo(1, 1);
+        expect(lens()).toBeCloseTo(1.2, 1);
+    });
+
     it('counts the realm’s clock from when the visitor was last put down, and starts it again at home', () => {
         const { player } = make();
         player.enter({} as never, {} as never, eyes);

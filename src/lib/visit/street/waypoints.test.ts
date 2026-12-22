@@ -27,7 +27,7 @@ describe('the street’s waypoints', () => {
     });
 
     it('passes the stall, the espresso bar and the first walk’s two alleys, on the way to the arcade', () => {
-        expect(STREET_LAYOUT.navMesh.itinerary('stall', 'out')).toEqual(['stall', 'cafe', 'lane1', 'alley', 'lane2', 'backalley', 'out']);
+        expect(STREET_LAYOUT.navMesh.itinerary('stall', 'out')).toEqual(['stall', 'cafe', 'alley', 'lane1', 'backalley', 'lane2', 'out']);
     });
 
     it('has the first walk’s two stops abreast the new alleys’ mouths, and looking into them', () => {

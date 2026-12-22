@@ -123,7 +123,7 @@
 
     /** Labels on the things in view, and the file open for reading. */
     let markers = $state<PlacedMarker[]>([]);
-    let sees = $state<Sees>({ heading: 0, lock: undefined, aims: [], tags: [], beams: [] });
+    let sees = $state<Sees>({ heading: 0, pitch: 0, zoom: 1, lock: undefined, aims: [], tags: [], beams: [] });
     let reading = $state<string | undefined>(undefined);
     /** The world is running slow (choosing a way in the chase). */
     let slowed = $state(false);
