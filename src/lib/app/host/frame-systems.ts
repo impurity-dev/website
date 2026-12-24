@@ -6,9 +6,9 @@ import { hudStatus, type WatcherSnapshot } from '#lib/kit/watcher';
 import { RADAR_REACH, type BlipKind } from '#lib/app/host/visor/hud';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { Rgb } from '#lib/content/locations';
-import type { Mark } from '#lib/engine/effects/surface/target-field';
+import type { BodyShell, Mark } from '#lib/engine/effects/surface/target-field';
 import { toneLine } from '#lib/app/host/visor/alert/visor-log';
-import { passBegins, isChaser, WAY_AIMS, WRECK } from '#lib/visit/street';
+import { passBegins, isChaser, isHurlSlot, WAY_AIMS, WRECK } from '#lib/visit/street';
 import type { EventBus } from '#lib/core/messaging/bus';
 import type { Events } from '#lib/app/stage/messages';
 import type { Settings } from '#lib/core/runtime/settings';
@@ -27,8 +27,6 @@ const SWING_PACE = 0.5;
 const STOPPED = 0.1;
 /** The most of the people about the radar draws. */
 const RADAR_PEOPLE = 60;
-/** The colour of a shot's outline as it goes: the visor's blue while it locks, amber charged (none once it fires). */
-const SHOT_TONES: Readonly<Record<'locking' | 'holding', Rgb>> = { locking: [0.35, 0.95, 1], holding: [1, 0.76, 0.23] };
 
 /**
  * The systems of a frame, in the order they run: each reads what the ones before it left
@@ -64,6 +62,12 @@ export const SYSTEMS = [
 ] as const;
 
 export type FrameSystemsProps = { host: WorldHost; events: EventBus<Events>; settings: Settings; canvas: HTMLCanvasElement };
+
+/** Seconds the head stays on what it was on once that is over. */
+const LINGER = 0.9;
+
+/** The green of a scan laid on what a shot is on (the arm's beam is this). */
+const SCAN_GREEN: Rgb = [0.3, 1, 0.45];
 
 /** What happens in a frame, system by system, in the order `SYSTEMS` gives (the host owns the parts they act on). */
 export class FrameSystems {
@@ -158,7 +162,7 @@ export class FrameSystems {
         delta: this.frame.delta,
         locked: this.frame.snapshot?.phase === 'locked',
         car: this.wreck(),
-        pursuit: this.pursuit()
+        pursuit: this.pursuit(this.watched(wall))
     });
 
     /** The wrecked car as it comes down and slides back, while it does. */
@@ -168,11 +172,11 @@ export class FrameSystems {
     };
 
     /** What is behind you: the street says (none while it is not built). */
-    private pursuit = () => {
+    private pursuit = (aim: Vec3Tuple | undefined) => {
         const street = this.host.street;
         return (
             street && {
-                aimed: this.aimedAt,
+                aimed: () => aim,
                 pouncer: street.pouncer,
                 moment: () => street.sight()?.at,
                 chaser: street.chaser
@@ -198,6 +202,21 @@ export class FrameSystems {
     private aimedAt = () => {
         const slots = this.onTarget();
         return slots.length === 1 ? this.aimed(slots)[0]?.at : undefined;
+    };
+
+    /** What the head last held on, and how long it holds on after it is over. */
+    private lingered: { at: Vec3Tuple; left: number } | undefined;
+
+    /**
+     * Where the head holds its look this frame (owner, 2026-12-24): on the shot's target, on what attacks you alone, on what is
+     * thrown at you; and for a moment after, so the look is seen through the animation and never snaps away.
+     */
+    private watched = (wall: number): Vec3Tuple | undefined => {
+        const coming = this.host.incoming?.slots.length === 1 ? this.aimed(this.host.incoming.slots)[0]?.at : undefined;
+        const now = this.aimedAt() ?? coming ?? (this.inStreet() ? this.host.street?.thrown.at()?.at : undefined);
+        if (now) this.lingered = { at: now, left: LINGER };
+        else if (this.lingered && (this.lingered.left -= wall) <= 0) this.lingered = undefined;
+        return now ?? this.lingered?.at;
     };
 
     /**
@@ -337,7 +356,7 @@ export class FrameSystems {
                 pid: this.host.alerts.trackedPid
             },
             locked: this.aimed(this.onTarget()),
-            threats: this.aimed(this.host.incoming?.slots).map((t) => ({ ...t, kind: this.host.incoming!.kind, seconds: this.host.incoming!.seconds })),
+            threats: [...this.aimed(this.host.incoming?.slots).map((t) => ({ ...t, kind: this.host.incoming!.kind, seconds: this.host.incoming!.seconds })), ...this.thrown()],
             targets:
                 travelling || realm !== this.host.hub
                     ? []
@@ -347,6 +366,13 @@ export class FrameSystems {
                           chaser: isChaser(slot)
                       }))
         });
+    };
+
+    /** What is thrown at you, for the visor: an arrow at the edge and a bracket closing on it (never once shot at). */
+    private thrown = () => {
+        const thrown = this.inStreet() ? this.host.street?.thrown.at() : undefined;
+        if (!thrown || this.onTarget().includes(thrown.slot)) return [];
+        return [{ pid: -thrown.slot, at: thrown.at, kind: 'hurled' as const, seconds: thrown.left }];
     };
 
     /** What is about you, for the radar: people about their business (white), the processes after you (red, those coming blinking), the man it scans (orange), the ways on offer. */
@@ -365,7 +391,16 @@ export class FrameSystems {
             .slice(0, RADAR_PEOPLE);
         const man = street.manAt(true);
         const ways = (this.host.offered ?? []).map((word) => ({ at: WAY_AIMS[word], kind: 'way' as const }));
-        return [...people.map(({ at, kind }) => ({ at, kind })), ...enemies, ...(man ? [{ at: man, kind: 'scan' as const }] : []), ...ways];
+        const thrown = street.thrown.at();
+        return [
+            ...people.map(({ at, kind }) => ({ at, kind })),
+            ...enemies,
+            ...(thrown ? [{ at: thrown.at, kind: 'threat' as const }] : []),
+            ...(man ? [{ at: man, kind: 'scan' as const }] : []),
+            // whatever flickers badly: the arcade's glitching person, and the man while he is torn
+            ...[...street.people.glitchers(), ...(street.walk.tear > 0 && man ? [man] : [])].map((at) => ({ at, kind: 'glitch' as const })),
+            ...ways
+        ];
     };
 
     /** What the visor has hold of is outlined in the world: the man it scans in the alleys, and what a shot is on (all of them). */
@@ -374,12 +409,21 @@ export class FrameSystems {
         if (!street) return;
         const marks: Mark[] = [];
         const shot = this.host.shot;
-        // only while it locks and holds: once it fires, the dissolve is the erasing, with nothing round it
-        if (shot && (shot.phase === 'charging' || shot.phase === 'holding'))
-            for (const { at } of this.aimed(this.onTarget())) marks.push({ at, mode: 'attack', tone: SHOT_TONES[shot.phase === 'holding' ? 'holding' : 'locking'] });
+        // from the charge to the end of the shot's fire: the bodies it is on are scanned as the alleys' man is, but in green, and the
+        // scan stays through the slow part until the dissolve takes them; what is thrown, not a body, has the volume round it
+        let scanned: BodyShell | undefined;
+        if (shot && (shot.phase === 'charging' || shot.phase === 'holding' || shot.phase === 'firing')) {
+            const body = street.people.bodiesOf(shot.slots.filter((slot) => !isHurlSlot(slot)));
+            scanned = body && { ...body, tone: SCAN_GREEN };
+            for (const { at, slot } of this.aimedSlots(this.onTarget())) if (isHurlSlot(slot)) marks.push({ at, mode: 'attack', tone: SCAN_GREEN });
+        }
         // the man the visor scans has the scan on his own body, a pulse running up and down it
-        street.parts.marks.show(marks, wall, street.people.manBody());
+        street.parts.marks.show(marks, wall, scanned ?? street.people.manBody());
     };
+
+    /** Where each of `slots` is, with its slot (only in the hub's street). */
+    private aimedSlots = (slots: readonly number[]) =>
+        this.inStreet() ? (this.host.street?.fightFx.locked(this.host.street.eye) ?? []).filter((t) => slots.includes(t.slot)) : [];
 
     /** Where the processes in `slots` are, for the visor to point at (only in the hub's street). */
     private aimed = (slots: readonly number[] | undefined) => {

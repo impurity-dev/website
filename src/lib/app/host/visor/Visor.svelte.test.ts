@@ -330,9 +330,12 @@ describe('Visor', () => {
         const glitching = show({ sees: sees({ glitch: 0.8, tracking: { x: 40, y: 40, off: false } }) }).target;
 
         expect(warned.querySelector('.alert.warning .plate')!.textContent).toContain('WARNING');
-        // a mech-style alert: hazard bars, chevrons down the sides
-        expect(warned.querySelectorAll('.alert .bar')).toHaveLength(2);
-        expect(warned.querySelectorAll('.alert .side u')).toHaveLength(6);
+        // drawn in vector as the visor is: two rules, outlined chevrons down the sides
+        expect(warned.querySelectorAll('.alert .rule')).toHaveLength(2);
+        expect(warned.querySelectorAll('.alert .side .chev')).toHaveLength(6);
+        // the whole visor takes the alarm's colour: amber for a warning, red for danger and a hit
+        expect(warned.querySelector('.visor')!.getAttribute('data-alarm')).toBe('warning');
+        expect(hit.querySelector('.visor')!.getAttribute('data-alarm')).toBe('danger');
         expect(warned.querySelector('.arrow.off')).not.toBeNull();
         expect(hit.querySelector('.alert.impact .plate')!.textContent).toContain('IMPACT');
         expect(hit.querySelector('.visor.jolt')).not.toBeNull();

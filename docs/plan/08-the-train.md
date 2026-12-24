@@ -55,6 +55,7 @@ flowchart TD
 - **The train** (owner, 2026-12-21, one rule each, tested): flat until the slide (`WRECK.angle` 0 through `WRECK-ONTO` to `WRECK-GETUP`); the glass roof panel is a `pane` that breaks into shards (`debris`) when the car dips on the pounce and you cross it; the dip and shake are a capped rock (`SHAKE`); the car slides back at `SLIDE` and your feet run at `RUN_PACE`, the net speed is the `TREADMILL` value (small, forward) so the aisle's floor, lamps and seats visibly stream rearward under you; the tentacles are `RUN-FOE` kills of one `kill`; the leap's look back is a cinematic, the car passing under and behind with husks on it until it is gone (a seeded path ending in the maw). The old tip-on-landing (`CAR.landing`, `monster`) and `board` roof collapse become the pounce and the glass.
 
 - Never changes: content is never locked (`skip`, `ghost`, `blackout`, `/resume`, the prompt); no
+  clocks under reduced motion; a missed word never ends the visit; first person; no new résumé claims.
 
 ## Built on plan 04 (visor, lock, camera)
 

@@ -158,8 +158,8 @@ export const LEG_LINES: Record<(typeof LEGS)[number]['id'], Pick<Beat, 'who' | '
             {
                 who: 'watcher',
                 at: 2.4,
-                way: 'jump',
-                text: 'The shutter is an eyelid. I am about to blink. Jump.'
+                way: 'fence',
+                text: 'The shutter is an eyelid. I am about to blink. Over the fence.'
             }
         ]
     }

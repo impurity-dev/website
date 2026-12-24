@@ -103,6 +103,7 @@ export class FirstWalk extends Lifecycle {
         const view = walk.view();
         if (view.holding !== this.held) {
             this.held = view.holding;
+            events.emit('walk.held', { held: this.held });
             if (this.held) host.player.halt();
             else host.player.resume();
         }
@@ -119,7 +120,9 @@ export class FirstWalk extends Lifecycle {
         host.street?.walking(view, this.typing);
         for (const cue of walk.takeCues()) this.felt(cue);
         // the visor locks on the man the moment the walk stops, and scans him (the lock-on does not settle)
-        if (man || this.trying) events.emit('alert.tracked', { at: man, status: view.scanning === 'null' ? 'null' : undefined });
+        // (the glitch outside the arcade: it scans him again, and the scan flickers out and back, before anything draws the head off)
+        const at = view.rescan === 'dark' ? undefined : man;
+        if (at || man || this.trying) events.emit('alert.tracked', { at, status: view.scanning === 'null' ? 'null' : undefined });
         this.trying = !!man;
         // anyone of the arcade glitching in sight is heard too, as it begins
         const tearing = !!host.street?.glitching();

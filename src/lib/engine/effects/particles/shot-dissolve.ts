@@ -27,7 +27,7 @@ import type { Vec3Tuple } from '#lib/engine/math/math';
 export const DISSOLVE = { cube: 0.72, band: 0.45, fall: 6, seconds: 1.1 } as const;
 
 /** A cube of the body: where it sits about the feet, and the progress at which the front reaches it. */
-export type Cube = { at: Vec3Tuple; reaches: number };
+export type Cube = { at: Vec3Tuple; reaches: number; /** Its own edge, if not the body's standard cube (a body of its own cubes). */ size?: number };
 
 /** How tall the body stands, in cubes. */
 const HEIGHT = 9;
@@ -51,6 +51,27 @@ export const bodyCubes = (seed: number): Cube[] => {
     }));
 };
 
+/**
+ * A body's own cubes (a figure's matrices, in the world) as what dissolves, about `at`: each as one cube of its volume's
+ * edge, the front reaching the top first with noise across it, as `bodyCubes`'. None for the cubes that are not there.
+ */
+export const cubesOfBody = (matrices: Float32Array, at: Vec3Tuple, seed: number): Cube[] => {
+    const random = rng(seed);
+    const parts: { at: Vec3Tuple; size: number }[] = [];
+    for (let o = 0; o + 15 < matrices.length; o += 16) {
+        const [w, h, d] = [0, 4, 8].map((c) => Math.hypot(matrices[o + c], matrices[o + c + 1], matrices[o + c + 2]));
+        const size = Math.cbrt(w * h * d);
+        if (size > 0.01) parts.push({ at: [matrices[o + 12], matrices[o + 13], matrices[o + 14]], size });
+    }
+    const low = Math.min(...parts.map((p) => p.at[1]));
+    const high = Math.max(...parts.map((p) => p.at[1]), low + 1);
+    return parts.map((p) => ({
+        at: [p.at[0] - at[0], p.at[1] - at[1], p.at[2] - at[2]],
+        reaches: Math.min(1, Math.max(0, (1 - (p.at[1] - low) / (high - low)) * 0.6 + random() * 0.4)),
+        size: p.size * 1.15
+    }));
+};
+
 /** How far the dissolve has gone `age` seconds in (0 whole, 1 gone): slow to start, quick through the middle. */
 export const dissolvedAt = (age: number): number => {
     const t = Math.min(1, Math.max(0, age / DISSOLVE.seconds));
@@ -63,14 +84,15 @@ export const dissolvedAt = (age: number): number => {
  */
 export const dissolveChunks = (at: Vec3Tuple, cubes: readonly Cube[], progress: number, reduced = false): Chunk[] => {
     const front = progress * (1 + DISSOLVE.band);
-    return cubes.flatMap(({ at: offset, reaches }) => {
+    return cubes.flatMap(({ at: offset, reaches, size }) => {
         const past = front - reaches;
+        const edge = size ?? DISSOLVE.cube;
         const place = (lift: number, size: number, spin: number): Chunk => ({ at: [at[0] + offset[0], at[1] + offset[1] + lift, at[2] + offset[2]], spin, size });
-        if (reduced) return progress >= 1 ? [] : [place(0, DISSOLVE.cube, 0)];
-        if (past <= 0) return [place(0, DISSOLVE.cube, 0)];
+        if (reduced) return progress >= 1 ? [] : [place(0, edge, 0)];
+        if (past <= 0) return [place(0, edge, 0)];
         if (past >= DISSOLVE.band) return [];
         const gone = past / DISSOLVE.band;
-        return [place(-gone * gone * DISSOLVE.fall, DISSOLVE.cube * (1 - gone * gone * 0.9), gone * 4 + reaches * 6)];
+        return [place(-gone * gone * DISSOLVE.fall, edge * (1 - gone * gone * 0.9), gone * 4 + reaches * 6)];
     });
 };
 
@@ -127,8 +149,8 @@ export class Dissolve extends Lifecycle {
     }
 
     /** A body begins to dissolve where it stands (`id`: the process, so one is not begun twice). */
-    begin = (id: number, at: Vec3Tuple) => {
-        if (!this.bodies.has(id)) this.bodies.set(id, { at, age: 0, cubes: bodyCubes(id) });
+    begin = (id: number, at: Vec3Tuple, body?: Float32Array) => {
+        if (!this.bodies.has(id)) this.bodies.set(id, { at, age: 0, cubes: body ? cubesOfBody(body, at, id) : bodyCubes(id) });
     };
 
     /** Time passes: each body is eaten further, and the finished ones are gone. */
@@ -143,7 +165,9 @@ export class Dissolve extends Lifecycle {
             fade = Math.max(fade, progress);
         }
         this.time += this.reduced ? 0 : dt;
-        setShaderUniform(this.material, 'look', [DISSOLVE.cube, this.reduced ? fade : 0, this.time, 0]);
+        // a cube is code once it is smaller than the least of them (the body's own cubes differ)
+        const least = Math.min(DISSOLVE.cube, ...[...this.bodies.values()].flatMap((b) => b.cubes.map((c) => (c.size ?? DISSOLVE.cube) * 1.5)));
+        setShaderUniform(this.material, 'look', [least, this.reduced ? fade : 0, this.time, 0]);
         const n = Math.min(chunks.length, this.capacity);
         if (n) setThinInstances(this.mesh, chunkMatrices(chunks, this.capacity), n);
         setThinInstanceCount(this.mesh, n);

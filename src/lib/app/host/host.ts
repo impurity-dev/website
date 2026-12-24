@@ -25,7 +25,7 @@ import { applyTheme, isBeatable, isFocusable, isPingable, isQuiet, isSpeaker, is
 import { FrameSystems, SYSTEMS } from './frame-systems';
 import { buildWorld, type WorldAssets } from './world-build';
 import { worldToScreen } from '#lib/engine/scene/framing';
-import { Walk, WALK_SEED, WRECK_WAY, type ChaseWay, type Husk, type Regard } from '#lib/visit/street';
+import { DODGE_MOVES, DODGE_SECONDS, HURL_KINDS, Walk, WALK_SEED, WRECK_WAY, type ChaseWay, type HurlKind, type HurlPhase, type Husk, type Regard } from '#lib/visit/street';
 import { TUTORIAL, type ShotPhase, type ThreatKind } from '#lib/visit/story';
 import { BASE_FOV } from '#lib/engine/scene/transition';
 import { Player, type WristListener } from '#lib/player/world';
@@ -101,6 +101,9 @@ const DEFAULTS = {
     onVisor: (() => {}) as VisorListener,
     onWrist: (() => {}) as WristListener
 } satisfies Partial<WorldHostProps>;
+
+/** Milliseconds before the danger siren may sound again. */
+const SIREN_GAP = 6000;
 
 export class WorldHost extends HostBase {
     readonly props: Resolved<WorldHostProps, typeof DEFAULTS>;
@@ -303,6 +306,9 @@ export class WorldHost extends HostBase {
     /** Something done to a thing where you are: the realm shows it, and your arms do it. */
     acted = (deed: Deed) => {
         if (deed.verb === 'glance') this.player.parallax.glance();
+        // something thrown, cleared: over it or under it
+        const word = deed.verb === 'dodge' ? HURL_KINDS[deed.thing as HurlKind] : undefined;
+        if (word) this.player.dodge(DODGE_MOVES[word], DODGE_SECONDS);
         // grabbed: round at once to what has you
         if (deed.verb === 'strike' && deed.thing === 'grab') this.player.parallax.grab();
         // hit or grabbed: the visor flashes red
@@ -341,10 +347,14 @@ export class WorldHost extends HostBase {
     /** Something around you tells the visor (`alert.raised`): it shows it, and logs it with the bearing it points. */
     alerted = (alert: { kind: AlertKind; at?: Vec3Tuple; seconds?: number }) => {
         this.alerts.raise(alert);
+        if (alert.kind === 'warning') this.events.emit('alert.sounded', { kind: 'warning' });
         const from = this.player.pose().position;
         const yaw = alert.at && bearing({ position: from, target: alert.at }).yaw;
         this.log(alertLine(alert.kind, yaw === undefined ? undefined : ((Math.round((yaw * 180) / Math.PI) % 360) + 360) % 360));
     };
+
+    /** When the danger siren last sounded (it is not repeated as a lock flickers). */
+    private sirenedAt = -Infinity;
 
     /** The visor is trying to lock on `at` (none: let go; `pid`: a process coming at you); the log says when it began and when it was lost. */
     tracked = (at: Vec3Tuple | undefined, status?: 'null', pid?: number) => {
@@ -352,12 +362,23 @@ export class WorldHost extends HostBase {
         const wasNull = this.alerts.trackStatus === 'null';
         const wasPid = this.alerts.trackedPid;
         this.alerts.track(at, status, pid);
+        // the danger siren once as the lock on something it cannot take begins
+        if (at && !was && performance.now() - this.sirenedAt > SIREN_GAP) {
+            this.sirenedAt = performance.now();
+            this.events.emit('alert.sounded', { kind: 'danger' });
+        }
         if (!!at !== was) this.log(trackLine(!!at, at ? pid : wasPid));
         if (status === 'null' && !wasNull) this.log('TRK · NULL TARGET · NOTHING THERE');
     };
 
     /** A line of the system log: printed on the wrist deck's feed. */
     log = (text: string | undefined) => text && this.events.emit('terminal.printed', { kind: 'system', text });
+
+    /** A thing thrown at you on a run (`RUN-HURL`): the street flies it; told, the visor warns toward where it comes from. */
+    hurled = (hurled: { way: ChaseWay | undefined; id: number; slot: number; phase: HurlPhase; seconds: number }) => {
+        this.street?.thrown.moved(hurled);
+        if (hurled.phase === 'telling') this.alerted({ kind: 'warning', at: this.street?.thrown.at()?.from, seconds: Math.min(hurled.seconds, 1.6) });
+    };
 
     /** Something is coming at you (none in `slots`: nothing now): the visor points at it. */
     comes = (incoming: { slots: readonly number[]; kind: ThreatKind; seconds: number }) => {

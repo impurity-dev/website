@@ -12,6 +12,7 @@ export {
     moveOn,
     movesOf,
     leadOf,
+    LEAD,
     lengthsOf,
     parkourAt,
     pointsOf,
@@ -27,8 +28,8 @@ export {
     type MoveKind,
     type Parkour
 } from '#lib/visit/street/ways/moves';
-export { FALL_SECONDS, fallingAt, fallingRoll, QUICK, RIFT, type Quick } from '#lib/visit/street/fx/fall';
-export { PART, plungeMove } from '#lib/visit/street/plunge/plunge';
+export { FALL_LEGS, FALL_SECONDS, fallingAt, fallingRoll, QUICK, RIFT, type Quick } from '#lib/visit/street/fx/fall';
+export { FALL_START, PART, plungeMove } from '#lib/visit/street/plunge/plunge';
 export { isChaseWay, LEGS, LEG_SECONDS, legOf, waysOf, wordsOf, type ChaseWay, PACE, RUN_PACE, WRECK_WAY, STRUCK_SECONDS, type Prize } from '#lib/visit/street/ways/street-chase';
 export {
     EYES as STREET_EYES,
@@ -50,3 +51,24 @@ export {
 
 export type { StreetEvents } from './messages';
 export { Walk, WALK_SEED, AWAY_CALL, FIX_LINE, type WalkCue, type WalkView } from '#lib/visit/street/folk/walk';
+export {
+    DODGE_MOVES,
+    DODGE_SECONDS,
+    DODGES,
+    FIRST_HURL,
+    HURL,
+    HURL_KINDS,
+    HURL_LINES,
+    HURL_SEEN,
+    hurlAt,
+    hurlPath,
+    hurlsOf,
+    hurlSlot,
+    HURL_SLOT,
+    isHurlSlot,
+    type Dodge as DodgeWord,
+    type Hurl,
+    type HurlKind,
+    type HurlPhase,
+    type HurlPath
+} from '#lib/visit/street/ways/hurl';

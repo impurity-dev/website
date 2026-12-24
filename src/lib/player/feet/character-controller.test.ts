@@ -1,12 +1,14 @@
 import { entriesOf } from '#lib/core/data/table';
 import { describe, expect, it, vi } from 'vitest';
 import type { Pose } from '#lib/engine/cameras/director';
-import { fallingAt, PARKOUR, WRECK_WAY, RIDE_SECONDS, ridingAt, runSeconds, lengthsOf, pointsOf, runWay, standAt } from '#lib/visit/street';
+import { fallingAt, PARKOUR, RUN_PACE, WRECK_WAY, type ChaseWay, RIDE_SECONDS, ridingAt, runSeconds, lengthsOf, pointsOf, runWay, standAt } from '#lib/visit/street';
 import { bearing, turnBetween } from '#lib/engine/cameras/head';
 import { MAX_TURN, TURN_ACCEL } from '#lib/player/feet/chase';
 import { FALL_START, PART } from '#lib/visit/street/plunge/plunge';
 import { arcadeStandAt } from './arcade-ground';
-import { landingDip, LEAN, CharacterController, type Stand } from './character-controller';
+import { dodgeLift, dodgeLook } from './dodge-look';
+import { landingDip, LEAN, RUN_FEEL, CharacterController, type Stand } from './character-controller';
+import { CHASE_WAYS } from '#lib/visit/street/ways/street-chase';
 import { Settings } from '#lib/core/runtime/settings';
 import { integration } from '#lib/_test/integration';
 
@@ -134,10 +136,10 @@ describe('the feet in the opening', () => {
         expect(late.position[1]).toBeLessThan(early.position[1] - 8);
     });
 
-    it('vaults the fence and drops to the road running the jump way, each told once', () => {
+    it('vaults the fence and drops to the road running the fence way, each told once', () => {
         const { characterController, frames, move } = setup();
-        characterController.stance.send({ type: 'stand', station: 'run:jump' });
-        frames(runSeconds('jump') + 0.5);
+        characterController.stance.send({ type: 'stand', station: 'run:fence' });
+        frames(runSeconds('fence') + 0.5);
         expect(move.mock.calls.map(([kind]) => kind)).toEqual(['vault', 'drop']);
     });
 
@@ -150,17 +152,17 @@ describe('the feet in the opening', () => {
 
     it('slows over the fence for the vault, then drops, the eyes over it and looking ahead', () => {
         const { characterController, move } = setup();
-        characterController.stance.send({ type: 'stand', station: 'run:jump' });
+        characterController.stance.send({ type: 'stand', station: 'run:fence' });
         const told: [string, number][] = [];
         const eyes: number[] = [];
         let t = 0;
-        for (; t < runSeconds('jump') + 0.5; t += 1 / 60) {
+        for (; t < runSeconds('fence') + 0.5; t += 1 / 60) {
             const pose = characterController.guide(characterController.stance.send, 1 / 60, false) as Pose | undefined;
             if (pose) eyes.push(pose.position[1]);
             for (const [kind] of move.mock.calls.slice(told.length)) told.push([kind, t]);
         }
         const [[, vaulted], [, dropped]] = told;
-        const [vault] = PARKOUR.jump!;
+        const [vault] = PARKOUR.fence!;
         expect(told.map(([kind]) => kind)).toEqual(['vault', 'drop']);
         // the vault takes its own time, not the blink a stretch takes at a run
         expect(dropped - vaulted).toBeGreaterThan(vault.seconds - 0.05);
@@ -292,7 +294,7 @@ describe('the feet on every way of the run, with the motion asked for and with l
         'gantry',
         'door',
         'stairs',
-        'jump',
+        'fence',
         'gates'
     ] as const;
 
@@ -429,5 +431,189 @@ describe('the feet on the street: passing, halting and going on', () => {
         const idle = setup().characterController;
         idle.resume();
         expect(idle.feet.street.target).toBeUndefined();
+    });
+});
+
+describe('the feet dodging what is thrown', () => {
+    it('lifts the eyes over a thing for a hop and drops them under one for a duck, then back; never under reduced motion', () => {
+        expect(dodgeLift('vault', 0.5)).toBeCloseTo(2.6);
+        // over it the eyes look down at it going under; sliding, the head goes back and the world rolls
+        expect(dodgeLook('vault', 0.5).pitch).toBeLessThan(-8);
+        expect(dodgeLook('slide', 0.4)).toMatchObject({ pitch: expect.any(Number), roll: expect.any(Number) });
+        expect(Math.abs(dodgeLook('slide', 0.4).roll)).toBeGreaterThan(0.1);
+        expect(dodgeLook('vault', 1)).toEqual({ pitch: expect.closeTo(0), roll: 0 });
+        expect(dodgeLift('slide', 0.35)).toBeLessThan(-2.5);
+        for (const kind of ['vault', 'slide'] as const) {
+            expect(dodgeLift(kind, 0)).toBeCloseTo(0);
+            expect(dodgeLift(kind, 1)).toBeCloseTo(0);
+        }
+        const heights = (reduced: boolean, kind: 'vault' | 'slide') => {
+            const { characterController, frames } = setup(reduced);
+            characterController.stance.send({ type: 'stand', station: 'out' });
+            const still = frames(2)!.position[1];
+            characterController.dodge(kind, 0.55);
+            const seen: number[] = [];
+            for (let i = 0; i < 40; i++) seen.push(frames(0.05)!.position[1] - still);
+            return seen;
+        };
+        expect(Math.max(...heights(false, 'vault'))).toBeGreaterThan(0.5);
+        expect(Math.min(...heights(false, 'slide'))).toBeLessThan(-1);
+        expect(heights(false, 'slide').at(-1)).toBeCloseTo(0, 1);
+        for (const kind of ['vault', 'slide'] as const) for (const h of heights(true, kind)) expect(h).toBeCloseTo(0, 5);
+    });
+});
+
+/** One run of the way named `word` at 60 fps: each frame's time, heading, turn rate and lean, and where the eyes are. */
+const runOf = (word: ChaseWay) => {
+    const { characterController } = setup();
+    characterController.stance.send({ type: 'stand', station: `run:${word}` as Stand });
+    const dt = 1 / 60;
+    const frames: { t: number; yaw: number; rate: number; lean: number; at: [number, number] }[] = [];
+    let last: number | undefined;
+    for (let t = 0; t < runSeconds(word) + 1; t += dt) {
+        const pose = characterController.guide(characterController.stance.send, dt, false) as Pose | undefined;
+        if (!pose) continue;
+        const yaw = bearing(pose).yaw;
+        frames.push({ t, yaw, rate: last === undefined ? 0 : turnBetween(last, yaw) / dt, lean: characterController.lean, at: [pose.position[0], pose.position[2]] });
+        last = yaw;
+    }
+    return frames;
+};
+
+/**
+ * Each corner of a way (both its stretches at least `LONG` long, turning at least 20°): its angle,
+ * the most the head leans about it, the share of it the head has turned as the feet reach it, and
+ * the seconds the head takes to settle after (none: it had not within 1.5 s). `held`: a move holds
+ * the eyes there (they look where it lands), or the corner before is too near for the head to have
+ * finished it: its lead is not held to the standard (`RUN_FEEL.corner`).
+ */
+const LONG = 4;
+const cornersOf = (word: ChaseWay) => {
+    const points = pointsOf(word);
+    const frames = runOf(word);
+    const heading = (a: number[], b: number[]) => Math.atan2(b[2] - a[2], b[0] - a[0]);
+    const flat = (a: number[], b: number[]) => Math.hypot(b[0] - a[0], b[2] - a[2]);
+    const corners: { at: number; angle: number; lean: number; lead: number; settle: number | undefined; held: boolean; straight: boolean }[] = [];
+    for (let i = 1; i < points.length - 1; i++) {
+        const [a, b] = [heading(points[i - 1], points[i]), heading(points[i], points[i + 1])];
+        const angle = Math.abs(turnBetween(a, b));
+        if (angle < 0.35 || flat(points[i - 1], points[i]) < LONG || flat(points[i], points[i + 1]) < LONG) continue;
+        let k = 0;
+        frames.forEach((f, j) => {
+            if (flat([f.at[0], 0, f.at[1]], points[i]) < flat([frames[k].at[0], 0, frames[k].at[1]], points[i])) k = j;
+        });
+        const now = frames[k].t;
+        const near = frames.filter((f) => f.t > now - 0.8 && f.t < now + 1.2);
+        const after = frames.filter((f) => f.t > now && f.t < now + 1.5);
+        const settled = after.find((f, j) => j > 2 && after.slice(j).every((g) => Math.abs(g.rate) < 0.15));
+        const moved = (PARKOUR[word] ?? []).some((m) => i - 1 >= m.at - 1 && i - 1 <= m.at + (m.span ?? 1));
+        const before = i > 1 && Math.abs(turnBetween(heading(points[i - 2], points[i - 1]), a)) > 0.35 && flat(points[i - 1], points[i]) < 12;
+        corners.push({
+            at: i,
+            angle,
+            lean: Math.max(...near.map((f) => Math.abs(f.lean))),
+            lead: (Math.sign(turnBetween(a, b)) * turnBetween(a, frames[k].yaw)) / angle,
+            settle: settled && settled.t - now,
+            held: moved || before,
+            // a straight after it long enough to settle in, at a run
+            straight: flat(points[i], points[i + 1]) >= RUN_PACE * RUN_FEEL.corner.settle
+        });
+    }
+    return corners;
+};
+
+describe('the feel of a run (RUN_FEEL), from the reference run into the alley', () => {
+    it('reaches on the reference (leg 3’s shotengai and arches) the numbers that are the standard', () => {
+        for (const word of ['shotengai', 'arches'] as const) {
+            const corners = cornersOf(word);
+            expect(corners.length, word).toBeGreaterThan(3);
+            for (const c of corners) {
+                expect(c.lean, `${word} ${c.at}`).toBeGreaterThanOrEqual(Math.min(LEAN.most, RUN_FEEL.corner.lean * c.angle) * 0.9);
+                if (!c.held) expect(c.lead, `${word} ${c.at}`).toBeGreaterThanOrEqual(RUN_FEEL.corner.lead);
+            }
+        }
+    });
+
+    integration('brings every way of the chase to it: lean on every corner, the eyes leading into it, the same settle', () => {
+        const under: string[] = [];
+        for (const word of CHASE_WAYS) {
+            const corners = cornersOf(word);
+            corners.forEach((c) => {
+                const name = `${word} corner ${c.at} (${Math.round((c.angle * 180) / Math.PI)}°)`;
+                const lean = Math.min(LEAN.most, RUN_FEEL.corner.lean * c.angle);
+                if (c.lean < lean * 0.9) under.push(`${name}: lean ${c.lean.toFixed(3)} < ${lean.toFixed(3)}`);
+                if (!c.held && c.lead < RUN_FEEL.corner.lead) under.push(`${name}: lead ${c.lead.toFixed(2)} < ${RUN_FEEL.corner.lead}`);
+                // one with a straight after it: settled in the reference's time
+                if (!c.held && c.straight && (c.settle ?? Infinity) > RUN_FEEL.corner.settle) under.push(`${name}: settles in ${c.settle?.toFixed(2) ?? '>1.5'} s`);
+            });
+        }
+        expect(under).toEqual([]);
+    });
+
+    it('leans not at all under reduced motion', () => {
+        const { characterController, frames } = setup(true);
+        characterController.stance.send({ type: 'stand', station: 'run:arches' });
+        for (let i = 0; i < 100; i++) {
+            frames(0.05);
+            expect(characterController.lean).toBe(0);
+        }
+    });
+});
+
+describe('the head at an intersection and at the fall’s start (RUN_FEEL)', () => {
+    it('turns to a way at the end of a run as a runner does: leaning into the turn, then settled and level', () => {
+        const { characterController, frames } = setup();
+        characterController.stance.send({ type: 'stand', station: 'run:crossing' });
+        frames(runSeconds('crossing') + 1);
+        const at = characterController.guided!.position;
+        // a way off to the side is typed: the head comes round to it
+        characterController.direct([at[0] + 40, at[1], at[2] - 5]);
+        let most = 0;
+        for (let i = 0; i < 20; i++) {
+            frames(0.05);
+            most = Math.max(most, Math.abs(characterController.lean));
+        }
+        expect(most).toBeGreaterThan(0.03);
+        expect(most).toBeLessThanOrEqual(LEAN.most);
+        frames(2);
+        expect(Math.abs(characterController.lean)).toBeLessThan(0.005);
+    });
+
+    it('runs the fall’s alley with the run’s gait, then rocks on the edge as before', () => {
+        const { characterController, frames } = setup();
+        characterController.stance.send({ type: 'stand', station: 'falling' });
+        frames(FALL_START + 0.6);
+        expect(Number.isFinite(characterController.lean)).toBe(true);
+        const quiet = setup(true);
+        quiet.characterController.stance.send({ type: 'stand', station: 'falling' });
+        quiet.frames(FALL_START + 0.6);
+        expect(quiet.characterController.lean).toBe(0);
+    });
+});
+
+describe('a steady camera on the runs', () => {
+    it('rises and falls with each stride only a small step, damped: no jolt at each foot', () => {
+        const { characterController } = setup();
+        characterController.stance.send({ type: 'stand', station: 'run:crossing' });
+        const heights: number[] = [];
+        for (let t = 0; t < runSeconds('crossing') - 0.3; t += 1 / 60) {
+            const pose = characterController.guide(characterController.stance.send, 1 / 60, false) as Pose | undefined;
+            if (pose && t > 0.5) heights.push(pose.position[1]);
+        }
+        // the crossing is flat: what moves the eyes is the stride
+        expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(RUN_FEEL.bob.most + 0.01);
+        const jerk = heights.slice(2).map((h, i) => Math.abs(h - 2 * heights[i + 1] + heights[i]));
+        expect(Math.max(...jerk)).toBeLessThan(0.01);
+    });
+
+    it('never rolls the view past the lean’s cap on any way of the chase', () => {
+        for (const word of CHASE_WAYS) {
+            const { characterController } = setup();
+            characterController.stance.send({ type: 'stand', station: `run:${word}` as Stand });
+            for (let t = 0; t < runSeconds(word) + 0.5; t += 1 / 30) {
+                characterController.guide(characterController.stance.send, 1 / 30, false);
+                expect(Math.abs(characterController.lean), word).toBeLessThanOrEqual(LEAN.most + 1e-9);
+            }
+        }
     });
 });

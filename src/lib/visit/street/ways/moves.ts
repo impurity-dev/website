@@ -31,7 +31,7 @@ export const PARKOUR: Readonly<Partial<Record<ChaseWay, readonly Move[]>>> = {
         { kind: 'vault', at: 1, seconds: 0.5, over: 'a ticket gate' },
         { kind: 'drop', at: 2, seconds: 0.5, over: 'the far end of the gate' }
     ],
-    jump: [
+    fence: [
         { kind: 'vault', at: 2, seconds: 0.55, over: 'the fence at the back of the platform' },
         { kind: 'drop', at: 3, seconds: 0.95, over: 'the road, far below' }
     ],

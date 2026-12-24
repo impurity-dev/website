@@ -3,10 +3,11 @@ import { designOf } from '#lib/kit/face';
 import { denied, elevate, LEARNED, type Learnable } from '#lib/kit/shell';
 import { createExplorer, Explorer, type ExplorerFactory, type PlaceDef, type Response } from '#lib/kit/explore';
 import { ArcadeFloor, ticketLine, type LessonId, type Taught } from '#lib/visit/arcade';
-import { isChaseWay, LEGS, HUSKS, Processes, type ChaseWay, legOf, STREET, TEACHES, type Prize, waysOf } from '#lib/visit/street';
+import { DODGES, isChaseWay, LEGS, HUSKS, Processes, type ChaseWay, legOf, STREET, TEACHES, type Prize, waysOf } from '#lib/visit/street';
 import { BEATS, TUTORIAL } from '#lib/visit/story/script/story-script';
 import { Chase, Chases } from '#lib/visit/story/chase/story-chase';
 import { Tips } from '#lib/visit/story/script/tips';
+import { nodeAt } from '#lib/visit/story/script/nodes';
 import { BARE_KILL, BLOCKED, HARMLESS, HUSKED } from '#lib/visit/story/script/lines';
 import type { Beat, Counter, Place, Speaker, TipId } from '#lib/visit/story/script/story-script';
 import { token } from '#lib/core/lifecycle/scope';
@@ -166,6 +167,9 @@ export class Story {
         beat: this.active ? this.state.beat : undefined,
         husks: this.husks.list()
     });
+
+    /** The chase's node now (`script/nodes.ts`): a beat of the turn, a leg's run or its intersection, a leg of the fall; none outside them. */
+    node = () => (this.active ? nodeAt(this.state.beat, { offered: !!this.state.choices, running: this.chase.running !== undefined }) : undefined);
 
     /** What a half-typed line is about, in the place being explored, for the head to turn to. */
     facing = (line: string) => this.aiming(line) ?? this.exploring()?.facing(line);
@@ -535,6 +539,8 @@ export class Story {
             this.say([], error);
             return this.say([hint]);
         }
+        // something thrown at you: the dodge word, typed in time (a wrong one is a miss)
+        if ((DODGES as readonly string[]).includes(name) && !rest.length && this.chase.dodge(name)) return;
         if (beat.ways && name === 'cd') return this.chase.run(beat, rest.join(' '));
         // in the fall, a quick-time event open: the word, or anything else (but what is harmless) is a miss
         if (beat.quick && this.chase.quickOpen !== undefined && !HARMLESS.includes(asked.name)) {

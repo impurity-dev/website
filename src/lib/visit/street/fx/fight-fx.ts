@@ -10,6 +10,7 @@ import { EYES } from '#lib/visit/street/buildings/stands';
 import { digitalAt, KILL, KILL_SECONDS } from '#lib/visit/street/fx/kill';
 import type { Pack } from '#lib/visit/street/plunge/pack';
 import { isChaser, type Husk } from '#lib/visit/street/town/processes';
+import { isHurlSlot } from '#lib/visit/street/ways/hurl';
 
 /** Seconds the deck's shot shows; how far apart the shots of one sweep leave, and the most drawn. */
 const BEAM = KILL.release + DISSOLVE.seconds;
@@ -19,7 +20,7 @@ const PULSE = 1;
 const VOLLEY_MOST = 6;
 
 /** What takes a body the shot has hit, and eats it away in the beam's colour (`Dissolve`). */
-type Takes = { begin: (id: number, at: Vec3Tuple) => void };
+type Takes = { begin: (id: number, at: Vec3Tuple, slot: number) => void };
 
 export type FightFxProps = {
     pack: Pack;
@@ -47,6 +48,11 @@ export class FightFx {
     private volley = 0;
     /** Each kill's age, and the process it was of. */
     private readonly kills = new Map<number, { age: number; pid: number | undefined; taken: boolean }>();
+    /** How each was last drawn, and, once the shot has hit it, how it stood then: it is held frozen there while it dissolves. */
+    private readonly stood = new Map<number, Stance>();
+    private readonly frozen = new Map<number, Stance>();
+    /** What is thrown at you now, where it is (by its slot): the deck may lock on it and take it. */
+    private readonly thrown = new Map<number, Vec3Tuple>();
     /** What is yet to land: the hit at the end of a windup. */
     private landing: { wait: number; run: () => void }[] = [];
 
@@ -67,6 +73,7 @@ export class FightFx {
      * and drops out over the `after`.
      */
     kill = (slot: number, verb: 'zap' | 'punch', pulse = false) => {
+        if (isHurlSlot(slot)) return this.shootThrown(slot);
         const { pack } = this.props;
         const pid = this.husked.get(slot)?.pid;
         // the deck stays on it through the whole dissolve
@@ -79,6 +86,9 @@ export class FightFx {
         const charged = !!takes;
         const dissolves = verb === 'zap' && charged;
         this.kills.set(slot, { age: dissolves ? KILL.windup - apart : -apart, pid, taken: dissolves });
+        // frozen where it stands: it dissolves in place, as if caught
+        const stood = this.stood.get(slot);
+        if (dissolves && stood) this.frozen.set(slot, stood);
         this.landing.push({
             wait: (charged ? (verb === 'zap' ? KILL.release : 0) : KILL.windup) + apart,
             run: () => {
@@ -88,8 +98,29 @@ export class FightFx {
                 const to = this.where(slot);
                 // one pulse for a sweep, from the glove; a beam for each lone target
                 if (to && lead) this.beams.push({ to, slot, wait: 0, left: pulse ? PULSE : BEAM, id: ++this.shots, pulse });
-                if (to && dissolves) takes.begin(pid ?? slot, [to[0], to[1] - EYES * 0.7, to[2]]);
+                if (to && dissolves) takes.begin(pid ?? slot, [to[0], to[1] - EYES * 0.7, to[2]], slot);
                 if (isChaser(slot)) pack.push();
+            }
+        });
+    };
+
+    /** Where the thing thrown at you in `slot` is now (none: it is not in the air). */
+    throwing = (slot: number, at: Vec3Tuple | undefined) => {
+        if (!at) return void this.thrown.delete(slot);
+        this.thrown.set(slot, at);
+        this.lastAt.set(slot, at);
+    };
+
+    /** A thing thrown, shot out of the air: the beam goes to it and the dissolve takes it where it is (no person, no pack). */
+    private shootThrown = (slot: number) => {
+        if (this.props.takes) this.held.set(slot, { pid: 0, left: DISSOLVE.seconds + KILL.release + 0.2 });
+        this.landing.push({
+            wait: this.props.takes ? KILL.release : KILL.windup,
+            run: () => {
+                const to = this.where(slot);
+                if (!to) return;
+                this.beams.push({ to, slot, wait: 0, left: BEAM, id: ++this.shots, pulse: false });
+                this.props.takes?.begin(slot, to, slot);
             }
         });
     };
@@ -104,7 +135,7 @@ export class FightFx {
     holds = (slot: number) => this.held.has(slot);
 
     /** Where the process in `slot` is now, or was a moment ago if it has just been taken. */
-    where = (slot: number): Vec3Tuple | undefined => this.bodies.get(slot) ?? this.lastAt.get(slot);
+    where = (slot: number): Vec3Tuple | undefined => this.bodies.get(slot) ?? this.thrown.get(slot) ?? this.lastAt.get(slot);
 
     /** What the deck is on: those that may be killed, and those it has hit that are still dissolving. */
     locked = (eye: Vec3Tuple): { pid: number; slot: number; at: Vec3Tuple }[] => {
@@ -113,7 +144,8 @@ export class FightFx {
             const at = this.lastAt.get(slot);
             return at && pid !== undefined && !live.some((t) => t.slot === slot) ? [{ pid, slot, at }] : [];
         });
-        return [...live, ...gone];
+        const thrown = [...this.thrown].filter(([slot]) => !this.held.has(slot)).map(([slot, at]) => ({ pid: 0, slot, at }));
+        return [...live, ...thrown, ...gone];
     };
 
     /** Those that may be killed, each where it is drawn: the nearest first, the pack before the rest. */
@@ -128,8 +160,11 @@ export class FightFx {
     };
 
     /** A person's stance as its process has it: gone while dead, torn as it comes and goes. */
-    process = (stance: Stance, slot: number): Stance => {
+    process = (drawn: Stance, slot: number): Stance => {
         const husk = this.husked.get(slot);
+        const frozen = husk && this.frozen.get(slot);
+        const stance = frozen ? { ...frozen, hidden: drawn.hidden } : drawn;
+        if (!frozen && !drawn.hidden) this.stood.set(slot, drawn);
         const gone = this.husked.size > 0 && !husk;
         const hidden = stance.hidden || gone;
         if (hidden) this.bodies.delete(slot);
@@ -140,6 +175,7 @@ export class FightFx {
         }
         const kill = this.kills.get(slot);
         if (kill && (!husk || husk.pid !== kill.pid || kill.age > KILL_SECONDS)) this.kills.delete(slot);
+        if (!this.kills.has(slot)) this.frozen.delete(slot);
         if (!husk || husk.state === 'running') return { ...stance, hidden };
         // hit: whole through the windup and the release, then digitised and dropped out of the picture
         const age = kill?.age ?? KILL_SECONDS;

@@ -7,8 +7,9 @@
  * frame it is asked where the eyes are (`guide`); with nowhere to take them it says nothing,
  * and the realm's own view has them.
  */
+import { dodgeLift, dodgeLook, type DodgeKind } from './dodge-look';
 import { bearing, looking, stride, towards, turnBetween, type Gait } from '#lib/engine/cameras/head';
-import { limitedTurn, MAX_TURN, Ramp, Spring } from '#lib/player/feet/chase';
+import { limitedTurn, MAX_TURN, Ramp, Spring, TURN_ACCEL } from '#lib/player/feet/chase';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { State, StateMachine, type Handlers } from '#lib/core/machine/state-machine';
@@ -20,6 +21,7 @@ import { EYES, SHORE_LAYOUT } from '#lib/visit/later';
 import {
     fallingAt,
     fallingRoll,
+    FALL_START,
     PART,
     plungeMove,
     isRun,
@@ -29,6 +31,7 @@ import {
     type ChaseWay,
     wordOfRun,
     leadOf,
+    LEAD,
     parkourAt,
     PARKOUR,
     stretchAt,
@@ -68,13 +71,31 @@ const APPROACH = { from: 36, most: 0.9 } as const;
 /** How the head comes round while walking from stand to stand. */
 const WADE = { speed: 80, turn: 3.5 } as const;
 /**
- * Leaning into a turn on a run (owner, 2026-12-10: Mirror's Edge): radians of roll for each
- * radian a second the view turns, at most `most`, easing in and out over `ease` seconds.
+ * How a run feels (plan 05, owner 2026-12-21: the first alley rundown, leg 3's `shotengai`/`arches`,
+ * is the reference every other run is brought to): one table for every way and turn of the chase.
+ * `lean` (owner, 2026-12-10: Mirror's Edge): radians of roll for each radian a second the view turns
+ * (`k`) and for each radian the way turns ahead of you (`ahead`, where the eyes lead), at most `most`,
+ * easing over `ease` seconds; `turn`: the head comes round hard and settles fast, as a runner's does
+ * (`MAX_TURN`, its change held to `TURN_ACCEL`); `lead`: how far on the eyes go into a corner
+ * (`LEAD`); `corner`: what the reference reaches at each of its corners, which every corner of every
+ * way must reach too (`character-controller.test.ts` measures it): lean for each radian of the
+ * corner (up to `most`), the share of the corner the head has turned as the feet reach it, and the
+ * seconds the head takes to settle after.
  */
-export const LEAN = { k: 0.06, most: 0.12, ease: 0.15 } as const;
+export const RUN_FEEL = {
+    lean: { k: 0.06, ahead: 0.12, most: 0.12, ease: 0.15 },
+    turn: { speed: 80, turn: MAX_TURN, settle: 0.35, accel: TURN_ACCEL },
+    lead: LEAD,
+    /** How far the eyes rise and fall with each stride at a run (a small step, damped), and how fast it is damped. */
+    bob: { most: 0.12, settle: 0.12 },
+    corner: { lean: 0.12, lead: 0.12, settle: 1.2 }
+} as const;
 
-/** Running a way of the chase: the head comes round hard and settles fast, as a runner's does. */
-const RUNNING = { speed: 80, turn: MAX_TURN, settle: 0.35 } as const;
+/** Leaning into a turn on a run: `RUN_FEEL.lean`. */
+export const LEAN = RUN_FEEL.lean;
+
+/** Running a way of the chase: `RUN_FEEL.turn`. */
+const RUNNING = RUN_FEEL.turn;
 /** Walking: units a second, the length of a step, and how much the eyes rise with it. */
 const PACE = 20;
 const STRIDE = 6;
@@ -212,6 +233,8 @@ export class CharacterController {
     /** The feet's height last frame, and how fast they rise (a spring: stairs ease in and out). */
     private height = 0;
     private readonly climbing = new Spring({ settle: 0.25 });
+    /** The run's stride in the eyes, damped. */
+    private readonly bobbed = new Spring({ settle: RUN_FEEL.bob.settle });
     /** How fast the head turned last frame (radians a second), so its turning can only build. */
     private turned = 0;
     /** How fast the head tipped up or down last frame (radians a second): tipping builds and fades the same way. */
@@ -220,6 +243,14 @@ export class CharacterController {
     rush: { running: boolean; move: MoveKind | undefined } = { running: false, move: undefined };
     /** How far the head leans into a run's turn now (radians of roll; + to the right). */
     lean = 0;
+    /** The lean of the head's own turning, before the fall's rocking is added to it. */
+    turnLean = 0;
+    /** How far the way turns ahead of the feet on a run, radians (+: toward a rising yaw), where the eyes lead. */
+    private ahead = 0;
+    /** A dodge under way (something thrown at you): the move, and how far into it. */
+    private dodged: { kind: DodgeKind; t: number; seconds: number } | undefined;
+    /** How the head points and tilts through it now. */
+    private dodgeShown = { pitch: 0, roll: 0 };
 
     readonly stance: StanceMachine;
 
@@ -351,28 +382,32 @@ export class CharacterController {
         const steps = feet.walked / STRIDE;
         if (Math.floor(steps) !== Math.floor(before / STRIDE)) this.props.body.step();
         const parkour = word && moving && !reduced ? parkourAt(word, feet.at, Math.max(0, this.stretch)) : undefined;
-        this.rush = { running: !!word && moving, move: parkour?.move?.kind };
+        const dodge = this.dodging(delta);
+        this.rush = { running: !!word && moving, move: parkour?.move?.kind ?? this.dodged?.kind };
         // up or down stairs and rungs: the eyes rise with each tread, easing in, never snapped
         const rise = (at[1] - this.height) / (delta || 1);
         this.height = at[1];
         const vertical = this.climbing.step(delta > 0 ? rise : 0, delta);
         const treading = moving && !reduced && (parkour?.move?.kind === 'climb' || (!parkour?.move && Math.abs(vertical) > 3));
-        const bob = treading
+        const step = treading
             ? Math.abs(Math.sin((feet.walked / TREAD) * Math.PI)) * TREAD_BOB
             : moving && !reduced && !parkour?.move
-              ? Math.abs(Math.sin(steps * Math.PI)) * BOB
+              ? Math.abs(Math.sin(steps * Math.PI)) * (word ? RUN_FEEL.bob.most : BOB)
               : 0;
+        // at a run the stride is a small step, damped: never the walk's bob, never a jolt at each foot
+        const bob = word && !reduced ? this.bobbed.step(step, delta) : step;
         const dip = reduced ? 0 : landingDip(this.landed);
-        const lift = this.raised.step(reduced ? 0 : (parkour?.lift ?? 0), delta);
+        const lift = this.raised.step(reduced ? 0 : (parkour?.lift ?? 0) + dodge, delta);
         const eyes: Vec3Tuple = [at[0], at[1] + over + bob + lift + dip, at[2]];
         // on a run, toward a point a little way on along the way: into a corner before it comes
         const lead = word && moving && !reduced ? leadOf(word, feet.at, Math.max(0, this.stretch)) : undefined;
         const toward = lead && Math.hypot(lead[0] - feet.at[0], lead[2] - feet.at[2]);
         const [dx, dz] = lead && toward && toward > 1 ? [(lead[0] - feet.at[0]) / toward, (lead[2] - feet.at[2]) / toward] : [Math.sin(feet.heading), Math.cos(feet.heading)];
+        this.ahead = lead ? turnBetween(Math.atan2(Math.cos(feet.heading), Math.sin(feet.heading)), Math.atan2(dz, dx)) : 0;
         // coming down, the head nods with the knees
         const ahead: Pose = {
             position: eyes,
-            target: [eyes[0] + dx * 40, eyes[1] + 1.5 + dip * 6 + this.pitched(), eyes[2] + dz * 40]
+            target: [eyes[0] + dx * 40, eyes[1] + 1.5 + dip * 6 + this.pitched() + this.dodgeShown.pitch, eyes[2] + dz * 40]
         };
         if (parkour?.look) this.looked = parkour.look;
         const drawn = this.drawn.step(parkour?.look ? parkour.weight : 0, delta);
@@ -380,7 +415,8 @@ export class CharacterController {
         const near = place && !word && !reduced ? Math.max(0, Math.min(1, 1 - Math.hypot(at[0] - place.position[0], at[2] - place.position[2]) / APPROACH.from)) : 0;
         const leaning = near * near * (3 - 2 * near) * APPROACH.most;
         const wanted: Pose = moving ? (this.looked && drawn > 0 ? towards(ahead, this.looked, drawn) : leaning > 0 ? towards(ahead, place!.target, leaning) : ahead) : there(eyes);
-        this.follow({ ...wanted, position: eyes }, delta, word && moving && !reduced ? RUNNING : WADE);
+        // on a way of the chase, and standing at its end (the intersection), the head turns as a runner's does
+        this.follow({ ...wanted, position: eyes }, delta, word && !reduced ? RUNNING : WADE);
         return !moving;
     };
 
@@ -405,6 +441,26 @@ export class CharacterController {
         }
     };
 
+    /** Something thrown cleared by a move: up over it, or down under it (nothing under reduced motion). */
+    dodge = (kind: DodgeKind, seconds: number) => {
+        if (!this.props.settings.reducedMotion) this.dodged = { kind, t: 0, seconds };
+    };
+
+    /** How far the eyes are lifted (or dropped) by the dodge under way, `delta` seconds on. */
+    private dodging = (delta: number) => {
+        const on = this.dodged;
+        if (!on) return 0;
+        on.t += delta;
+        const q = on.t / on.seconds;
+        if (q < 1) {
+            this.dodgeShown = dodgeLook(on.kind, q);
+            return dodgeLift(on.kind, q);
+        }
+        this.dodged = undefined;
+        this.dodgeShown = { pitch: 0, roll: 0 };
+        return 0;
+    };
+
     /** Going down stairs the head tips down, up them a little up: from how fast the feet rise. */
     private pitched = () => Math.max(-6, Math.min(2, this.climbing.value * 0.4));
 
@@ -427,8 +483,9 @@ export class CharacterController {
         this.glide = this.eased(carried, strode, delta);
         // on a run, the head leans into the turn (yaw falling: turning right, a lean to the right)
         const turning = delta > 0 ? turnBetween(bearing(from).yaw, bearing(this.glide).yaw) / delta : 0;
-        const want = gait === RUNNING ? Math.max(-LEAN.most, Math.min(LEAN.most, -turning * LEAN.k)) : 0;
-        this.lean += (want - this.lean) * (1 - Math.exp(-delta / LEAN.ease));
+        const want = gait === RUNNING ? Math.max(-LEAN.most, Math.min(LEAN.most, -turning * LEAN.k - this.ahead * LEAN.ahead)) : 0;
+        this.turnLean += (want - this.turnLean) * (1 - Math.exp(-delta / LEAN.ease));
+        this.lean = this.turnLean + this.dodgeShown.roll;
         this.guided = this.glide;
     };
 }
@@ -505,9 +562,11 @@ class StanceStandingState extends State<Stance, StanceInput> {
                     }
                     body.sent = undefined;
                     body.ground = undefined;
-                    body.follow(fallingAt(body.falling), delta);
-                    // rocking on the edge
-                    body.lean = body.props.settings.reducedMotion ? 0 : fallingRoll(body.falling);
+                    const reduced = body.props.settings.reducedMotion;
+                    // its start a run down the alley, turning as every run does (`RUN_FEEL`)
+                    body.follow(fallingAt(body.falling), delta, reduced || body.falling >= FALL_START ? undefined : RUNNING);
+                    // and rocking on the edge
+                    body.lean = reduced ? 0 : body.turnLean + fallingRoll(body.falling);
                     return;
                 }
                 const stand = standOf(body.station!);

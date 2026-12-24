@@ -55,6 +55,7 @@ flowchart TD
   to the second roof. The people, the husks and the lamp still move. Reduced motion is unchanged.
 
 - Never changes: content is never locked (`skip`, `ghost`, `blackout`, `/resume`, the prompt); no
+  clocks under reduced motion; a missed word never ends the visit; first person; no new résumé claims.
 
 ## Built on plan 04 (visor, lock, camera)
 

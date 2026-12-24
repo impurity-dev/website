@@ -11,5 +11,7 @@ export type AlertEvents = {
     /** Something to warn of: a flash and, with `at`, an arrow toward it; `seconds` it lasts (a default per kind). */
     'alert.raised': { kind: AlertKind; at?: Vec3Tuple; seconds?: number };
     /** The visor tries to lock on `at` and cannot (called each frame it is there; `undefined`: nothing to lock on). */
+    /** The visor sounds its alarm: a warning ping, or the danger siren (a lock it cannot take, a hostile on it). */
+    'alert.sounded': { kind: 'warning' | 'danger' };
     'alert.tracked': { at: Vec3Tuple | undefined; /** `null`: it scanned and found no target there. */ status?: 'null' };
 };

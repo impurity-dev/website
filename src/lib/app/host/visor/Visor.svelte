@@ -91,12 +91,22 @@
     const zoomed = $derived(Math.max(0, Math.min(1, (sees.zoom - 1) / (MAX_ZOOM - 1))));
     /** What the visitor is in, which the whole visor morphs to: it draws in and its radar grows as things come at you. */
     const mode = $derived(sees.shot || sees.threats.length || sees.alerts.some((a) => a.kind !== 'glitch') ? 'combat' : sees.tracking ? 'scan' : watched >= 2 ? 'wary' : 'calm');
+    /** What alarm the whole visor is in (owner, 2026-12-24): it changes its colour, amber for a warning, red for danger or a hit. */
+    const alarm = $derived(sees.alerts.some((a) => a.kind === 'hit') || sees.tracking ? 'danger' : sees.alerts.some((a) => a.kind === 'warning') ? 'warning' : undefined);
     /** Whether one of the ways on offer is being typed: the others fall back. */
     const choosing = $derived(sees.aims.some((aim) => aim.held > 0));
 </script>
 
 <!-- a thin frame to see through: nothing here takes a click, and nothing covers the scene -->
-<div class="visor" data-mode={mode} class:haywire={sees.glitch > 0} class:jolt={sees.alerts.some((a) => a.kind === 'hit')} style:--glitch={sees.glitch} aria-hidden="true">
+<div
+    class="visor"
+    data-mode={mode}
+    data-alarm={alarm}
+    class:haywire={sees.glitch > 0}
+    class:jolt={sees.alerts.some((a) => a.kind === 'hit')}
+    style:--glitch={sees.glitch}
+    aria-hidden="true"
+>
     <!-- time dragging: the edges close in, cold -->
     <div class="slow" class:on={slowed}></div>
     <!-- signal falling: the edges pulse red; a hit flashes -->
@@ -179,6 +189,12 @@
         --m-radar: 1.4;
         --m-sweep: 1.1s;
         --m-glass: 2.2;
+    }
+    .visor[data-alarm='warning'] {
+        --visor: #ffb02e;
+    }
+    .visor[data-alarm='danger'] {
+        --visor: #ff3b3b;
     }
     .visor {
         position: absolute;

@@ -2,7 +2,8 @@ import type { ShotPhase, ThreatKind } from '#lib/visit/story/chase/shot';
 import type { AttackId } from '#lib/content/attacks';
 import type { None } from '#lib/core/messaging/channels';
 import type { Deed, Gesture } from '#lib/kit/explore';
-import type { ChaseWay, Husk } from '#lib/visit/street';
+import type { ChaseWay, Husk, HurlKind } from '#lib/visit/street';
+import type { DodgePhase } from '#lib/visit/story/chase/dodge';
 import type { BeatId, Place, Speaker } from '#lib/visit/story/script/story-script';
 import type { Reply, Station, StoryEvent, Where } from './story';
 
@@ -40,6 +41,8 @@ export type OpeningEvents = {
     'opening.threatened': { attack: AttackId; seconds: number };
     /** The shot moves on to `phase` (which takes `seconds`), at the processes in `slots`. */
     'opening.shot': { phase: ShotPhase; seconds: number; slots: readonly number[]; punch: boolean };
+    /** A thing thrown at you on a run, as it moves on (`StoryFact` `hurled`). */
+    'opening.hurled': { way: ChaseWay | undefined; id: number; slot: number; kind: HurlKind; word: string; phase: DodgePhase; seconds: number };
     /** What is coming at you (none in `slots`: nothing now): the visor points at it. */
     'opening.incoming': { slots: readonly number[]; kind: ThreatKind; seconds: number };
 };

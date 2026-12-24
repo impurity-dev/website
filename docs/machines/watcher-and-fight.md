@@ -132,6 +132,7 @@ stateDiagram-v2
   recharging --> idle : charged
 ```
 
+- A kill at a hurled thing (a slot from `hurlSlot`, `isHurlSlot`) takes the same shot; `FightFx.shootThrown` dissolves it where it is.
 - Plans name these `SHOT-<phase>` (`SHOT-charging`, `SHOT-dissolving`).
 - A `kill` while not `idle` is lost once ("the deck is still charging"), never queued.
 - Each move is told (`opening.shot`: phase, seconds, slots); the fights' windows hold while charging or firing.
@@ -159,6 +160,11 @@ stateDiagram-v2
 - The alleys' man and a mouth breaking out are the same scan with no pid: it never locks, it glitches (the man may end `null`).
 - The outlines round the body show in `charging` and `holding` only; from `firing` the dissolve is the erasing.
 - The lock, the head's aim and the outline end together: `FrameSystems.onTarget` (the shot's slots until it recoils, then while `FightFx.holds` them).
+
+## The mouth (`visit/street/plunge/mouth.ts`)
+
+Not a machine yet: a pure function of time. `MOUTH-opening` is `mouthOpen` at `seen`; it gnashes (`gnashAt`, each ring out of
+step) behind you through the chase, growing nearer (`pressed`). Plan 06 gives it states.
 
 ## The wrecked car (`visit/street/ways/train.ts` `TrainRun.phase`)
 

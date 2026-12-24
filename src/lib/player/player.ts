@@ -24,7 +24,7 @@ import { onFallingCar } from '#lib/visit/street';
 import { CameraController } from '#lib/player/camera/world';
 import { ontoCorners, type ArmActName, type DeckPower } from '#lib/player/body';
 import type { ViewModel } from '#lib/player/body/world';
-import { CharacterController, type BodyMove, type Stand } from '#lib/player/feet';
+import { CharacterController, type BodyMove, type DodgeKind, type Stand } from '#lib/player/feet';
 import { EASE_OMEGA, EASE_OMEGA_REDUCED, HeadCues, HeadLook, Locator, Parallax, settle, type GestureName, type Pursuit } from '#lib/player/head';
 import type { PlayerEvents } from './messages';
 import { PlayerParts } from './parts';
@@ -211,10 +211,14 @@ export class Player extends Lifecycle {
 
     // --- the head
 
+    /** What the prompt is about now, so only a new thing takes the eyes ahead. */
+    private facedWhat: string | undefined;
+
     /** The line at the prompt is about something (or nothing now): turn to it, or let go. */
     face = (facing: { what: string | undefined; strength: number }) => {
         // typing a way: the eyes are wanted ahead
-        if (facing.what) this.parallax.release();
+        if (facing.what && facing.what !== this.facedWhat) this.parallax.release();
+        this.facedWhat = facing.what;
         this.head.face(facing);
     };
 
@@ -247,6 +251,12 @@ export class Player extends Lifecycle {
         if (pulse && this.firing) return;
         this.parallax.recoil();
         this.body?.act(this.firing++ ? 'spray' : 'recoil', at);
+    };
+
+    /** Something thrown at you cleared: the body goes over it or under it, the eyes with it. */
+    dodge = (move: DodgeKind, seconds: number) => {
+        this.feet.dodge(move, seconds);
+        this.moved(move, seconds, 'dodge');
     };
 
     private moved = (move: BodyMove, seconds?: number, way?: string) => {

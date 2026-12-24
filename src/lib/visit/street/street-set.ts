@@ -25,6 +25,7 @@ import { StreetPeople } from './street-people';
 import { attacksAt, carriedAlong, fallenAt, trainRoofAt } from './street-motion';
 import { buildStreetParts, type StreetParts } from './street-parts';
 import { focusOf, SPECTACLES, spectacleAt, spectacleMovers } from '#lib/visit/street/fx/spectacle';
+import { Thrown } from '#lib/visit/street/fx/hurl-flight';
 import { CHASED, WATCHING } from '#lib/visit/street/folk/turned';
 import { Whiff, WHIFF_BELOW } from '#lib/visit/street/fx/whiff';
 import { drones, flyingLights, hoverCars } from '#lib/visit/street/town/sky';
@@ -96,6 +97,9 @@ export class StreetSet extends Lifecycle {
     private readonly flyers = [...hoverCars(), ...drones()];
     /** The chase's cinematic moments (`spectacle.ts`): their movers, and the one playing now. */
     private readonly momentMovers = spectacleMovers();
+    /** What may be thrown at you on the runs, and the one in the air now (on the wall's clock from when it was told). */
+    /** The thing thrown at you on a run, in the air now (`RUN-HURL`). */
+    readonly thrown: Thrown;
     /** The platforms you land on in the fall and the portals you leap for (`stages.ts`). */
     private readonly stageList = stages();
     /** Seconds into this leg on the wall's clock, and the beat it is counted for. */
@@ -181,10 +185,10 @@ export class StreetSet extends Lifecycle {
         this.pack = new Pack();
         this.train = new TrainRun();
         const { scene, shaders, voxels, cubes } = props;
+        this.cubes = cubes;
         this.steadyLight = props.settings.reducedMotion;
         this.looks = new Looks({ seed: WALK_SEED + 1, reduced: this.steadyLight });
-        this.cubes = cubes;
-        this.fightFx = new FightFx({ pack: this.pack, steady: this.steadyLight, takes: { begin: (id, at) => this.parts.dissolve.begin(id, at) } });
+        this.fightFx = new FightFx({ pack: this.pack, steady: this.steadyLight, takes: { begin: this.take } });
         this.people = new StreetPeople({ host: this });
         this.parts = buildStreetParts({
             own: this.own,
@@ -207,7 +211,11 @@ export class StreetSet extends Lifecycle {
             steadyLight: this.steadyLight,
             chaserStances: () => this.people.chaserStances()
         });
+        this.thrown = new Thrown({ movers: this.parts.hurlMovers, swarm: this.parts.hurls, throwing: this.fightFx.throwing, shown: () => this.shown });
     }
+
+    /** A body the shot has hit begins to dissolve, as its own cubes were drawn. */
+    private take = (id: number, at: Vec3Tuple, slot: number) => this.parts.dissolve.begin(id, at, this.people.bodiesOf([slot])?.matrices);
 
     /** The street's cubes as drawn (not the way in, which is drawn only on the way). */
     solids = () => [this.cubes.street];
@@ -365,16 +373,15 @@ export class StreetSet extends Lifecycle {
         const clock = this.momentClock;
         if (clock.beat !== this.at) [clock.beat, clock.seconds, this.engaged] = [this.at, 0, 0];
         clock.seconds += wall;
+        this.thrown.fly(wall);
         // never over a fight: whatever would play while one is on is left unplayed
         this.moment = this.shown && !this.engaged ? spectacleAt(this.at, clock.seconds) : undefined;
         this.burst(clock.seconds);
         const on = this.moment;
-        const index = on ? SPECTACLES.indexOf(on.spectacle) : -1;
         this.parts.moments.skin.setActive(!!on);
         if (!on) return;
         this.parts.moments.seek(on.t);
-        const playing = new Set(this.momentMovers.filter((m) => m.index === index).map((m) => m.mover));
-        this.parts.moments.update(0, (mover) => !playing.has(mover));
+        this.parts.moments.update(0, (mover) => !this.momentMovers.some((m) => m.mover === mover && m.index === SPECTACLES.indexOf(on.spectacle)));
     };
 
     /** The fall's platforms and portals, as they are `t` seconds into the beat `fall`: those not yet or no longer there hidden. */

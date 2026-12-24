@@ -7,15 +7,43 @@ import { CommandBus } from '#lib/core/messaging/command-bus';
 import type { WorldCommands, WorldEvents } from '#lib/engine/messages';
 import { serveWatcher, type WatcherCommands, type WatcherEvents, type WatcherReplies } from '#lib/kit/watcher';
 import type { OpeningEvents, StoryEvents } from './messages';
-import { Chases, type Chase } from '#lib/visit/story/chase/story-chase';
+import { Chase, Chases, EVENT_GAP } from '#lib/visit/story/chase/story-chase';
+import { ChaseDodges } from '#lib/visit/story/chase/chase-hurls';
 import { Watcher } from '#lib/kit/watcher/watcher';
 import { directStory } from './direct';
 import { BEATS, TIPS, SPEAKERS } from '#lib/visit/story/script/story-script';
-import { blockOf, FALL_SECONDS, HUSKS, isChaser, LEG_SECONDS, LEGS, PACE, QUICK, RIDE_SECONDS, RIFT, runSeconds, secondsTo, STRUCK_SECONDS } from '#lib/visit/street';
+import {
+    blockOf,
+    FALL_SECONDS,
+    FIRST_HURL,
+    HURL,
+    hurlSlot,
+    hurlsOf,
+    HUSKS,
+    isChaser,
+    LEG_SECONDS,
+    LEGS,
+    PACE,
+    QUICK,
+    RIDE_SECONDS,
+    RIFT,
+    runSeconds,
+    secondsTo,
+    STRUCK_SECONDS
+} from '#lib/visit/street';
 import { FIGHT_SECONDS } from '#lib/visit/story/chase/chase-fight';
 import { BARE_KILL, BLOCK_PACE, Story, type StoryFact } from './story';
 import { ESPRESSO_FACTS, NOODLE_FACTS } from '#lib/visit/street';
 import type { ArcadeState as Floor } from '#lib/visit/arcade';
+
+/** Nothing thrown in the chase: for the tests of its legs' timing (what is thrown has its own, below). */
+class Unthrown extends ChaseDodges {
+    override start = () => undefined;
+}
+class UnthrownChases extends Chases {
+    override start = (props: ConstructorParameters<typeof Chase>[0]) => new Chase({ ...props, dodges: new Unthrown() });
+}
+const unthrown = () => new Story({ chases: new UnthrownChases() });
 
 /** Type a line, and hear what the opening told the world about it. */
 const type = (story: Story, line: string, unseen = false) => {
@@ -455,7 +483,7 @@ describe('the opening', () => {
     });
 
     it('runs the chase a leg at a time, down the way you choose, to the edge and off it', () => {
-        const story = new Story();
+        const story = unthrown();
         upTo(story, 'chase1');
         const stood: unknown[] = [];
         story.onFact((f) => {
@@ -535,7 +563,7 @@ describe('the opening', () => {
         ready(story);
         expect(story.snapshot()).toMatchObject({
             beat: 'chase7',
-            choices: ['cd stairs', 'cd jump']
+            choices: ['cd stairs', 'cd fence']
         });
         wait(story, SHOT_ALL);
         type(story, 'cd stairs');
@@ -588,7 +616,7 @@ describe('the opening', () => {
 
     it('looks back over your shoulder at the second leg’s first choices, unless less motion is wanted', () => {
         const looked = (beat: 'chase1' | 'chase2' | 'chase3', reduced = false) => {
-            const story = new Story();
+            const story = unthrown();
             story.motion(reduced);
             const facts: StoryFact[] = [];
             upTo(story, beat === 'chase1' ? 'turned' : beat === 'chase2' ? 'chase1' : 'chase2');
@@ -609,7 +637,7 @@ describe('the opening', () => {
     });
 
     it('opens ways of their own for the prizes you carry out of FOUR NINES', () => {
-        const story = new Story();
+        const story = unthrown();
         upTo(story, 'arcade');
         for (const line of ['cd change', 'use changer', 'take token']) story.command(line);
         // prizes from the claw are luck: given here
@@ -647,7 +675,7 @@ describe('the opening', () => {
         type(story, 'cd door');
         finish(story);
         ready(story);
-        expect(story.snapshot().choices).toEqual(['cd stairs', 'cd jump', 'cd gates']);
+        expect(story.snapshot().choices).toEqual(['cd stairs', 'cd fence', 'cd gates']);
     });
 
     it('offers no prize’s way without the prize', () => {
@@ -659,7 +687,7 @@ describe('the opening', () => {
 
     /** In leg 2, running the stall's way, up to where one stands in it. */
     const blocked = (reduced = false) => {
-        const story = new Story();
+        const story = unthrown();
         story.motion(reduced);
         upTo(story, 'chase2');
         // the shot that put down the leg's first has recharged
@@ -727,7 +755,7 @@ describe('the opening', () => {
         };
         const pounced = (facts: StoryFact[]) => facts.find((f) => f.type === 'acted' && f.deed?.verb === 'pounce');
         // it comes: the slow of choosing breaks, and the word to put it down is shown, with its PID
-        const killed = new Story();
+        const killed = unthrown();
         const facts = fightAt(killed);
         const slot = (pounced(facts) as { deed: { detail: number } }).deed.detail;
         const pid = killed.husks.list().find((h) => h.slot === slot)!.pid;
@@ -740,20 +768,20 @@ describe('the opening', () => {
         wait(killed, FIGHT_SECONDS.pounce.open + 0.2);
         expect(facts.some((f) => f.type === 'advanced')).toBe(false);
         // the bare kill counts too, in its window
-        const bare = new Story();
+        const bare = unthrown();
         const bareFacts = fightAt(bare);
         const bareSlot = (pounced(bareFacts) as { deed: { detail: number } }).deed.detail;
         type(bare, `kill ${bare.husks.list().find((h) => h.slot === bareSlot)!.pid}`);
         wait(bare, FIGHT_SECONDS.pounce.open + 0.2);
         expect(bareFacts.some((f) => f.type === 'advanced')).toBe(false);
         // let it come: it has you
-        const missed = new Story();
+        const missed = unthrown();
         const missedFacts = fightAt(missed);
         wait(missed, FIGHT_SECONDS.pounce.open);
         expect(missedFacts).toContainEqual({ type: 'advanced', what: 'struck' });
         expect(missed.snapshot().quick).toBeUndefined();
         // there is no running from it: it is that or nothing, and the ways are not even offered
-        const ran = new Story();
+        const ran = unthrown();
         fightAt(ran);
         expect(ran.snapshot().choices).toBeUndefined();
         expect(type(ran, 'cd crossing').lines.join(' ')).toMatch(/no running from it/);
@@ -786,7 +814,7 @@ describe('the opening', () => {
         const facts: StoryFact[] = [];
         story.onFact((f) => facts.push(f));
         expect(type(story, 'strike').error).toBe('strike: nothing in reach.');
-        wait(story, rush.at + FIGHT_SECONDS.strike.coming + 0.2);
+        wait(story, rush.at + EVENT_GAP + FIGHT_SECONDS.strike.coming + 0.2);
         expect(story.snapshot().quick).toMatchObject({ word: 'strike' });
         type(story, 'strike');
         wait(story, 1);
@@ -802,7 +830,7 @@ describe('the opening', () => {
             upToStart(story, 'chase5');
             const facts: StoryFact[] = [];
             story.onFact((f) => facts.push(f));
-            wait(story, swarm.at + FIGHT_SECONDS.swarm.coming + 0.2);
+            wait(story, swarm.at + EVENT_GAP + FIGHT_SECONDS.swarm.coming + 0.2);
             expect(story.snapshot().quick).toMatchObject({ word: 'sudo pkill husk' });
             if (word === 'one') {
                 const one = story.husks.list().find((h) => isChaser(h.slot) && h.state === 'running')!;
@@ -826,10 +854,13 @@ describe('the opening', () => {
         story.onFact((f) => facts.push(f));
         const coming = () => facts.filter((f) => f.type === 'acted' && (f.deed?.verb === 'pounce' || f.deed?.verb === 'rush')) as { deed: { detail: number } }[];
         // one at a time: the second does not come until the first is put down
-        wait(story, 2);
+        wait(story, 2 + EVENT_GAP);
         expect(coming()).toHaveLength(1);
         type(story, story.snapshot().command!);
-        wait(story, 3.5);
+        // never back to back: a quiet of at least `EVENT_GAP` follows the first
+        wait(story, 1);
+        expect(coming()).toHaveLength(1);
+        wait(story, 2.5 + EVENT_GAP);
         expect(coming()).toHaveLength(2);
         expect(coming()[0].deed.detail).not.toBe(coming()[1].deed.detail);
         expect(facts).toContainEqual({ type: 'paced', rate: 0.4 });
@@ -847,7 +878,7 @@ describe('the opening', () => {
     });
 
     it('spares you one strike if you throw the snow globe, and only one', () => {
-        const story = new Story();
+        const story = unthrown();
         upTo(story, 'arcade');
         (story.arcade as unknown as { room: { adjust: (f: (s: Floor) => Floor) => void } }).room.adjust((s) => ({ ...s, carried: [...s.carried, 'globe'] }));
         story.command('exit');
@@ -1064,7 +1095,7 @@ describe('the opening', () => {
     });
 
     it('has each way pointed down in the colour of who points down it, the Watcher a moment later', () => {
-        const story = new Story();
+        const story = unthrown();
         const offers: Record<string, readonly string[]>[] = [];
         upTo(story, 'chase1');
         story.onFact((f) => f.type === 'offered' && offers.push(f.tones));
@@ -1077,7 +1108,7 @@ describe('the opening', () => {
     });
 
     it('costs you to take the Watcher’s way, and never locks you out of it', () => {
-        const story = new Story();
+        const story = unthrown();
         upTo(story, 'chase1');
         wait(story, 2.5);
         const facts: StoryFact[] = [];
@@ -1088,7 +1119,7 @@ describe('the opening', () => {
         wait(story, runSeconds('wires') + 0.1);
         expect(story.snapshot().beat).toBe('chase2');
         // the crew's way costs nothing
-        const calm = new Story();
+        const calm = unthrown();
         upTo(calm, 'chase1');
         wait(calm, 2.5);
         const quiet: StoryFact[] = [];
@@ -1097,16 +1128,16 @@ describe('the opening', () => {
         expect(quiet).not.toContainEqual({ type: 'advanced', what: 'struck' });
     });
 
-    it('lets you vault the fence on the Watcher’s jump, and takes you as you drop', () => {
-        const story = new Story();
+    it('lets you vault the fence on the Watcher’s lure, and takes you as you drop', () => {
+        const story = unthrown();
         upTo(story, 'chase7');
         wait(story, 2.5);
-        expect(story.snapshot().advice.jump).toEqual(['watcher']);
+        expect(story.snapshot().advice.fence).toEqual(['watcher']);
         const facts: StoryFact[] = [];
         story.onFact((f) => facts.push(f));
         const struck = () => facts.some((f) => f.type === 'advanced' && f.what === 'struck');
-        type(story, 'cd jump');
-        const drop = secondsTo('jump', 'drop')!;
+        type(story, 'cd fence');
+        const drop = secondsTo('fence', 'drop')!;
         expect(drop).toBeGreaterThan(0.3);
         wait(story, drop - 0.1);
         expect(struck()).toBe(false);
@@ -1119,7 +1150,7 @@ describe('the opening', () => {
             ['shotengai', 'arches', 'orin'],
             ['arches', 'shotengai', 'vesper']
         ] as const) {
-            const story = new Story();
+            const story = unthrown();
             upTo(story, 'chase3');
             wait(story, 2.1);
             expect(story.snapshot().advice).toEqual({ shotengai: ['vesper'], arches: ['orin'] });
@@ -1131,7 +1162,7 @@ describe('the opening', () => {
     });
 
     it('lets a beat’s second voice cut in once, on the channel, after its moment', () => {
-        const story = new Story();
+        const story = unthrown();
         upTo(story, 'chase1');
         const first = story.snapshot();
         expect(first.message?.who).toBe('vesper');
@@ -1681,5 +1712,114 @@ describe('the chase of a story', () => {
 
         expect(story.chase).toBe(chase);
         expect(start).toHaveBeenCalledOnce();
+    });
+});
+
+describe('things hurled at you on the runs', () => {
+    /** To the first leg, as it begins: nothing typed yet. */
+    const atTurn = (reduced = false) => {
+        const story = new Story();
+        story.motion(reduced);
+        upToStart(story, 'chase1');
+        const facts: StoryFact[] = [];
+        story.onFact((f) => facts.push(f));
+        const hurled = () => facts.flatMap((f) => (f.type === 'hurled' ? [f] : []));
+        const lost = () => facts.filter((f) => f.type === 'advanced' && f.what === 'struck').length;
+        return { story, facts, hurled, lost };
+    };
+
+    it('throws the first thing where the street turned, its word shown, before the first ways', () => {
+        const { story, hurled } = atTurn();
+        wait(story, FIRST_HURL.at + 0.1);
+        expect(hurled().at(-1)).toMatchObject({ phase: 'telling', word: FIRST_HURL.word, way: undefined, slot: hurlSlot(undefined, 0) });
+        expect(story.snapshot().command).toBe(FIRST_HURL.word);
+        expect(story.snapshot().choices).toBeUndefined();
+        // the world runs slow while it comes
+        expect(story.rate).toBe(HURL.pace);
+    });
+
+    it('clears it as a parkour move with its word, at no cost, and the world runs on', () => {
+        const { story, facts, hurled, lost } = atTurn();
+        wait(story, FIRST_HURL.at + 0.5);
+        type(story, FIRST_HURL.word);
+        expect(hurled().at(-1)?.phase).toBe('cleared');
+        expect(facts).toContainEqual(expect.objectContaining({ type: 'acted', gesture: 'dodge', deed: expect.objectContaining({ verb: 'dodge', thing: FIRST_HURL.kind }) }));
+        expect(lost()).toBe(0);
+        expect(story.rate).toBe(1);
+        expect(story.snapshot().command).not.toBe(FIRST_HURL.word);
+    });
+
+    it('hits you on a wrong word or none: signal lost, and the chase goes on', () => {
+        for (const how of ['wrong', 'none'] as const) {
+            const { story, hurled, lost, facts } = atTurn();
+            wait(story, FIRST_HURL.at + 0.5);
+            if (how === 'wrong') type(story, 'slide');
+            else wait(story, FIRST_HURL.tell + FIRST_HURL.window);
+            expect(hurled().at(-1)?.phase, how).toBe('hit');
+            expect(lost(), how).toBe(1);
+            expect(facts).toContainEqual(expect.objectContaining({ type: 'acted', deed: expect.objectContaining({ verb: 'hit', thing: FIRST_HURL.kind }) }));
+            ready(story);
+            expect(story.snapshot().choices, how).toEqual(['cd awnings', 'cd crossing', 'cd wires']);
+        }
+    });
+
+    it('can be shot out of the air with a bare kill, the deck locked on it', () => {
+        const { story, facts, hurled } = atTurn();
+        wait(story, FIRST_HURL.at + 0.5);
+        type(story, 'kill');
+        const shot = facts.find((f) => f.type === 'shot' && f.phase === 'charging');
+        expect(shot).toMatchObject({ slots: [hurlSlot(undefined, 0)] });
+        expect(story.chase.onTarget).toBe(true);
+        wait(story, 2);
+        expect(hurled().at(-1)?.phase).toBe('shot');
+        expect(facts).toContainEqual(expect.objectContaining({ type: 'acted', deed: { verb: 'zap', thing: 'hurl', detail: hurlSlot(undefined, 0) } }));
+    });
+
+    it('throws on the run of every way, the run not over till each is done with', () => {
+        for (const way of ['crossing', 'wires', 'awnings'] as const) {
+            const { story, hurled } = atTurn();
+            ready(story);
+            wait(story, SHOT_ALL);
+            type(story, `cd ${way}`);
+            const told = () => hurled().filter((h) => h.way === way && h.phase === 'telling');
+            for (let t = 0; t < 20 && !told().length; t += 0.1) story.tick(0.1);
+            expect(told().length, way).toBe(1);
+            // left alone it lands; the run is not over while it comes
+            expect(story.snapshot().beat).toBe('chase1');
+            finish(story);
+            expect(story.snapshot().beat).toBe('chase2');
+            expect(hurled().filter((h) => h.way === way && h.phase === 'telling').length).toBe(hurlsOf(way).length);
+        }
+    });
+
+    it('names where the chase is: the run, then its intersection, then the next run', () => {
+        const { story } = atTurn();
+        expect(story.node()).toBe('RUN-1');
+        ready(story);
+        expect(story.node()).toBe('X1-CROSSING');
+        wait(story, SHOT_ALL);
+        type(story, 'cd crossing');
+        expect(story.node()).toBe('RUN-2');
+    });
+
+    it('throws nothing under reduced motion, and kill is still the one word', () => {
+        const { story, hurled, facts } = atTurn(true);
+        wait(story, 5);
+        expect(hurled()).toEqual([]);
+        type(story, 'kill');
+        expect(facts.some((f) => f.type === 'shot' && f.phase === 'charging')).toBe(true);
+        wait(story, SHOT_ALL);
+        ready(story);
+        type(story, 'cd crossing');
+        wait(story, runSeconds('crossing') + 0.5);
+        expect(hurled()).toEqual([]);
+        expect(story.snapshot().beat).toBe('chase2');
+    });
+
+    it('takes a dodge word with nothing coming as nothing', () => {
+        const { story, lost } = atTurn(true);
+        const said = type(story, 'jump');
+        expect(said.facts.some((f) => f.type === 'hurled')).toBe(false);
+        expect(lost()).toBe(0);
     });
 });

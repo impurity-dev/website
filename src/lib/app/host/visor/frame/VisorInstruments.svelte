@@ -200,6 +200,14 @@
         box-shadow: 0 0 10px #ff4b4b;
         animation: blink 0.45s steps(1) infinite;
     }
+    /* flickering badly: red, and it will not hold still */
+    .radar b.glitch {
+        width: 0.6rem;
+        height: 0.6rem;
+        background: #ff2e2e;
+        box-shadow: 0 0 11px #ff2e2e;
+        animation: blink 0.18s steps(1) infinite;
+    }
     .radar b.scan {
         width: 0.55rem;
         height: 0.55rem;
@@ -280,6 +288,7 @@
         .rec,
         .sweep,
         .radar b.threat,
+        .radar b.glitch,
         .stack i,
         .band span {
             animation: none;

@@ -111,7 +111,7 @@ describe('FightFx, the deck on its target', () => {
         expect(sweep.fx.shot().map((b) => b.pulse)).toEqual([true]);
     });
 
-    it('keeps a lone beam on its target as it is carried, through the dissolve', () => {
+    it('holds the body frozen where the shot hit it, the beam on it, through the dissolve', () => {
         const { fx } = make(false, { begin: vi.fn() });
         fx.husks([husk(CHASER)]);
         draw(fx, CHASER);
@@ -121,8 +121,9 @@ describe('FightFx, the deck on its target', () => {
         fx.process(stance({ at: [5, 0, 2] }), CHASER);
         fx.step(0.1);
 
-        expect(fx.shot()[0].at[0]).toBe(5);
-        expect(first).not.toBe(5);
+        // it is caught where it stood: what is drawn of it stays, and the beam with it
+        expect(fx.shot()[0].at[0]).toBe(first);
+        expect(fx.process(stance({ at: [9, 0, 2] }), CHASER).at[0]).toBe(first);
     });
 
     it('stays locked on a body it has hit while it dissolves, and lets go once it is gone', () => {
@@ -295,5 +296,33 @@ describe('FightFx, the dissolve of what the deck takes', () => {
 
         expect(begin).toHaveBeenCalledTimes(1);
         expect(begin.mock.calls[0][1][0]).toBe(1);
+    });
+});
+
+describe('FightFx, a thing thrown at you', () => {
+    const SLOT = 10_002;
+
+    it('may be locked on where it is in the air, and is gone from the lock once it is not', () => {
+        const { fx } = make();
+        fx.throwing(SLOT, [4, 3, 9]);
+        expect(fx.locked([0, 0, 0])).toEqual([{ pid: 0, slot: SLOT, at: [4, 3, 9] }]);
+        expect(fx.where(SLOT)).toEqual([4, 3, 9]);
+        fx.throwing(SLOT, undefined);
+        expect(fx.locked([0, 0, 0])).toEqual([]);
+        // where it was last is kept, for a shot that lands just after
+        expect(fx.where(SLOT)).toEqual([4, 3, 9]);
+    });
+
+    it('is taken by the shot’s dissolve where it is, the deck held on it, with no one of the pack touched (plan 05)', () => {
+        const begin = vi.fn();
+        const { fx, pack } = make(false, { begin });
+        fx.throwing(SLOT, [4, 3, 9]);
+        fx.kill(SLOT, 'zap');
+        expect(fx.holds(SLOT)).toBe(true);
+        fx.step(KILL.release + 0.01);
+        expect(begin).toHaveBeenCalledWith(SLOT, [4, 3, 9], SLOT);
+        expect(fx.shot()).toEqual([expect.objectContaining({ at: [4, 3, 9], pulse: false })]);
+        expect(pack.stop).not.toHaveBeenCalled();
+        expect(pack.push).not.toHaveBeenCalled();
     });
 });

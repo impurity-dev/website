@@ -22,6 +22,8 @@ Tried in plan 03 (stall to 48) and reverted: the chase is laid on the stall.
 
 ## Spec
 
+- **Owner, 2026-12-23:** the stall goes to **s 30–39, on the right**, and **the early-street fill stays** (only pieces that overlap the stall are nudged).
+
 - Decide where it goes (the owner: "earlier", not across from the cafe at `CAFE.s`); keep a walk's gap between it and the cafe and the first alley (118.5).
 - Move `STALL.s` and its things with it: cook, `ramen` and `noodles` signs, steam (`STALL_STEAM`), the dogs (`STALL_DOG`), stall light, the crowd's stall lane, `LOOK_AT.cook`.
 - Re-lay chase legs 2 and 3 on the new place: the `stall` way and the keychain swing tool, the passages now at 47–67, `STRETCHES`, `FALL_FOOT`, and what the collapse needs of them. Keep the chase's rules (monotone, nothing in the head's or body's way on any hop: `town/clearance.ts`).

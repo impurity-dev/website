@@ -1,7 +1,8 @@
 import type { ShotPhase, ThreatKind } from '#lib/visit/story/chase/shot';
 import type { Tell, Vote } from '#lib/visit/arcade';
 import type { AttackId } from '#lib/content/attacks';
-import type { ChaseWay, Husk } from '#lib/visit/street';
+import type { ChaseWay, Husk, HurlKind } from '#lib/visit/street';
+import type { DodgePhase } from '#lib/visit/story/chase/dodge';
 import type { Sight } from '#lib/kit/stealth';
 import type { Deed, Gesture } from '#lib/kit/explore';
 import type { BeatId, Place, Speaker } from '#lib/visit/story/script/story-script';
@@ -93,6 +94,11 @@ export type StoryFact =
     | { type: 'husks'; list: readonly Husk[] }
     /** The shot moves on to `phase`, which takes `seconds`; `slots`: what it is at (the visor locks on them). */
     | { type: 'shot'; phase: ShotPhase; seconds: number; slots: readonly number[]; punch: boolean }
+    /**
+     * A thing thrown at you on a run (`RUN-HURL`): the way it is thrown on (none: the first), its number and
+     * slot (what the deck locks on), what it is and its word, and where it has got to (`seconds` until it lands, or 0 once over).
+     */
+    | { type: 'hurled'; way: ChaseWay | undefined; id: number; slot: number; kind: HurlKind; word: string; phase: DodgePhase; seconds: number }
     /** What is coming at you now (none: nothing): the processes in `slots`, and the seconds until it lands. */
     | { type: 'incoming'; slots: readonly number[]; kind: ThreatKind; seconds: number };
 

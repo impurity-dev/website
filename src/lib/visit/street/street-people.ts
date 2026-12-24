@@ -38,6 +38,8 @@ export class StreetPeople {
     }
 
     readonly chaserLooks = Array.from({ length: PACK.many }, (_, i) => chaserLook(i));
+    /** Each person as last drawn, by slot. */
+    private readonly bodies = new Map<number, { figure: Figure; stance: Stance }>();
     readonly chaserFigures = this.chaserLooks.map((look) => turnedFigure(personFigure(look), look));
     readonly regularFigures = PEOPLE.map((p) => turnedFigure(posedFigure(p), p.look));
 
@@ -73,7 +75,7 @@ export class StreetPeople {
             const w = this.host.folk.walkers[i];
             if (w?.kind !== 'person') return stance;
             const slot = HUSKS.chasers + person++;
-            const drawn = this.host.fightFx.process(this.changed(stance, this.host.folk.figures[i], w.seed, w.speed > 1 ? 1 : 0), slot);
+            const drawn = this.process(this.changed(stance, this.host.folk.figures[i], w.seed, w.speed > 1 ? 1 : 0), slot, this.host.folk.figures[i]);
             if (!drawn.hidden && !this.host.fightFx.isHusk(slot)) this.crowdNear.push(drawn.at);
             return drawn;
         });
@@ -130,6 +132,11 @@ export class StreetPeople {
 
     npcs = (): readonly Vec3Tuple[] => [...this.crowdNear, ...this.standingNear];
 
+    /** Those of them flickering badly now (the arcade's glitching person), for the radar to show red. */
+    private torn: Vec3Tuple[] = [];
+
+    glitchers = (): readonly Vec3Tuple[] => this.torn;
+
     /** The man as he is drawn this frame, if he is. */
     private manDrawn: { figure: Figure; stance: Stance } | undefined;
 
@@ -137,6 +144,26 @@ export class StreetPeople {
      * The man's own body as cubes (a little puffed out, to lie over his), where the visor scans him: his matrices and where his
      * feet are. None while he is not drawn, or the walk is not holding you at him.
      */
+    /** A person's stance as its process has it, and kept as drawn (its figure with it) for the scan of a shot to lie over. */
+    private process = (stance: Stance, slot: number, figure: Figure) => {
+        const drawn = this.host.fightFx.process(stance, slot);
+        // (a body that is gone keeps how it was last drawn: the dissolve takes it as it stood)
+        if (!drawn.hidden) this.bodies.set(slot, { figure, stance: drawn });
+        return drawn;
+    };
+
+    /** The bodies the deck is on, as cubes (a little puffed out, to lie over their own): all their matrices, and where the lowest feet are. */
+    bodiesOf = (slots: readonly number[]): { matrices: Float32Array; feet: number } | undefined => {
+        const on = slots.flatMap((slot) => this.bodies.get(slot) ?? []);
+        if (!on.length) return undefined;
+        const matrices = figureMatrices(
+            on.map((b) => b.figure),
+            on.map((b) => b.stance)
+        );
+        for (let o = 0; o < matrices.length; o += 16) for (const c of [0, 1, 2, 4, 5, 6, 8, 9, 10]) matrices[o + c] *= PUFF;
+        return { matrices, feet: Math.min(...on.map((b) => b.stance.at[1])) };
+    };
+
     manBody = (): { matrices: Float32Array; feet: number } | undefined => {
         const body = this.host.walk.holding ? this.manDrawn : undefined;
         if (!body) return undefined;
@@ -149,34 +176,36 @@ export class StreetPeople {
     regularStances = () => {
         this.manDrawn = undefined;
         this.standingNear = [];
+        this.torn = [];
         const k = this.host.stared === undefined ? 0 : Math.min(1, this.host.stared / STARING);
         const look = this.host.looks.view();
         const stances = posedStances(PEOPLE, STREET_FRAME, this.host.idle()).map((stance, i) => {
             const person = PEOPLE[i];
             const man = this.theMan(stance, person, i);
             if (man) {
-                const drawn = this.host.fightFx.process(
+                const drawn = this.process(
                     { ...man, hidden: man.hidden || this.left(person.look.seed, [stance.at[0], FLOOR + 1, stance.at[2]]) },
-                    HUSKS.chasers + HUSKS.walkers + i
+                    HUSKS.chasers + HUSKS.walkers + i,
+                    this.regularFigures[i]
                 );
                 if (!drawn.hidden) this.manDrawn = { figure: this.regularFigures[i], stance: drawn };
                 return drawn;
             }
             if (look.person === i && !k)
-                return this.host.fightFx.process(
+                return this.process(
                     { ...this.looking(stance, person), hidden: this.left(person.look.seed, [stance.at[0], FLOOR + 1, stance.at[2]]) },
-                    HUSKS.chasers + HUSKS.walkers + i
+                    HUSKS.chasers + HUSKS.walkers + i,
+                    this.regularFigures[i]
                 );
             const turned = k ? watching(person, stance, [this.host.eye[0], this.host.eye[2]], k) : stance;
-            return this.host.fightFx.process(
-                {
-                    ...this.changed(turned, this.regularFigures[i], person.look.seed),
-                    hidden: this.left(person.look.seed, [stance.at[0], FLOOR + 1, stance.at[2]])
-                },
-                HUSKS.chasers + HUSKS.walkers + i
+            return this.process(
+                { ...this.changed(turned, this.regularFigures[i], person.look.seed), hidden: this.left(person.look.seed, [stance.at[0], FLOOR + 1, stance.at[2]]) },
+                HUSKS.chasers + HUSKS.walkers + i,
+                this.regularFigures[i]
             );
         });
         // (the walk's man is the visor's to scan, not one of the people about)
+        if (look.tear > 0 && look.person !== undefined && !stances[look.person].hidden) this.torn.push(stances[look.person].at);
         stances.forEach((s, i) => {
             const man = i === MAN.leaning || MAN.posts.includes(i);
             if (!s.hidden && !man && !this.host.fightFx.isHusk(HUSKS.chasers + HUSKS.walkers + i)) this.standingNear.push(s.at);
@@ -197,7 +226,7 @@ export class StreetPeople {
                 time: this.host.time,
                 glance: 0
             });
-            return this.host.fightFx.process(
+            return this.process(
                 {
                     at: chaser.at,
                     facing: chaser.facing,
@@ -206,7 +235,8 @@ export class StreetPeople {
                     turn: 1,
                     glitch: this.host.steadyLight ? 0 : chaser.glitch
                 },
-                i
+                i,
+                this.chaserFigures[i]
             );
         });
 

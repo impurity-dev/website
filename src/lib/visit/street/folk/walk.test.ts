@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '#lib/_test/random';
 import { POSTS } from '#lib/visit/street/buildings/lanes';
-import { STEPS, DECOY_CALL, DECOY_LINE, FLICKER_MAX, flickerAt, HOLDING, LAMPS_AFTER, LAMPS_BEFORE, timesOf, Walk, WALK_LOOKS, type WalkCue, type WalkView } from './walk';
+import { RESCAN, STEPS, DECOY_CALL, DECOY_LINE, FLICKER_MAX, flickerAt, HOLDING, LAMPS_AFTER, LAMPS_BEFORE, timesOf, Walk, WALK_LOOKS, type WalkCue, type WalkView } from './walk';
 
 const FRAME = 1 / 30;
 
@@ -34,6 +34,30 @@ const wholeWalk = (reduced: boolean, seed = 3) => {
     walk.passed('lane2', 'door');
     return { walk, views: [...views, ...run(walk, 30)] };
 };
+
+describe('the glitch outside the arcade', () => {
+    it('scans him again, flickering, and only then draws the head off', () => {
+        const walk = walkOf();
+        goToDoor(walk);
+        const cues: WalkCue[] = [];
+        const views = run(walk, 30, false, () => cues.push(...walk.takeCues()));
+        const away = views.filter((v) => v.node === 'firstAway');
+        const rescans = away.filter((v) => v.rescan);
+        expect(rescans.length).toBeGreaterThan(RESCAN * 20);
+        expect(new Set(rescans.map((v) => v.rescan))).toEqual(new Set(['lit', 'dark']));
+        expect(away.filter((v) => !v.rescan).length).toBeGreaterThan(0);
+        // the head is called away once, and not before the scan is done
+        expect(cues.filter((c) => c.kind === 'away')).toHaveLength(1);
+        expect(views.filter((v) => v.node !== 'firstAway').every((v) => !v.rescan)).toBe(true);
+    });
+
+    it('is steady under reduced motion', () => {
+        const walk = walkOf(true);
+        goToDoor(walk);
+        const views = run(walk, 30);
+        expect(views.filter((v) => v.rescan).every((v) => v.rescan === 'lit')).toBe(true);
+    });
+});
 
 describe('the first walk: its places', () => {
     it('begins waiting, and goes by the stall and the espresso bar to the first alley', () => {

@@ -6,6 +6,7 @@ import type { Crowd } from '#lib/visit/street/folk/crowd';
 import type { StreetCubes } from './cubes';
 import type { streetLine } from '#lib/visit/street/town/alive';
 import type { spectacleMovers } from '#lib/visit/street/fx/spectacle';
+import { hurlMovers } from '#lib/visit/street/fx/hurl-flight';
 import type { stages } from '#lib/visit/street/plunge/plunge-stages';
 import type { streetHolograms, streetScreens } from '#lib/visit/street/signage/ads';
 import type { townHolograms } from '#lib/visit/street/signage/street-holograms';
@@ -53,6 +54,10 @@ export type StreetParts = {
     chasers: FigureSwarm;
     life: MoverSwarm;
     moments: MoverSwarm;
+    /** What is thrown at you on the runs: the one in the air drawn. */
+    hurls: MoverSwarm;
+    /** What may be thrown, each with the mover of its flight. */
+    hurlMovers: ReturnType<typeof hurlMovers>;
     plunge: MoverSwarm;
     adverts: Holograms;
     screens: Screens;
@@ -211,6 +216,18 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         calm: CALM
     });
     own(moments);
+    const thrownMovers = hurlMovers();
+    const hurls = new MoverSwarm({
+        scene,
+        shaders,
+        voxels,
+        name: 'street-hurls',
+        movers: thrownMovers.map((m) => m.mover),
+        accent: ANGRY,
+        calm: CALM
+    });
+    hurls.skin.setActive(false);
+    own(hurls);
     const plunge = new MoverSwarm({
         scene,
         shaders,
@@ -352,6 +369,8 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         chasers,
         life,
         moments,
+        hurls,
+        hurlMovers: thrownMovers,
         plunge,
         adverts,
         screens,

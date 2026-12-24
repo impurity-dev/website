@@ -76,6 +76,7 @@ export class WorldRunner extends Lifecycle {
             events.on('alert.raised', (alert) => this.host.alerted(alert)),
             events.on('alert.tracked', ({ at, status }) => this.host.tracked(at, status)),
             events.on('opening.incoming', (incoming) => this.host.comes(incoming)),
+            events.on('opening.hurled', (hurled) => this.host.hurled(hurled)),
             events.on('opening.acted', ({ gesture, deed }) => {
                 if (gesture) this.host.gesture(gesture);
                 if (deed) this.host.acted(deed);

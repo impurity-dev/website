@@ -1,14 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
-import { LEG_SECONDS, legOf, Processes, STRUCK_SECONDS, type Prize } from '#lib/visit/street';
+import { hurlsOf, LEG_SECONDS, legOf, Processes, STRUCK_SECONDS, type Prize } from '#lib/visit/street';
 import { QUICK } from '#lib/visit/street';
 import { Chase } from './story-chase';
+import { ChaseDodges } from './chase-hurls';
+
+/** Nothing thrown: the tests of the fights and legs (what is thrown is tested in `story.test.ts`). */
+class Unthrown extends ChaseDodges {
+    override start = () => undefined;
+}
 import { BOUGHT } from '#lib/visit/story/script/lines';
 import { BEATS, type Beat } from '#lib/visit/story/script/story-script';
 import type { StoryFact, StorySnapshot } from '#lib/visit/story/story';
 
 const beatOf = (id: string) => BEATS.find((b) => b.id === id)!;
 
-const setup = (carried: Prize[] = [], { clocked = true } = {}) => {
+const setup = (carried: Prize[] = [], { clocked = true, thrown = false } = {}) => {
     const husks = new Processes();
     husks.start();
     let snap = { choices: undefined, advice: {}, serial: 0, quick: undefined, command: undefined } as unknown as StorySnapshot;
@@ -33,7 +39,7 @@ const setup = (carried: Prize[] = [], { clocked = true } = {}) => {
         rate: () => rate,
         clocked: () => clocked
     };
-    const chase = new Chase({ host });
+    const chase = new Chase({ host, dodges: thrown ? undefined : new Unthrown() });
     chase.begin();
     /** A beat begins, and `seconds` of the wall pass (and the husks with them). */
     const arrive = (beat: Beat) => {
@@ -126,7 +132,7 @@ describe('Chase, a leg of the run', () => {
         const beat = beatOf('chase6');
         const s = setup();
         s.arrive(beat);
-        s.chase.run(beat, 'jump');
+        s.chase.run(beat, 'fence');
         expect(s.said.at(-1)!.lines).toEqual(['not yet.']);
         s.pass(beat, 2);
         s.chase.run(beat, 'nowhere');
@@ -498,5 +504,40 @@ describe('Chase, the fall', () => {
 
         expect(s.chase.quickOpen).toBeUndefined();
         expect(BOUGHT).toBeGreaterThan(0);
+    });
+});
+
+describe('Chase, what is thrown on a run', () => {
+    it('slows the world while it comes, and does not end the run till it is done with', () => {
+        const beat = beatOf('chase1');
+        const s = setup([], { thrown: true });
+        s.arrive(beat);
+        // the first thing, thrown where the street turned: let it land
+        s.pass(beat, 5);
+        for (let i = 0; i < 100 && !s.snap().choices; i++) s.pass(beat, 0.1, () => {});
+        s.setSnap({ choices: ['cd crossing'] });
+        s.chase.run(beat, 'crossing');
+        // on: the world slows, and the run holds short of its end until it lands
+        let slowed = false;
+        let result: unknown;
+        for (let t = 0; t < 30 && !result; t += 0.1) {
+            result = s.pass(beat, 0.1);
+            if (s.chase.throwing) {
+                slowed ||= s.paces.at(-1) === 0.15;
+                expect(s.chase.running).toBeGreaterThan(0);
+            }
+        }
+        expect(slowed).toBe(true);
+        expect(result).toBe('next');
+        expect(s.facts.filter((f) => f.type === 'hurled' && f.phase === 'hit' && f.way === 'crossing')).toHaveLength(hurlsOf('crossing').length);
+    });
+
+    it('throws nothing where nothing runs against a clock', () => {
+        const beat = beatOf('chase1');
+        const s = setup([], { thrown: true, clocked: false });
+        s.arrive(beat);
+        s.pass(beat, 5);
+        expect(s.chase.dodges).toEqual([]);
+        expect(s.facts.some((f) => f.type === 'hurled')).toBe(false);
     });
 });

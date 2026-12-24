@@ -27,6 +27,7 @@ const setup = () => {
         setAlias: vi.fn(),
         setDrive: vi.fn(),
         setHush: vi.fn(),
+        setStalked: vi.fn(),
         setSlowed: vi.fn(),
         warp: vi.fn(() => ({ stop })),
         ride: vi.fn(() => ({ stop })),
@@ -305,6 +306,18 @@ describe('the sound of the channel', () => {
         vi.advanceTimersByTime(800);
         expect(audio.setHush).toHaveBeenLastCalledWith(false);
         vi.useRealTimers();
+    });
+
+    it('drops the song to a heart and dread while the walk holds you on the man, and sounds the visor’s alarms', () => {
+        const { audio, events } = setup();
+        events.emit('walk.held', { held: true });
+        expect(audio.setStalked).toHaveBeenLastCalledWith(true);
+        events.emit('walk.held', { held: false });
+        expect(audio.setStalked).toHaveBeenLastCalledWith(false);
+        events.emit('alert.sounded', { kind: 'warning' });
+        expect(audio.play).toHaveBeenLastCalledWith('warn');
+        events.emit('alert.sounded', { kind: 'danger' });
+        expect(audio.play).toHaveBeenLastCalledWith('alarm');
     });
 
     it('beats a heart under it all once signal is low, faster the less is left', () => {

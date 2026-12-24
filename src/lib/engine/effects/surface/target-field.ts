@@ -1,6 +1,6 @@
 /**
  * What the visor has hold of, picked out in the world (owner, 2026-12-23): a volume of light round each, outlined
- * along its edges. Scanned (cyan): bands of light sweep up and down it. Attacked (red): the outline is hard and pulses.
+ * along its edges. Scanned (cyan): bands of light sweep up and down it. Attacked: the outline is hard and pulses (a shot's own bodies are scanned instead, in green).
  * Added over whatever is behind; light, not blocks. A handful at most.
  */
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
@@ -31,7 +31,7 @@ export type Mark = { at: Vec3Tuple; mode: MarkMode; /** Its colour, if not the m
 const TINTS: Readonly<Record<MarkMode, Rgb>> = { scan: [0.35, 0.95, 1], attack: [0.35, 0.95, 1] };
 
 /** The most cubes of a person's body it lays the scan over. */
-const BODY_CUBES = 160;
+const BODY_CUBES = 640;
 
 /** How big the volume is round a person standing (their middle is about the volume's middle, a little above it). */
 export const FIELD = { wide: 3.6, high: 7.2, lower: 1 } as const;
@@ -50,7 +50,7 @@ export const fieldMatrices = (marks: readonly Mark[], capacity: number): Float32
 };
 
 /** A person's own cubes, scanned: where each is (a figure's matrices), and where their feet are (the pulse runs from there up). */
-export type BodyShell = { matrices: Float32Array; feet: number };
+export type BodyShell = { matrices: Float32Array; feet: number; /** The light's colour, if not the scan's own (a shot's is green). */ tone?: Rgb };
 
 /** How tall a person stands, for the pulse to run the length of (a person is `EYES`, 6.4, and a little more). */
 const BODY_HIGH = 7;
@@ -136,7 +136,7 @@ export class TargetField extends Lifecycle {
         setShaderFloat(this.shellMaterial, 'time', this.time);
         const cubes = body ? Math.min(BODY_CUBES, body.matrices.length / 16) : 0;
         if (body && cubes) {
-            setThinInstances(this.shell, shellMatrices(body.matrices, TINTS.scan).subarray(0, BODY_CUBES * 16), cubes);
+            setThinInstances(this.shell, shellMatrices(body.matrices, body.tone ?? TINTS.scan).subarray(0, BODY_CUBES * 16), cubes);
             setShaderUniform(this.shellMaterial, 'span', [body.feet, BODY_HIGH, 0, 0]);
         }
         if (cubes !== this.covered) setThinInstanceCount(this.shell, cubes);

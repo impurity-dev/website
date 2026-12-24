@@ -2,6 +2,19 @@
 import type { EffectFn } from './effects';
 
 export const ATTACK_EFFECTS = {
+    warn: (p, at) => {
+        // two quick pings, the second higher: look
+        for (const [i, hz] of [880, 1175].entries()) {
+            p.tone({ at: at + i * 0.14, type: 'square', from: hz, to: hz, length: 0.1, level: 0.09 });
+            p.tone({ at: at + i * 0.14, type: 'sine', from: hz * 2, to: hz * 2, length: 0.1, level: 0.05 });
+        }
+    },
+    alarm: (p, at) => {
+        // a siren, down and up twice, over a low pulse
+        for (let i = 0; i < 4; i++) p.tone({ at: at + i * 0.2, type: 'sawtooth', from: i % 2 ? 620 : 980, to: i % 2 ? 980 : 620, length: 0.2, level: 0.1 });
+        p.tone({ at, type: 'square', from: 110, to: 90, length: 0.8, level: 0.08 });
+        p.burst({ at, band: 'bandpass', from: 1800, length: 0.8, q: 2, level: 0.06 });
+    },
     zap: (p, at) => {
         // the bolt: a bright falling whine and a dry crackle
         p.tone({ at, type: 'square', from: 2400, to: 320, length: 0.2, level: 0.12 });

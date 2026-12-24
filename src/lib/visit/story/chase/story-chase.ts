@@ -8,6 +8,10 @@ import { MAX_STEP } from '#lib/core/data/time';
 import { reauth } from '#lib/kit/shell';
 import {
     blockOf,
+    FIRST_HURL,
+    HURL,
+    hurlsOf,
+    isHurlSlot,
     HUSKS,
     isChaseWay,
     isChaser,
@@ -25,13 +29,14 @@ import {
     type Prize
 } from '#lib/visit/street';
 import { Shot, type ShotPhase, type ShotTarget } from './shot';
+import { ChaseHurls, type ChaseDodges } from './chase-hurls';
 import { ChaseFight, FIGHT_SECONDS, SLIDERS, type ChaseFightSpec, type ChaseFightState, type ChaseFightWorld } from './chase-fight';
 import { BLOCK_PACE, BOUGHT, COMES, FIGHT_LINES, LOOKS_BACK, REPRIEVE, SLIDE_AFTER, SLIDER_GAP } from '#lib/visit/story/script/lines';
 import type { Beat } from '#lib/visit/story/script/story-script';
 import type { Step, StoryFact, StorySnapshot } from '#lib/visit/story/story';
 
 /** What the chase asks of the story it plays inside. */
-type ChaseHost = {
+export type ChaseHost = {
     snapshot: () => StorySnapshot;
     set: (patch: Partial<StorySnapshot>) => void;
     emit: (fact: StoryFact) => void;
@@ -55,10 +60,18 @@ type ChaseHost = {
     clocked: () => boolean;
 };
 
+/** Seconds (the wall's) of quiet that must pass after one thing is over (a fight, a thing thrown) before the next begins. */
+export const EVENT_GAP = 3.5;
+
+/** The least left of a run while a thing thrown on it is still coming: the run is not over till it is done with. */
+const HURL_HOLD = 0.15;
+
 export type ChaseProps = {
     host: ChaseHost;
     /** Starts the fights of the legs; a test hands in one that records. */
     fights?: ChaseFights;
+    /** Throws what is thrown on a run; a test of the run's timing hands in one that throws nothing. */
+    dodges?: ChaseDodges;
 };
 
 class ChaseFights {
@@ -79,6 +92,10 @@ export class Chase implements ChaseFightWorld {
     private lured: number | undefined;
     private struck = false;
     fights: ChaseFight[] = [];
+    /** Seconds since something last came at you. */
+    private quiet = EVENT_GAP;
+    /** What is thrown at you on this run (`RUN-HURL`). */
+    private readonly hurls: ChaseHurls;
     /** On a run with one to stand in the way: it appears once the run has this long left. */
     private blocking: number | undefined;
     /** On the wrecked car's way: the one that follows slides in once the run has this long left (its roof has given way). */
@@ -88,6 +105,13 @@ export class Chase implements ChaseFightWorld {
     private nextSlider: number | undefined;
     /** The snow globe has been thrown (it spares you one strike). */
     private thrown = false;
+
+    /** Whether the snow globe takes this one: it takes the first only. */
+    spare = () => {
+        const spared = this.host.holds('globe') && !this.thrown;
+        this.thrown ||= spared;
+        return spared;
+    };
     /** In the fall: the quick-time event open now, and those over. */
     quickOpen: number | undefined;
     private readonly quickDone = new Set<number>();
@@ -97,7 +121,9 @@ export class Chase implements ChaseFightWorld {
     /** A `cd` typed while the deck was still on its target: it sets off once the body is gone. */
     private afterward: (() => void) | undefined;
 
-    constructor(private readonly props: ChaseProps) {}
+    constructor(private readonly props: ChaseProps) {
+        this.hurls = new ChaseHurls({ host: props.host, dodges: props.dodges, world: this });
+    }
 
     private get host() {
         return this.props.host;
@@ -121,6 +147,8 @@ export class Chase implements ChaseFightWorld {
         this.armShot(beat.id);
         for (const fight of this.fights) fight.send({ type: 'left' });
         this.fights = (beat.fights ?? []).map((spec) => this.fight(spec, beat.id));
+        // the run into the first intersection: the first thing comes at you where the street turned
+        this.hurls.make(beat.id === 'chase1' ? [{ hurl: FIRST_HURL, way: undefined, due: (clock) => clock >= FIRST_HURL.at }] : []);
         this.running = undefined;
         this.lured = undefined;
         this.blocking = undefined;
@@ -141,13 +169,20 @@ export class Chase implements ChaseFightWorld {
         this.shot.send({ type: 'tick', dt });
         // what it was charging at, or holding on, has gone (killed by another, or the husk is over)
         const at = this.shot.target;
-        if (at && this.shot.machine.is('charging', 'holding') && !this.host.husks.list().some((h) => h.pid === at.pid && h.state !== 'dying')) this.shot.send({ type: 'lost' });
-        // one at a time: a fight waits its turn until the one before it is over (no overlaps)
-        let engaged = false;
+        const gone = isHurlSlot(at?.slots[0] ?? -1) ? !this.dodges.some((d) => d.live) : !this.host.husks.list().some((h) => h.pid === at?.pid && h.state !== 'dying');
+        if (at && this.shot.machine.is('charging', 'holding') && gone) this.shot.send({ type: 'lost' });
+        // what is thrown at you comes first, on the wall's clock (held while the deck is on it)
+        const aimed = this.shot.target && isHurlSlot(this.shot.target.slots[0] ?? -1) && this.shot.machine.is('charging', 'holding', 'firing');
+        // never back to back (owner, 2026-12-24): nothing new begins until `EVENT_GAP` seconds after the last thing is over
+        this.quiet = this.throwing || this.fights.some((f) => f.machine.is('coming', 'open')) ? 0 : this.quiet + dt;
+        const calm = this.quiet >= EVENT_GAP;
+        for (const dodge of this.dodges) dodge.send({ type: 'tick', wall: (aimed && dodge.live) || (!calm && dodge.machine.is('waiting')) ? 0 : dt });
+        // one at a time: a fight waits its turn until the one before it is over (no overlaps), and while a thing is thrown or the gap runs
+        let engaged = this.throwing;
         for (const fight of this.fights) {
             // the one the deck is aimed at holds its breath while the shot is away: the charge never costs the window
             const held = fight.live && this.shot.machine.is('charging', 'firing');
-            if (!engaged) fight.send({ type: 'tick', dt: held ? 0 : dt * this.host.rate(), wall: held ? 0 : dt });
+            if (!engaged && (calm || fight.live || fight.spec.kind === 'slide')) fight.send({ type: 'tick', dt: held ? 0 : dt * this.host.rate(), wall: held ? 0 : dt });
             engaged ||= fight.machine.is('waiting', 'coming', 'open');
         }
         // the city does not close in while there is something to do about it
@@ -159,7 +194,9 @@ export class Chase implements ChaseFightWorld {
             // the run is on the world's clock, which may be slowed; the car does not let you off
             // until all three that come up its aisle are down
             const held = this.nextSlider !== undefined || this.fights.some((f) => f.live && f.spec.kind === 'slide');
-            if (!held || this.running > 0.3) this.running -= dt * this.host.rate();
+            // nor is the run over with a thing still coming at you on it
+            const thrown = this.throwing && this.running <= HURL_HOLD;
+            if (!thrown && (!held || this.running > 0.3)) this.running -= dt * this.host.rate();
             // a lure lets you set off, and takes you as you go over (down off the fence, say)
             if (this.lured !== undefined && (this.lured -= dt * this.host.rate()) <= 0) {
                 this.lured = undefined;
@@ -191,8 +228,7 @@ export class Chase implements ChaseFightWorld {
     private strike = (lured = false) => {
         this.struck = true;
         this.host.pace(1);
-        const spared = this.host.holds('globe') && !this.thrown;
-        this.thrown ||= spared;
+        const spared = this.spare();
         if (!spared) this.host.emit({ type: 'advanced', what: 'struck' });
         this.host.emit({
             type: 'acted',
@@ -229,8 +265,7 @@ export class Chase implements ChaseFightWorld {
         this.quickDone.add(i);
         this.quickOpen = undefined;
         this.host.set({ quick: undefined, command: undefined });
-        const spared = how === 'hit' && this.host.holds('globe') && !this.thrown;
-        this.thrown ||= spared;
+        const spared = how === 'hit' && this.spare();
         const landed = how === 'hit' && !spared;
         this.host.emit({
             type: 'acted',
@@ -339,8 +374,7 @@ export class Chase implements ChaseFightWorld {
             this.paceFights();
         }
         if (to === 'struck') {
-            const spared = this.host.holds('globe') && !this.thrown;
-            this.thrown ||= spared;
+            const spared = this.spare();
             this.host.emit({
                 type: 'acted',
                 gesture: spared ? 'dodge' : 'jolt',
@@ -364,11 +398,12 @@ export class Chase implements ChaseFightWorld {
      * ambush; all but stopped, blocked); with none on, the run's pace again, or if ways are still
      * offered, the slow of choosing.
      */
-    private paceFights = () => {
-        const live = this.fights.filter((f) => f.live);
-        if (live.length) return this.host.pace(Math.min(...live.map((f) => f.spec.slow ?? 1)));
+    paceFights = () => {
+        const slows = [...this.fights.filter((f) => f.live).map((f) => f.spec.slow ?? 1), ...(this.throwing ? [HURL.pace] : [])];
+        if (slows.length) return this.host.pace(Math.min(...slows));
         if (this.running !== undefined) this.host.pace(this.ran === WRECK_WAY ? PACE.wreck : 1);
         else if (this.host.snapshot().choices) this.host.pace(PACE.choosing);
+        else this.host.pace(1);
     };
 
     /**
@@ -417,7 +452,7 @@ export class Chase implements ChaseFightWorld {
     }
 
     /** Set a shot going at `slots`; what it does on landing is `land`. A kill typed while it is busy is lost. */
-    private fire = (target: ShotTarget, land: () => void): boolean => {
+    fire = (target: ShotTarget, land: () => void): boolean => {
         if (!this.shot.idle) {
             this.shot.send({ type: 'kill', target });
             this.host.say(['the deck is still charging.']);
@@ -427,6 +462,19 @@ export class Chase implements ChaseFightWorld {
         this.shot.send({ type: 'kill', target });
         return true;
     };
+
+    /** Whether something thrown at you is on its way now (told or open). */
+    get throwing() {
+        return this.hurls.throwing;
+    }
+
+    /** What is thrown at you on this run (`RUN-HURL`). */
+    get dodges() {
+        return this.hurls.dodges;
+    }
+
+    /** A dodge word typed: the thing coming at you is cleared by the right one, hit by any other. False: nothing is coming. */
+    dodge = (word: string) => this.hurls.typed(word);
 
     /** `strike`: the right hand, at one in your reach. */
     striking = (beat: Beat) => {
@@ -444,6 +492,8 @@ export class Chase implements ChaseFightWorld {
 
     /** The window of whatever is coming for you, for the screen: the word, and the time left to type it. */
     private windowed = () => {
+        const thrown = this.dodges.find((d) => d.window);
+        if (thrown?.window) return this.host.set({ quick: { word: thrown.hurl.word, ...thrown.window } });
         const open = this.fights.find((f) => f.window);
         const window = open?.window;
         if (open?.word && window)
@@ -489,6 +539,8 @@ export class Chase implements ChaseFightWorld {
     killing = (beat: Beat, name: string, args: string[]) => {
         const typed = args.filter((a) => !a.startsWith('-')).join(' ');
         const threats = this.fights.filter((f) => f.live && f.fighter);
+        // nothing else on you: a bare `kill` takes what is thrown at you, out of the air
+        if (!threats.length && name === 'kill' && !args.length && this.hurls.shoot()) return;
         // a bare `kill` takes what is coming for you (all of them, in a swarm), else the first behind you
         const swarm = !typed && name === 'kill' && threats.some((f) => f.spec.kind === 'swarm');
         const many = name !== 'kill' || swarm;
@@ -572,6 +624,8 @@ export class Chase implements ChaseFightWorld {
         if (reply) this.host.set({ message: reply, serial: this.host.snapshot().serial + 1 });
         this.ran = way;
         this.running = runSeconds(way);
+        const total = this.running;
+        this.hurls.make(hurlsOf(way).map((hurl) => ({ hurl, way, due: () => this.running !== undefined && this.running <= total * (1 - hurl.share) })));
         const block = beat.block ? blockOf(way) : undefined;
         this.blocking = block && this.running - block.comes;
         // the car's roof gives way (its drop ends): the one that landed on it comes after you

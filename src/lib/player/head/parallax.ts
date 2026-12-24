@@ -105,7 +105,7 @@ export class Parallax {
     stretch = (base: number, wall: number) => {
         this.kick = Math.max(0, this.kick - wall / RECOIL_DIP.seconds);
         const room = this.aimFar === undefined ? 0 : AIM_ROOM.most * Math.max(0, 1 - this.aimFar / AIM_ROOM.near);
-        const want = this.props.feet.standing && !this.props.settings.reducedMotion ? fovFor(base, this.props.feet.rush, this.kick) * (1 + room) : base;
+        const want = this.props.feet.standing && !this.props.settings.reducedMotion ? fovFor(base, this.props.feet.rush, this.kick, room) : base;
         this.lens = this.lens === undefined ? want : easeFov(this.lens, want, wall);
         return this.lens;
     };

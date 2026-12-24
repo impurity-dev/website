@@ -49,6 +49,7 @@ stateDiagram-v2
   it, never more than a cap (`BITES`) and never in front of you.
 
 - Never changes: content is never locked (`skip`, `ghost`, `blackout`, `/resume`, the prompt); no
+  clocks under reduced motion; a missed word never ends the visit; first person; no new résumé claims.
 
 Not built: sound design for the mouth (flagged here, not done).
 

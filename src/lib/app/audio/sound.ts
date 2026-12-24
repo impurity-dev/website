@@ -204,6 +204,8 @@ class SoundDirector extends Lifecycle {
             events.on('city.lurked', () => audio.play('lurk')),
             events.on('city.blast', () => audio.play('blast')),
             // the first walk: he looks round (horror), something draws you off, he is nearer (a beat, more of them the nearer), a glitch seen
+            events.on('walk.held', ({ held }) => audio.setStalked(held)),
+            events.on('alert.sounded', ({ kind }) => audio.play(kind === 'danger' ? 'alarm' : 'warn')),
             events.on('walk.felt', ({ kind, n = 0, of = 1 }) => {
                 if (kind === 'glare') audio.play('dread');
                 if (kind === 'away' || kind === 'knock') audio.play('clatter');

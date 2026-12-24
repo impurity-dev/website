@@ -21,6 +21,9 @@ const CUTS: readonly Arrangement[] = ['warp', 'arcade'];
 const RUN_UP = 6;
 /** The sixteenths of silence before something worse lands. */
 const BREATH = 4;
+/** Beats a minute of the heart while stalked. */
+const STALKED_HEART = 74;
+
 /** Arrangements with a beat of their own, or none wanted: no heart out of time with them. */
 const KEEPS_TIME: readonly Arrangement[] = ['groove', 'warp', 'calm', 'falter', 'chase'];
 
@@ -195,6 +198,19 @@ export class AudioEngine {
     /** What the player is doing that the music answers. */
     private state: BandState = {};
 
+    /**
+     * Stalked (the first walk's two alleys, while the man is held): the song drops out, and what is left is a heart and the odd
+     * dread, which the tick plays.
+     */
+    setStalked = (stalked: boolean) => {
+        if (stalked === this.stalked) return;
+        this.stalked = stalked;
+        this.nextDreadAt = 0;
+        if (!stalked) this.play('crack');
+    };
+    private stalked = false;
+    private nextDreadAt = 0;
+
     /** The machine coming on, once per start of the song. */
     private booted = false;
     private boot = () => {
@@ -313,7 +329,7 @@ export class AudioEngine {
         }
         while (this.nextSecondAt < horizon) {
             // nothing of the score's strays while the song has the floor to itself
-            if (STRAYS[this.arrangement]) for (const event of strays(mood.tension, this.random)) synth.stray(event, this.nextSecondAt + this.random());
+            if (STRAYS[this.arrangement] && !this.stalked) for (const event of strays(mood.tension, this.random)) synth.stray(event, this.nextSecondAt + this.random());
             this.nextSecondAt += 1;
         }
         // held up (a busy page), the missed sixteenths are skipped: the beat itself never moves
@@ -328,7 +344,7 @@ export class AudioEngine {
             }
             const seconds = this.arrangement === 'arcade' ? stepAfter(this.track, this.step) : stepSeconds(this.arrangement);
             const breath = !!this.pending && DREAD[this.pending.arrangement] > DREAD[this.arrangement] && this.pending.step - this.step <= BREATH;
-            if (!breath && this.step >= this.droppedUntil)
+            if (!breath && !this.stalked && this.step >= this.droppedUntil)
                 for (const event of stepEvents(this.step, this.arrangement, this.track, this.state)) synth.grooveStep(event, this.nextStepAt, seconds);
             for (const source of this.room ?? []) {
                 const note = tuneNote(source, this.step);
@@ -337,7 +353,18 @@ export class AudioEngine {
             this.step++;
             this.nextStepAt += seconds;
         }
-        while (mood.heart && !KEEPS_TIME.includes(this.arrangement) && this.nextBeatAt < horizon) {
+        if (this.stalked) {
+            // nothing but a heart, faster than at rest, and now and then something wrong
+            while (this.nextBeatAt < horizon) {
+                synth.heartbeat(this.nextBeatAt, 0.55);
+                this.nextBeatAt += 60 / STALKED_HEART;
+            }
+            if (context.currentTime >= this.nextDreadAt) {
+                this.play(this.random() < 0.5 ? 'dread' : 'glitch', 0.1 + this.random());
+                this.nextDreadAt = context.currentTime + 2.5 + this.random() * 3;
+            }
+        }
+        while (!this.stalked && mood.heart && !KEEPS_TIME.includes(this.arrangement) && this.nextBeatAt < horizon) {
             synth.heartbeat(this.nextBeatAt, 0.2 + mood.closeness * 0.45);
             this.nextBeatAt += 60 / mood.heart;
         }

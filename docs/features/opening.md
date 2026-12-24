@@ -255,7 +255,29 @@ flowchart LR
 - **The visor points at what comes (owner, 2026-12-22):** `opening.incoming` (a fight's coming
   and over) gives `Visor.threats`: an arrow at the edge to turn toward, a bracket closing in view;
   `Visor.locks` are the reticles on what the shot is aimed at. Hurled things use the same
-  `ThreatKind 'hurled'`; nothing hurls yet (plan 05).
+  `ThreatKind 'hurled'`: a hurl is one (`opening.hurled`).
+
+- **Runs and hurls (plan 05, owner 2026-12-21):** each leg is a run then an intersection (`script/nodes.ts`,
+  `docs/machines/opening.md`); a way is chosen only at the intersection. On a run, things are thrown at you
+  (`ways/hurl.ts`: car, crate, drone, sign, arm), told 1.5 s ahead, cleared by `jump`, `duck` or `slide` in a
+  1.5 to 2.5 s window as a parkour move; a miss costs signal and jolts the visor, never ends the visit. A kill
+  dissolves one. Reduced motion: none thrown. The old `jump` lure is `fence`.
+- **Dodges and locks (owner, 2026-12-24):** `jump` is a real hop over the thing: it comes on to you so as to pass under the
+  hop's middle (`Thrown`), the eyes rise 2.6 and look down at it (`feet/dodge-look.ts`); `duck`/`slide` drop the eyes near the ground
+  with the head back and the world rolled. Leg 3's alley (`shotengai`, `arches`) throws nothing to jump. Whatever attacks you
+  alone, is thrown at you or is shot is held by the head and the cursor through the slow part and for `LINGER` (0.9 s) after.
+  A shot's bodies are scanned in green as the alleys' man is (`TargetField` shell, no box) and then dissolve as their own cubes
+  (`cubesOfBody`) into matrix code. Typing more of a name once the head is round to it never moves it (`HeadLook`).
+- **Alarms, stalking and gaps (owner, 2026-12-24):** a warning sounds `warn` and the danger lock sounds `alarm` (`alert.sounded`,
+  the siren not repeated within 6 s); the whole visor takes amber (warning) or red (danger, a hit) (`data-alarm`), and its alert is
+  drawn in vector. While the walk holds you on the man (`walk.held`, the two alleys) the song drops out to a heart and dread
+  (`AudioEngine.setStalked`). The glitch outside the arcade is a re-scan of him that flickers for `RESCAN` (2.4 s) before the head is
+  drawn off. Anything flickering badly (the glitching person, the man torn) is a red `glitch` blip on the radar. Between events of the
+  chase (a fight, a thing thrown) at least `EVENT_GAP` (3.5 s) of quiet passes. A body the shot hits is frozen where it stood and
+  dissolves in place (`FightFx` `frozen`).
+- **One feel for every run (`RUN_FEEL`, `player/feet/character-controller.ts`):** the numbers of the alley run
+  into leg 3's `shotengai`/`arches` (lean, lead, settle, a damped stride bob); a test sweeps every way and
+  every intersection turn and fails where a corner falls under them.
 
 - The pack starts at `HUSKS.opening` and grows. Each chaser killed buys time before the grab;
   with none left they cannot catch you. `cd` never needs a kill.

@@ -124,7 +124,7 @@ export const timesOf = (seed: number): WalkTimes => {
         firstFlicker: between(1, 1.4),
         // the visor scans for him, then locks the head on him; he is looked at a while before anything draws you off, and looked back at a while after
         firstEyes: between(4, 4.6),
-        firstAway: between(3, 3.4),
+        firstAway: RESCAN + between(3, 3.4),
         firstBack: 3.4,
         firstRelease: 1.2,
         secondStop: between(1.6, 2),
@@ -178,7 +178,15 @@ export type WalkView = {
     scanning: 'scan' | 'null' | undefined;
     /** The rat that knocks it is running (not under reduced motion). */
     rat: boolean;
+    /**
+     * The glitch outside the arcade: the visor does not look away at once but scans him again, and the scan flickers
+     * (`dark` on the beats it drops out; always `lit` under reduced motion). None: not rescanning.
+     */
+    rescan: 'lit' | 'dark' | undefined;
 };
+
+/** Seconds into the glitch that the visor scans him again before anything draws the head off (owner, 2026-12-24). */
+export const RESCAN = 2.4;
 
 /** What the street needs of the walk each frame: the lamps, who is seen and how torn, whether the bin is down and the rat running. */
 export type WalkSeen = Pick<WalkView, 'node' | 'holding' | 'lamps' | 'seen' | 'tear' | 'knocked' | 'rat'>;
@@ -359,7 +367,7 @@ export class Walk {
     /** The bin has been knocked over (or the first alley has been gone by). */
     private bin = false;
     /** What the last frame showed, to tell what has just begun. */
-    private before: { seen: readonly number[]; tear: number; node: WalkNode | undefined } = { seen: [], tear: 0, node: undefined };
+    private before: { seen: readonly number[]; tear: number; node: WalkNode | undefined; rescan: boolean } = { seen: [], tear: 0, node: undefined, rescan: false };
 
     constructor(props: WalkProps) {
         const { seed, reduced } = props;
@@ -390,7 +398,7 @@ export class Walk {
         this.body.pending = false;
         this.cues.length = 0;
         this.bin = false;
-        this.before = { seen: [], tear: 0, node: undefined };
+        this.before = { seen: [], tear: 0, node: undefined, rescan: false };
         this.machine.start();
     };
 
@@ -419,12 +427,14 @@ export class Walk {
         const { seen, tear } = this.scene();
         if (this.node === 'firstKnock' && this.before.node !== 'firstKnock') this.cues.push({ kind: 'knock' });
         if (seen[0] > 0 && !(this.before.seen[0] > 0)) this.cues.push({ kind: 'glare' });
-        if (this.node === 'firstAway' && this.before.node !== 'firstAway') this.cues.push({ kind: 'away' });
+        // drawn off only once the visor has scanned him again
+        const rescan = this.node === 'firstAway' && this.body.since < RESCAN;
+        if (this.node === 'firstAway' && !rescan && (this.before.rescan || this.before.node !== 'firstAway')) this.cues.push({ kind: 'away' });
         if (this.node === 'firstStop' && this.before.node !== 'firstStop') this.cues.push({ kind: 'notice', lane: 1 });
         if (this.node === 'secondStop' && this.before.node !== 'secondStop') this.cues.push({ kind: 'notice', lane: 2 });
         for (let i = 0; i < POSTS.length; i++) if (seen[1 + i] > 0 && !(this.before.seen[1 + i] > 0)) this.cues.push({ kind: 'step', n: i, of: POSTS.length });
         if (tear > 0 && !(this.before.tear > 0)) this.cues.push({ kind: 'tear' });
-        this.before = { seen, tear, node: this.node };
+        this.before = { seen, tear, node: this.node, rescan };
     };
 
     /** WINSLOW's line, once, when it is time for it, and where it calls the head (none under reduced motion). */
@@ -446,7 +456,8 @@ export class Walk {
         const rat = !this.reduced && ['firstStop', 'firstKnock', 'firstFlicker'].includes(node);
         // (once it has said so, it stays null until the walk lets go)
         const scanning = node === 'secondLookback' ? 'null' : node === 'secondDecoy' ? (this.body.said || this.body.since >= NULL_AFTER ? 'null' : 'scan') : undefined;
-        return { node, holding, look, ...this.scene(), knocked: this.bin, rat, scanning };
+        const rescan = node === 'firstAway' && this.body.since < RESCAN ? (this.reduced || Math.floor(this.body.since / 0.3) % 3 !== 1 ? 'lit' : 'dark') : undefined;
+        return { node, holding, look, ...this.scene(), knocked: this.bin, rat, scanning, rescan };
     };
 
     /** The two alleys as the node has them: the lamps, who is seen, how torn, and how far the visor zooms. */
@@ -468,7 +479,7 @@ export class Walk {
             seen[0] = t >= GLARE_AFTER ? 1 : 0;
             zoom = t >= ZOOM_AFTER ? ZOOM.glare : 0;
         }
-        if (node === 'firstAway') lamps[0] = t >= AWAY_LIT ? LAMPS_AFTER[0] : 0;
+        if (node === 'firstAway') lamps[0] = t >= RESCAN + AWAY_LIT ? LAMPS_AFTER[0] : 0;
         if (node === 'firstBack') lamps[0] = LAMPS_AFTER[0];
         // the second: nobody there; the light by its mouth flickers and goes off; then far down he is under a post
         if (node === 'secondStop') lamps[POSTS.length] = t < times.secondStop - OFF_BEFORE ? flicker(t, 5) : 0;

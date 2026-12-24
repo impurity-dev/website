@@ -20,27 +20,25 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### Queue: what is next (7)
+### Queue: what is next (6)
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
-| 05 | [The runs: hurled things, intersections, a steady camera](plan/05-run-and-hurl.md) | To do | - |
-| 06 | [The mouth pursues](plan/06-mouth-pursuit.md) | To do | [run-and-hurl](plan/05-run-and-hurl.md) |
+| 06 | [The mouth pursues](plan/06-mouth-pursuit.md) | To do | - |
 | 07 | [The alley and the climb](plan/07-alley-and-climb.md) | To do | [mouth-pursuit](plan/06-mouth-pursuit.md) |
-| 08 | [The train](plan/08-the-train.md) | To do | [run-and-hurl](plan/05-run-and-hurl.md) |
-| 09 | [The shutter, the ground and the fall](plan/09-shutter-and-fall.md) | To do | [run-and-hurl](plan/05-run-and-hurl.md) |
+| 08 | [The train](plan/08-the-train.md) | To do | - |
+| 09 | [The shutter, the ground and the fall](plan/09-shutter-and-fall.md) | To do | - |
 | 10 | [The noodle stall, earlier on the street](plan/10-noodles-earlier.md) | To do | - |
 | 11 | [Audit the chase: camera, visor, cursor](plan/11-chase-audit.md) | To do | - |
 
-### To do (7)
+### To do (6)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 05 | [The runs: hurled things, intersections, a steady camera](plan/05-run-and-hurl.md) | 0/11 | - | Rebuild the run after the arcade as seven runs and seven intersections with hurled things to dodge by typing, a steadier camera, and every run brought to the reference feel. |
-| 06 | [The mouth pursues](plan/06-mouth-pursuit.md) | 0/5 | [run-and-hurl](plan/05-run-and-hurl.md) | The mouth over the arcade gnashes after you the whole way, blowing things up and eating them, with a cinematic look-back at its tentacles. |
+| 06 | [The mouth pursues](plan/06-mouth-pursuit.md) | 0/5 | - | The mouth over the arcade gnashes after you the whole way, blowing things up and eating them, with a cinematic look-back at its tentacles. |
 | 07 | [The alley and the climb](plan/07-alley-and-climb.md) | 0/5 | [mouth-pursuit](plan/06-mouth-pursuit.md) | Make the chase alley darker, wider and richer, climb a fire-escape ladder then stairs to the roof, and keep everything still until the second roof. |
-| 08 | [The train](plan/08-the-train.md) | 0/8 | [run-and-hurl](plan/05-run-and-hurl.md) | The train stays flat as you land and run, the glass roof breaks, and the car slides back as a treadmill until you leap off. |
-| 09 | [The shutter, the ground and the fall](plan/09-shutter-and-fall.md) | 0/5 | [run-and-hurl](plan/05-run-and-hurl.md) | The shutter, the shaking ground, and the cinematic fall to the portal with hops, misses and the maw. |
+| 08 | [The train](plan/08-the-train.md) | 0/8 | - | The train stays flat as you land and run, the glass roof breaks, and the car slides back as a treadmill until you leap off. |
+| 09 | [The shutter, the ground and the fall](plan/09-shutter-and-fall.md) | 0/5 | - | The shutter, the shaking ground, and the cinematic fall to the portal with hops, misses and the maw. |
 | 10 | [The noodle stall, earlier on the street](plan/10-noodles-earlier.md) | 0/5 | - | Move the noodle stall earlier on the street (it sits at 61–70, pinned by the chase), so the first walk is not "nothing, then everything, then nothing, then the arcade". |
 | 11 | [Audit the chase: camera, visor, cursor](plan/11-chase-audit.md) | 0/7 | - | Audit the whole chase for camera work, visor and cursor motion: a headless sweep of every leg and fight, a trace to switch on in the browser, and every finding fixed. |
 

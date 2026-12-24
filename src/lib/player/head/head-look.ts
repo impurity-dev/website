@@ -93,7 +93,8 @@ export class HeadLook {
         const same = wanted && at && (!this.faced || this.faced.what === wanted.what);
         // (a new thing, or none, lets the last go three times as fast as it came: the prompt comes first)
         this.ramp = Math.max(0, Math.min(1, this.ramp + (same ? rate : -rate * (wanted ? 3 : 1))));
-        if (same) this.strength = wanted.strength;
+        // once the head has come all the way round it stays: letters typed after that never pull it away and back
+        if (same && (this.ramp < 1 || !this.faced)) this.strength = wanted.strength;
         if (same) this.faced = { what: wanted.what, at, amount: this.strength * smoother(this.ramp) };
         else if (this.faced) this.faced = this.ramp <= 0 ? undefined : { ...this.faced, amount: this.strength * smoother(this.ramp) };
         const turned = this.faced ? towards(rest, this.faced.at, this.faced.amount) : rest;

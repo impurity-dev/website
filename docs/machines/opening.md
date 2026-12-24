@@ -84,6 +84,43 @@ stateDiagram-v2
 Waiting beats time out, so a beat asking for a word also moves on without it where it has a
 clock. A safehouse drill (`signal` to `ghost`) fumbled twice lets you on.
 
+## The chase, node by node (plan 05, `visit/story/script/nodes.ts`)
+
+Every step has an ID (`NODES`; `Story.node()` says the one now). A leg of the chase is a run, then its
+intersection: the only place a way is chosen (`cd <way>`). The safehouse (`visit/later/`) follows `PORTAL`.
+
+```mermaid
+flowchart TD
+  EXIT --> STARE --> STIR --> NOTICE --> SEEN --> TURNED --> RUN1["RUN-1"]
+  RUN1 --> X1["X1-CROSSING"] --> RUN2["RUN-2"] --> X2["X2-STALL"] --> RUN3["RUN-3"] --> X3["X3-SPLIT"] --> RUN4["RUN-4"]
+  RUN4 --> X4["X4-CLIMB"] --> RUN5["RUN-5"] --> X5["X5-GAP"] --> RUN6["RUN-6"] --> X6["X6-TRAIN"] --> RUN7["RUN-7"] --> X7["X7-STAIRS"]
+  X7 --> SHUTTER["SHUTTER-DOWN"] --> FD["FALL-DOWN"] --> FH["FALL-HOP"] --> FM["FALL-MAW"] --> PORTAL
+```
+
+### A run, and a thing hurled (`visit/story/chase/dodge.ts`)
+
+One `DodgeMachine` per hurl (`hurlsOf(way)`, seeded, `visit/street/ways/hurl.ts`), on the wall's clock; the world slows
+(`HURL.pace`) while one is on. None under reduced motion.
+
+```mermaid
+stateDiagram-v2
+  [*] --> waiting : RUN-HURL
+  waiting --> telling : its moment (RUN-TELL, 1.5 s)
+  telling --> open : told (RUN-DODGE, 1.5 to 2.5 s)
+  telling --> cleared : the word
+  open --> cleared : the word, RUN-CLEAN (a parkour move)
+  telling --> hit : a wrong dodge word
+  open --> hit : wrong, or late, RUN-HIT
+  telling --> shot : kill
+  open --> shot : kill (dissolved)
+  waiting --> gone : cd, ran on
+  telling --> gone : cd, ran on
+  open --> gone : cd, ran on
+```
+
+- Words `jump`, `duck`, `slide` (`DODGES`): never a way, never a shell verb (tested). The old `jump` lure is `fence`.
+- `opening.hurled` carries each move on; it is a `hurled` visor threat and a `hit` raises the visor's `hit`.
+
 ## story: skipping
 
 Every beat may also go to `over` (`skip tutorial`). A bare `skip` goes here:

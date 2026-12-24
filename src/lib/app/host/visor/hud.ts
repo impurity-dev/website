@@ -107,8 +107,8 @@ export type Visor = {
 };
 
 /** What the radar shows of what is about you. */
-/** `npc`: someone about their business (white). `enemy`: a process after you (red). `threat`: one coming for you now. `scan`: what the visor scans (orange). `way`: a way to run. */
-export type BlipKind = 'npc' | 'enemy' | 'threat' | 'scan' | 'way';
+/** `npc`: someone about their business (white). `enemy`: a process after you (red). `threat`: one coming for you now. `scan`: what the visor scans (orange). `way`: a way to run. `glitch`: something flickering badly (red, flickering). */
+export type BlipKind = 'npc' | 'enemy' | 'threat' | 'scan' | 'way' | 'glitch';
 export type Blip = { x: number; y: number; kind: BlipKind; /** Out past the radar's reach, held at its edge. */ far: boolean };
 
 /** How fast the cursor goes to what it is aimed at (a share of the way a second, as an exponential: quick, then easing in). */

@@ -53,7 +53,7 @@ export const CHASE_WAYS = [
     'gantry',
     'door',
     'stairs',
-    'jump',
+    'fence',
     'gates'
 ] as const;
 export type ChaseWay = (typeof CHASE_WAYS)[number];
@@ -389,7 +389,7 @@ export const LEGS: readonly Leg[] = [
                 STAIRFOOT
             ],
             // along the platform to the fence at its back, a vault over it, and the drop to the road
-            jump: [
+            fence: [
                 [-1.5, CONCOURSE, UP],
                 [0, FENCE.s + 1.45, UP],
                 [0, FENCE.s - 0.25, UP + FENCE.top + 0.15],

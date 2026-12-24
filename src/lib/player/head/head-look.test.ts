@@ -39,6 +39,16 @@ describe('the head', () => {
         expect(run(h, 6).target[0]).toBeCloseTo(0, 1);
     });
 
+    it('stays where it is once fully round: more letters of the same name never pull it away or back', () => {
+        const { h } = head();
+        h.face({ what: 'lamp', strength: 0.5 });
+        const round = run(h, 2).target[0];
+        for (const strength of [0.6, 0.8, 1]) {
+            h.face({ what: 'lamp', strength });
+            expect(run(h, 0.3).target[0]).toBeCloseTo(round, 6);
+        }
+    });
+
     it('glances at something for a while unasked, then looks back', () => {
         const { h } = head();
         h.glance('lamp', 1);

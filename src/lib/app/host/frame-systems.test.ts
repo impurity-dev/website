@@ -15,6 +15,7 @@ const setup = ({ reduced = false } = {}) => {
     ]);
     const held = new Set<number>();
     let maw: Vec3Tuple | undefined;
+    let thrown: { at: Vec3Tuple; left: number; slot: number; from: Vec3Tuple } | undefined;
     const hub = {};
     const alerts = new Alerts();
     const host = {
@@ -27,6 +28,7 @@ const setup = ({ reduced = false } = {}) => {
         street: {
             eye: [0, 2, 0] as Vec3Tuple,
             sight: () => maw && { at: maw, left: 1, t: 0, maw: true },
+            thrown: { at: () => thrown },
             fightFx: {
                 holds: (slot: number) => held.has(slot),
                 locked: () => [...bodies].map(([slot, at]) => ({ slot, pid: 4000 + slot, at }))
@@ -37,8 +39,14 @@ const setup = ({ reduced = false } = {}) => {
         player: { parallax: { swinging: false } }
     };
     const frames = new FrameSystems({ host: host as unknown as WorldHost, events: {} as never, settings: new Settings({ matches: () => reduced }), canvas: {} as never });
-    const inside = frames as unknown as { aimedAt: () => Vec3Tuple | undefined; onTarget: () => readonly number[]; trackIncoming: () => void; keepPace: (wall: number) => void };
-    return { frames, inside, host, held, alerts, setMaw: (at: Vec3Tuple | undefined) => void (maw = at) };
+    const inside = frames as unknown as {
+        aimedAt: () => Vec3Tuple | undefined;
+        onTarget: () => readonly number[];
+        trackIncoming: () => void;
+        keepPace: (wall: number) => void;
+        thrown: () => { pid: number; at: Vec3Tuple; kind: string; seconds: number }[];
+    };
+    return { frames, inside, host, held, alerts, setMaw: (at: Vec3Tuple | undefined) => void (maw = at), setThrown: (t: typeof thrown) => void (thrown = t) };
 };
 
 describe('FrameSystems, what the deck is on', () => {
@@ -123,5 +131,17 @@ describe('FrameSystems, the pace', () => {
         for (let i = 0; i < 60; i++) reduced.inside.keepPace(1 / 30);
 
         expect(reduced.frames.pace.now).toBe(1);
+    });
+});
+
+describe('FrameSystems, a thing thrown at you', () => {
+    it('is a hurled threat on the visor, where it is now, closing as it comes; none once the deck is on it', () => {
+        const { inside, host, setThrown } = setup();
+        expect(inside.thrown()).toEqual([]);
+        setThrown({ at: [5, 3, 20], left: 2.5, slot: 10_003, from: [0, 5, 40] });
+        expect(inside.thrown()).toEqual([{ pid: -10_003, at: [5, 3, 20], kind: 'hurled', seconds: 2.5 }]);
+        host.shot = { phase: 'charging', seconds: 1.2, slots: [10_003], punch: false };
+
+        expect(inside.thrown()).toEqual([]);
     });
 });

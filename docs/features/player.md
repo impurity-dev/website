@@ -57,6 +57,7 @@ Stays in `engine/cameras` (chapters and `Realm` author with it, so it sits below
 - The machines stay `XMachine`/`XState`: `camera` is one admin mount, `camera:resting` holds
   `stance`, each foot's machine is mounted too (`Player.machines()`; the map reads it).
 - `Intro` and `Warp` fly the `CameraController` (poses, lens) and say `world.cinema`, `world.travelling`, `world.arrived`; they never call the player's modes.
+- **A run feels one way** (`RUN_FEEL`, `feet/character-controller.ts`): lean into each corner, the eyes lead, one settle, a small damped stride bob, a capped lens kick; a dodge is a short lift (`dodgeLift`). A sweep test holds every way to it.
 - Cues (`head/cues.ts`): `HeadCues` (a `Lifecycle` the player owns) listens to bus events and tells the player (`gesture`, `glance`, `act`); the host hands the bus in as `heard`.
 
 ## Tests

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { easeFov, fovFor, RECOIL_DIP, RUSH_FOV } from './rush';
+import { easeFov, fovFor, LENS_CAP, RECOIL_DIP, RUSH_FOV } from './rush';
 
 describe('speed felt in the lens', () => {
     it('widens at a run, and more through the air, never for a climb or a slide', () => {
@@ -26,5 +26,25 @@ describe('speed felt in the lens', () => {
         let now = 1;
         for (let i = 0; i < 120; i++) now = easeFov(now, 1.2, 1 / 60);
         expect(now).toBeCloseTo(1.2, 2);
+    });
+
+    it('never stacks the run, the kick, the room round a target and the dip past the one cap', () => {
+        const flung = { running: true, move: 'leap' } as const;
+        expect(fovFor(1, flung, 0, 0.35)).toBeCloseTo(1 + LENS_CAP.wide);
+        expect(fovFor(1, flung, 0, 9)).toBeCloseTo(1 + LENS_CAP.wide);
+        expect(fovFor(1, { running: false, move: undefined }, 1, 0)).toBeGreaterThanOrEqual(1 - LENS_CAP.narrow);
+        // the room alone widens it, the dip takes some back
+        expect(fovFor(1, { running: false, move: undefined }, 0, 0.2)).toBeCloseTo(1.2);
+        expect(fovFor(1, { running: false, move: undefined }, 1, 0.2)).toBeCloseTo(1.2 - RECOIL_DIP.most);
+    });
+
+    it('never changes the lens by more than its rate, however far it is asked to go', () => {
+        let now = 1;
+        for (let i = 0; i < 60; i++) {
+            const next = easeFov(now, 1 + LENS_CAP.wide, 1 / 60);
+            expect(Math.abs(next - now) / now).toBeLessThanOrEqual(LENS_CAP.rate / 60 + 1e-9);
+            now = next;
+        }
+        expect(easeFov(1, 0.5, 1 / 60)).toBeGreaterThanOrEqual(1 - LENS_CAP.rate / 60 - 1e-9);
     });
 });

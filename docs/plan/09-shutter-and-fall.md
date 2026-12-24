@@ -71,6 +71,7 @@ flowchart TD
 - **The fall** (owner): all cinematic, `cd` only to hop onto a nearby object (`FALL-HOP`; each object has a word and a path along it, `fallHops` in `street/fx/fall.ts`, pure and seeded), `PORTAL_MISSES` = 3 misses then the portal under you (the count and a word per object confirmed by the owner, 2026-12-21); the portal is the voxel rim with the shader inside as now. Looking down shows legs and arms (`player/body` gains a fall pose; the boots already show). `FALL_BODIES` carry monsters on some objects, and a falling monster may be killed with `kill`. **The crew's text** (`FALL_COORDS` in `script/`) tries to locate you and misses each time, closer on each miss and exact on the last; the lines are drafts and use the same speakers as now. **The maw**: the `sky` is not drawn at all (a dark void with a faint ember at the maw), a voxel vortex of cubes (`vortex`, spun hard, in the `debris` shader) rings it, and other monsters fall past, capped by `BODIES` and never nearer than `FALL_CLEAR`. Reduced motion: the vortex turns slowly, bodies still fall, hops are still typed, and no violent shake.
 
 - Never changes: content is never locked (`skip`, `ghost`, `blackout`, `/resume`, the prompt); no
+  clocks under reduced motion; a missed word never ends the visit; first person; no new résumé claims.
 
 Not built: any change to `later/`.
 

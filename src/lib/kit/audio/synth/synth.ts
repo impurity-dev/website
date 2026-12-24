@@ -93,6 +93,10 @@ export type Effect =
     | 'drag'
     /** Your heart, as the signal goes: lub-dub, low and dull. */
     | 'heart'
+    /** The visor's warning: two rising pings, urgent. */
+    | 'warn'
+    /** The visor's danger: a hard two-tone siren, down and up. */
+    | 'alarm'
     /** Thunder: a crack far off, then a long roll dying away. */
     | 'thunder'
     /** Something in the dark: a long wet breath in, and a run of clicks from its throat. */

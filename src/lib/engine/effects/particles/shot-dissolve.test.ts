@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BEAM_COLOUR } from '#lib/engine/effects/beam-colour';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
-import { bodyCubes, DISSOLVE, dissolveChunks, dissolvedAt } from './shot-dissolve';
+import { bodyCubes, cubesOfBody, DISSOLVE, dissolveChunks, dissolvedAt } from './shot-dissolve';
 
 describe('what the shot takes', () => {
     it('is a person of cubes, the same for the same seed, the top reached first', () => {
@@ -12,6 +12,18 @@ describe('what the shot takes', () => {
         const feet = a.filter((c) => c.at[1] === 0).map((c) => c.reaches);
         expect(Math.max(...top)).toBeLessThan(Math.max(...feet));
         expect(a.every((c) => c.reaches >= 0 && c.reaches <= 1)).toBe(true);
+    });
+
+    it('dissolves a body of its own cubes: where they were, each its own size, the top first', () => {
+        const matrices = new Float32Array(32);
+        // two boxes, 2 by 1 by 1 (volume 2) at heights 1 and 5, beside a body at (10, 0, 0)
+        matrices.set([2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 11, 1, 0, 1], 0);
+        matrices.set([2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 11, 5, 0, 1], 16);
+        const [low, high] = cubesOfBody(matrices, [10, 0, 0], 3);
+        expect(low.at).toEqual([1, 1, 0]);
+        expect(low.size).toBeCloseTo(Math.cbrt(2) * 1.15);
+        expect(high.reaches).toBeLessThan(low.reaches);
+        expect(cubesOfBody(new Float32Array(16), [0, 0, 0], 1)).toEqual([]);
     });
 
     it('goes slowly at first, quickly through the middle, and is whole at the start and gone at the end', () => {
