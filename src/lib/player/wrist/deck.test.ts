@@ -65,7 +65,7 @@ describe('the wrist deck', () => {
         expect(feed(deck).at(-1)).toEqual({ kind: 'out', text: 'hello' });
         commands.dispatch('wrist.look' as never, {} as never);
         commands.dispatch('wrist.look' as never, { page: 'menu' } as never);
-        expect(heard.mock.calls).toEqual([[{ raised: true }]]);
+        expect(heard.mock.calls).toEqual([[{ raised: true, page: 'talk' }], [{ raised: true, page: 'menu' }]]);
         events.emit('world.travelling' as never, {} as never);
         expect(deck.raised).toBe(false);
         deck.look();
@@ -75,6 +75,6 @@ describe('the wrist deck', () => {
         deck.look();
         events.emit('terminal.printed' as never, { kind: 'out', text: 'gone' } as never);
         expect(feed(deck).at(-1)?.text).toBe('hello');
-        expect(heard).toHaveBeenCalledTimes(4);
+        expect(heard).toHaveBeenCalledTimes(5);
     });
 });

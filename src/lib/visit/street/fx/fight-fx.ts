@@ -3,6 +3,7 @@
  * and drop-out, the deck's shots on the screen, and which of them may be killed. The street
  * tells it what was done (`kill`) and asks how each person is to be drawn (`process`).
  */
+import { DISSOLVE } from '#lib/engine/effects/particles/shot-dissolve';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { Stance } from '#lib/engine/voxels/figures/jointed-figures';
 import { EYES } from '#lib/visit/street/buildings/stands';
@@ -11,12 +12,22 @@ import type { Pack } from '#lib/visit/street/plunge/pack';
 import { isChaser, type Husk } from '#lib/visit/street/town/processes';
 
 /** Seconds the deck's shot shows; how far apart the shots of one sweep leave, and the most drawn. */
-const BEAM = 0.5;
+const BEAM = KILL.release + DISSOLVE.seconds;
 const VOLLEY = 0.07;
+/** Seconds the glove's pulse shows. */
+const PULSE = 1;
 const VOLLEY_MOST = 6;
+
+/** What takes a body the shot has hit, and eats it away in the beam's colour (`Dissolve`). */
+type Takes = { begin: (id: number, at: Vec3Tuple) => void };
 
 export type FightFxProps = {
     pack: Pack;
+    /**
+     * With it, a shot or a blow has been winding up by the time it lands (the arm's own windup), so
+     * it lands at once; a shot's one hit is taken by the dissolve, not digitised.
+     */
+    takes?: Takes;
     /** Whether less motion is asked for: nothing flickers. */
     steady: boolean;
 };
@@ -27,12 +38,15 @@ export class FightFx {
     /** Where each of them was last drawn, about its middle. */
     readonly bodies = new Map<number, Vec3Tuple>();
     /** The deck's shots: at what, how long each waits and has left, and which shot it is. */
-    private beams: { to: Vec3Tuple; wait: number; left: number; id: number }[] = [];
+    private beams: { to: Vec3Tuple; slot: number; wait: number; left: number; id: number; pulse: boolean }[] = [];
     private shots = 0;
+    /** Where each was last drawn, and those the deck is still on: the lock holds until the body is gone. */
+    private readonly lastAt = new Map<number, Vec3Tuple>();
+    private readonly held = new Map<number, { pid: number | undefined; left: number }>();
     /** Shots asked for this frame: a sweep's leave one after another. */
     private volley = 0;
     /** Each kill's age, and the process it was of. */
-    private readonly kills = new Map<number, { age: number; pid: number | undefined }>();
+    private readonly kills = new Map<number, { age: number; pid: number | undefined; taken: boolean }>();
     /** What is yet to land: the hit at the end of a windup. */
     private landing: { wait: number; run: () => void }[] = [];
 
@@ -52,26 +66,55 @@ export class FightFx {
      * end of `windup` (the beam leaves, or the fist throws it back), and what was hit digitises
      * and drops out over the `after`.
      */
-    kill = (slot: number, verb: 'zap' | 'punch') => {
+    kill = (slot: number, verb: 'zap' | 'punch', pulse = false) => {
         const { pack } = this.props;
         const pid = this.husked.get(slot)?.pid;
+        // the deck stays on it through the whole dissolve
+        if (verb === 'zap' && this.props.takes) this.held.set(slot, { pid, left: DISSOLVE.seconds + KILL.release + 0.2 });
         // a volley goes off a little apart, each hit later than the one before
+        const lead = !pulse || this.volley === 0;
         const apart = verb === 'zap' && this.volley < VOLLEY_MOST ? this.volley++ * VOLLEY : 0;
-        this.kills.set(slot, { age: -apart, pid });
+        // a shot that charged needs no windup here: it lands at once, and the dissolve takes the body
+        const { takes } = this.props;
+        const charged = !!takes;
+        const dissolves = verb === 'zap' && charged;
+        this.kills.set(slot, { age: dissolves ? KILL.windup - apart : -apart, pid, taken: dissolves });
         this.landing.push({
-            wait: KILL.windup + apart,
+            wait: (charged ? (verb === 'zap' ? KILL.release : 0) : KILL.windup) + apart,
             run: () => {
                 if (verb === 'punch') return pack.throw(slot);
                 pack.stop(slot);
-                const to = this.bodies.get(slot);
-                if (to) this.beams.push({ to, wait: 0, left: BEAM, id: ++this.shots });
+                // (the process may be gone from the list by now: where it was last drawn is where it is taken)
+                const to = this.where(slot);
+                // one pulse for a sweep, from the glove; a beam for each lone target
+                if (to && lead) this.beams.push({ to, slot, wait: 0, left: pulse ? PULSE : BEAM, id: ++this.shots, pulse });
+                if (to && dissolves) takes.begin(pid ?? slot, [to[0], to[1] - EYES * 0.7, to[2]]);
                 if (isChaser(slot)) pack.push();
             }
         });
     };
 
     /** The deck's shots while they last: where each lands, and which it is (for the visor). */
-    shot = (): { at: Vec3Tuple; id: number }[] => this.beams.filter((b) => b.wait <= 0).map((b) => ({ at: b.to, id: b.id }));
+    shot = (): { at: Vec3Tuple; id: number; pulse: boolean }[] => this.beams.filter((b) => b.wait <= 0).map((b) => ({ at: b.to, id: b.id, pulse: b.pulse }));
+
+    /** Whether `slot` is a process (an enemy), not a person about their business. */
+    isHusk = (slot: number) => this.husked.has(slot);
+
+    /** Whether the deck still holds on `slot` while its body goes (on the world's clock). */
+    holds = (slot: number) => this.held.has(slot);
+
+    /** Where the process in `slot` is now, or was a moment ago if it has just been taken. */
+    where = (slot: number): Vec3Tuple | undefined => this.bodies.get(slot) ?? this.lastAt.get(slot);
+
+    /** What the deck is on: those that may be killed, and those it has hit that are still dissolving. */
+    locked = (eye: Vec3Tuple): { pid: number; slot: number; at: Vec3Tuple }[] => {
+        const live = this.targets(eye);
+        const gone = [...this.held].flatMap(([slot, { pid }]) => {
+            const at = this.lastAt.get(slot);
+            return at && pid !== undefined && !live.some((t) => t.slot === slot) ? [{ pid, slot, at }] : [];
+        });
+        return [...live, ...gone];
+    };
 
     /** Those that may be killed, each where it is drawn: the nearest first, the pack before the rest. */
     targets = (eye: Vec3Tuple): { pid: number; slot: number; at: Vec3Tuple }[] => {
@@ -90,13 +133,19 @@ export class FightFx {
         const gone = this.husked.size > 0 && !husk;
         const hidden = stance.hidden || gone;
         if (hidden) this.bodies.delete(slot);
-        else this.bodies.set(slot, [stance.at[0], stance.at[1] + EYES * 0.7, stance.at[2]]);
+        else {
+            const at: Vec3Tuple = [stance.at[0], stance.at[1] + EYES * 0.7, stance.at[2]];
+            this.bodies.set(slot, at);
+            this.lastAt.set(slot, at);
+        }
         const kill = this.kills.get(slot);
         if (kill && (!husk || husk.pid !== kill.pid || kill.age > KILL_SECONDS)) this.kills.delete(slot);
         if (!husk || husk.state === 'running') return { ...stance, hidden };
         // hit: whole through the windup and the release, then digitised and dropped out of the picture
         const age = kill?.age ?? KILL_SECONDS;
         if (age < KILL.windup + KILL.release) return { ...stance, hidden };
+        // the dissolve has it now
+        if (kill?.taken) return { ...stance, hidden: true };
         const digital = this.props.steady ? 1 : digitalAt(age);
         return { ...stance, hidden: hidden || digital >= 1, digital, glitch: 1 };
     };
@@ -104,12 +153,17 @@ export class FightFx {
     /** A frame passes: kills age, hits land, shots wear off. */
     step = (dt: number) => {
         this.volley = 0;
+        for (const [slot, hold] of this.held) if ((hold.left -= dt) <= 0) this.held.delete(slot);
         for (const kill of this.kills.values()) kill.age += dt;
         for (const hit of this.landing) if ((hit.wait -= dt) <= 0) hit.run();
         this.landing = this.landing.filter((hit) => hit.wait > 0);
-        for (const beam of this.beams)
+        for (const beam of this.beams) {
             if (beam.wait > 0) beam.wait -= dt;
             else beam.left -= dt;
+            // a lone beam stays on its target as it is carried, till the body is gone
+            const now = beam.pulse ? undefined : this.where(beam.slot);
+            if (now) beam.to = now;
+        }
         this.beams = this.beams.filter((b) => b.left > 0);
     };
 }

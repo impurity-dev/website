@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { View } from '#lib/engine/scene/framing';
 import type { Vec3Tuple } from '#lib/engine/math/math';
-import { aimOf, GLANCE, Hud, placeMarkers, tagsOf } from './hud';
+import { aimOf, blipOf, GLANCE, Hud, placeMarkers, RADAR_REACH, tagsOf } from './hud';
 
 const view: View = { pose: { position: [0, 0, 0], target: [0, 0, 10] }, fov: 1, aspect: 1 };
 
@@ -56,6 +56,43 @@ describe('what is laid over the world', () => {
         });
     });
 
+    it('tells the shot, what it is aimed at, and what is coming, each where it is on screen or at the edge toward it', () => {
+        const visor = vi.fn();
+        const hud = new Hud({ events: { emit: vi.fn() } as never, listeners: { markers: vi.fn(), visor } });
+        hud.regard({
+            view,
+            held: undefined,
+            sights: undefined,
+            looking: false,
+            regard: vi.fn(),
+            shot: { phase: 'charging', seconds: 0.5 },
+            locked: [{ pid: 7, at: [0, 0, 10] }],
+            threats: [
+                { pid: 7, at: [0, 0, 10], kind: 'attacking', seconds: 2 },
+                { pid: 8, at: [-30, 0, 5], kind: 'hurled', seconds: 1.234 },
+                { pid: 9, at: [0, 0, -10], kind: 'attacking', seconds: 1 }
+            ]
+        });
+        const sees = visor.mock.calls.at(-1)![0];
+
+        expect(sees.shot).toEqual({ phase: 'charging', seconds: 0.5 });
+        expect(sees.locks).toEqual([{ pid: 7, x: 50, y: 50, off: false, body: { y: expect.any(Number), h: expect.any(Number) } }]);
+        expect(sees.locks[0].body!.h).toBeGreaterThan(0);
+        expect(sees.threats[0]).toMatchObject({ pid: 7, x: 50, y: 50, off: false, kind: 'attacking' });
+        // off to the left: an arrow at the left edge, to turn toward; behind: off too
+        expect(sees.threats[1]).toMatchObject({ off: true, kind: 'hurled', seconds: 1.2 });
+        expect(sees.threats[1].x).toBeLessThan(10);
+        expect(sees.threats[2].off).toBe(true);
+    });
+
+    it('shows no shot, lock or threat when there is none', () => {
+        const visor = vi.fn();
+        const hud = new Hud({ events: { emit: vi.fn() } as never, listeners: { markers: vi.fn(), visor } });
+        hud.regard({ view, held: undefined, sights: undefined, looking: false, regard: vi.fn() });
+
+        expect(visor.mock.calls.at(-1)![0]).toMatchObject({ shot: undefined, locks: [], threats: [] });
+    });
+
     it('fires the shot from the deck on your arm to what it takes', () => {
         const visor = vi.fn();
         const hud = new Hud({
@@ -71,7 +108,7 @@ describe('what is laid over the world', () => {
             shots: [{ at: [0, 0, 20], id: 3 }],
             from: [31.25, 88.04]
         });
-        expect(visor.mock.calls.at(-1)![0].beams).toEqual([{ x: 50, y: 50, id: 3, from: [31.3, 88] }]);
+        expect(visor.mock.calls.at(-1)![0].beams).toEqual([{ x: 50, y: 50, id: 3, pulse: false, from: [31.3, 88] }]);
     });
 
     it('says how far up or down the head is, and how far the view is zoomed in', () => {
@@ -178,5 +215,70 @@ describe('the tags over processes', () => {
         hud.regard({ view, held: undefined, sights, looking: false, regard: vi.fn() });
 
         expect(emit).not.toHaveBeenCalled();
+    });
+});
+
+describe('the radar', () => {
+    it('puts what is ahead at the top and what is to the right at the right, the way the view sees them', () => {
+        const yaw = Math.PI / 2;
+        const ahead = blipOf([0, 0, 0], yaw, [0, 0, 20], 'npc');
+        const right = blipOf([0, 0, 0], yaw, [20, 0, 0], 'npc');
+        const behind = blipOf([0, 0, 0], yaw, [0, 0, -20], 'npc');
+
+        expect(ahead.y).toBeGreaterThan(0.2);
+        expect(Math.abs(ahead.x)).toBeLessThan(0.01);
+        expect(behind.y).toBeLessThan(-0.2);
+        // (the same side as the view puts it)
+        expect(Math.sign(right.x)).toBe(Math.sign(aimOf(view, [20, 0, 10], '', 0).x));
+    });
+
+    it('holds what is out of reach at the edge, marked far, and scales what is in it', () => {
+        const near = blipOf([0, 0, 0], 0, [RADAR_REACH / 2, 0, 0], 'enemy');
+        const far = blipOf([0, 0, 0], 0, [RADAR_REACH * 3, 0, 0], 'enemy');
+
+        expect(Math.hypot(near.x, near.y)).toBeCloseTo(0.5, 1);
+        expect(far.far).toBe(true);
+        expect(Math.hypot(far.x, far.y)).toBeCloseTo(1, 1);
+    });
+});
+
+describe('the cursor', () => {
+    const hudWith = () => {
+        const visor = vi.fn();
+        const hud = new Hud({ events: { emit: vi.fn() } as never, listeners: { markers: vi.fn(), visor } });
+        const frame = (extra: Record<string, unknown>) => {
+            hud.regard({ view, held: undefined, sights: [], looking: false, regard: vi.fn(), wall: 0.1, ...extra });
+            return visor.mock.calls.at(-1)![0].cursor as { x: number; y: number };
+        };
+        return { frame };
+    };
+
+    it('rests in the middle, travels to what the visor has a lock on a little each frame, and comes back', () => {
+        const { frame } = hudWith();
+        const tracking: Vec3Tuple = [6, 0, 20];
+        expect(frame({})).toEqual({ x: 50, y: 50 });
+        const first = frame({ alerts: { active: [], glitch: 0, tracking } });
+        const later = frame({ alerts: { active: [], glitch: 0, tracking } });
+
+        expect(first.x).toBeGreaterThan(50);
+        expect(later.x).toBeGreaterThan(first.x);
+        let back = later;
+        for (let i = 0; i < 40; i++) back = frame({});
+        expect(back).toEqual({ x: 50, y: 50 });
+    });
+
+    it('goes to the one target of a shot, but stays in the middle for a sweep of them, and under reduced motion does not travel but lands', () => {
+        const { frame } = hudWith();
+        expect(
+            frame({
+                locked: [
+                    { pid: 1, at: [6, 0, 20] },
+                    { pid: 2, at: [-6, 0, 20] }
+                ]
+            })
+        ).toEqual({ x: 50, y: 50 });
+        const snapped = frame({ locked: [{ pid: 1, at: [6, 0, 20] }], reduced: true });
+
+        expect(snapped.x).toBeGreaterThan(55);
     });
 });

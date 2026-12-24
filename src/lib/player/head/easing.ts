@@ -2,10 +2,12 @@
  * How the head eases into looking at something, and out of it. A look is a timed tween of the turn,
  * the short way, on a smooth curve (slow start, slow end), not a spring: nothing swings past, nothing
  * wanders left and right on the way. Every turn of the head that is not the visitor's own goes through
- * one: the story's `direct` (`Gaze`), and a line's `face` or a `glance` (`HeadLook`, by `smoother`).
+ * one: the story's `direct` (`Gaze`), and a line's `face` or a `glance` (`HeadLook`, by `smoother`);
+ * the chase's look back at what pounces or what the deck is on follows it on a spring (`Follow`).
  * Zooming uses `settle`. Pure but for the little it remembers.
  */
-import { bearing, looking, turnBetween } from '#lib/engine/cameras/head';
+import { bearing, looking, towards, turnBetween } from '#lib/engine/cameras/head';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { Pose } from '#lib/engine/cameras/director';
 
 /** Seconds a look takes to come round, and under reduced motion. */
@@ -33,10 +35,86 @@ export const settle = (value: number, speed: number, target: number, delta: numb
 /** How far off the way ahead (radians): round, and up. */
 type Turn = { yaw: number; pitch: number };
 
+/** A follow's spring frequency, per second: a half turn comes round in about a second, its fastest near 6 radians a second. */
+const FOLLOW_OMEGA = 5;
+
+/** The fastest the head swings while it follows (radians a second): a swing, never a whip round. */
+const MAX_SWING = 4;
+
+/** How steep (radians up or down) a thing is when which way round it lies stops counting: from about 55 degrees, none by 70. */
+const STEEP = { from: 0.95, to: 1.22 } as const;
+
+/** One step of a follow's spring, no faster than `MAX_SWING` (under reduced motion it may land at once). */
+const capped = (was: { value: number }, next: { value: number; speed: number }, delta: number, reduced: boolean) => {
+    if (reduced || !(delta > 0)) return next;
+    const most = MAX_SWING * delta;
+    const moved = Math.max(-most, Math.min(most, next.value - was.value));
+    return { value: was.value + moved, speed: Math.max(-MAX_SWING, Math.min(MAX_SWING, next.speed)) };
+};
+
+/**
+ * The head kept on something that moves and changes (the chase: what pounces, what the deck is on, the pack):
+ * the turn off the way ahead is a critically damped spring, so a new thing to look at is swung to, never
+ * snapped to, a stride's wobble is smoothed out, and the turn is unwrapped, so a thing crossing straight
+ * behind does not flip the head round the other way. Leaves the pose alone while it is at rest.
+ */
+export class Follow {
+    private yaw = { value: 0, speed: 0 };
+    private pitch = { value: 0, speed: 0 };
+    /** The whole turn to the thing last frame (unwrapped), none while nothing is looked at; and the turn wanted. */
+    private full: number | undefined;
+    private want: Turn = { yaw: 0, pitch: 0 };
+
+    /** A frame: turn `rest` `amount` (0..1) of the way to `at` (none: back to the way ahead), `delta` seconds on. */
+    step = (props: { delta: number; rest: Pose; at: Vec3Tuple | undefined; amount: number; reduced: boolean }): Pose => {
+        const { delta, rest, at, amount, reduced } = props;
+        const a = bearing(rest);
+        const want: Turn = { yaw: 0, pitch: 0 };
+        this.want = want;
+        if (at && amount > 0) {
+            const t = bearing({ position: rest.position, target: at });
+            const raw = turnBetween(a.yaw, t.yaw);
+            // a new look comes the short way (never wound round by a whole turn); one followed is unwrapped
+            // from the last, and nearly overhead or underfoot, where which way round it is means little, the head keeps its turn
+            const level = 1 - smoother((Math.abs(t.pitch) - STEEP.from) / (STEEP.to - STEEP.from));
+            this.full = this.full === undefined ? raw : this.full + turnBetween(this.full, raw) * level;
+            [want.yaw, want.pitch] = [this.full * amount, (t.pitch - a.pitch) * amount];
+        } else this.full = undefined;
+        const omega = reduced ? EASE_OMEGA_REDUCED : FOLLOW_OMEGA;
+        this.yaw = capped(this.yaw, settle(this.yaw.value, this.yaw.speed, want.yaw, delta, omega), delta, reduced);
+        this.pitch = capped(this.pitch, settle(this.pitch.value, this.pitch.speed, want.pitch, delta, omega), delta, reduced);
+        const still = Math.abs(this.yaw.value) + Math.abs(this.pitch.value) + Math.abs(this.yaw.speed) + Math.abs(this.pitch.speed) < SETTLED;
+        if (this.full === undefined && still) {
+            this.clear();
+            return rest;
+        }
+        return looking(rest.position, a.yaw + this.yaw.value, a.pitch + this.pitch.value, a.reach);
+    };
+
+    /** How far (radians) the head still has to swing to what it follows. */
+    get left() {
+        return Math.hypot(this.want.yaw - this.yaw.value, this.want.pitch - this.pitch.value);
+    }
+
+    /** A new place: nothing held. */
+    clear = () => {
+        this.yaw = { value: 0, speed: 0 };
+        this.pitch = { value: 0, speed: 0 };
+        this.full = undefined;
+        this.want = { yaw: 0, pitch: 0 };
+    };
+}
+
 /** A new look is one that is this far (radians) from the last: a nearer one is the same look, followed. */
 const NEW_LOOK = 0.35;
 /** Turned this close (radians) to the way ahead, it is there. */
 const SETTLED = 0.002;
+
+/**
+ * Where the head is wanted when told to look at `to`: a named place (the street's sights) is come round to most of the way, which
+ * sits well; a point (a person, a thing that has to be under the cursor) is come round to exactly, so the centre of the view lands on it.
+ */
+export const lookGoal = (pose: Pose, to: Vec3Tuple, named: boolean): Pose => towards(pose, to, named ? 0.92 : 1);
 
 /**
  * The head's turn from the way ahead to what it is told to look at, and back: a tween over `LOOK_SECONDS`

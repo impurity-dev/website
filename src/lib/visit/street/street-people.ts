@@ -12,11 +12,14 @@ import { ALLEY, ALLEY_LEDGE } from '#lib/visit/street/buildings/chase-alley';
 import { chaserLook } from '#lib/visit/street/ways/chasers';
 import { CHASED, turnedAt, turnedFigure, twitch, TWITCHING, watching, WATCHING, writhe } from '#lib/visit/street/folk/turned';
 import { EYES } from '#lib/visit/street/buildings/stands';
-import { type Figure, type Stance } from '#lib/engine/voxels/figures/jointed-figures';
+import { figureMatrices, type Figure, type Stance } from '#lib/engine/voxels/figures/jointed-figures';
 import { STREET_FRAME, gridOf } from './layout';
 import { HUSKS } from '#lib/visit/street/town/processes';
 import { FLOOR, streetPoint } from './street';
 import type { StreetSet } from './street-set';
+
+/** How much larger than his own the cubes of the scan over the man are. */
+const PUFF = 1.12;
 
 /** The deeds that begin a fight (`COMES` in the story). */
 const FIGHT_DEEDS = ['pounce', 'rush', 'swarm', 'block', 'slide'];
@@ -65,11 +68,14 @@ export class StreetPeople {
     crowdStances = () => {
         const stances = this.host.folk.stances(this.walkerGone);
         let person = 0;
+        this.crowdNear = [];
         return stances.map((stance, i) => {
             const w = this.host.folk.walkers[i];
-            return w?.kind === 'person'
-                ? this.host.fightFx.process(this.changed(stance, this.host.folk.figures[i], w.seed, w.speed > 1 ? 1 : 0), HUSKS.chasers + person++)
-                : stance;
+            if (w?.kind !== 'person') return stance;
+            const slot = HUSKS.chasers + person++;
+            const drawn = this.host.fightFx.process(this.changed(stance, this.host.folk.figures[i], w.seed, w.speed > 1 ? 1 : 0), slot);
+            if (!drawn.hidden && !this.host.fightFx.isHusk(slot)) this.crowdNear.push(drawn.at);
+            return drawn;
         });
     };
 
@@ -88,6 +94,8 @@ export class StreetPeople {
         const { seen, tear } = this.host.walk;
         const post = MAN.posts.indexOf(i);
         if (i !== MAN.leaning && post < 0) return undefined;
+        // where his middle is, whether he is shown yet or not: the visor goes to it as the walk stops
+        this.manSpots.set(i, [stance.at[0], stance.at[1] + EYES * 0.7, stance.at[2]]);
         const [glare, shown] = i === MAN.leaning ? [(seen[0] ?? 0) > 0, true] : [true, (seen[1 + post] ?? 0) > 0];
         if (!shown) return { ...stance, hidden: true };
         if (!glare) return stance;
@@ -95,17 +103,65 @@ export class StreetPeople {
         return { ...round, turn: 0, glitch: post < 0 ? 0 : tear, glare: true };
     };
 
+    /** Where each of the man's places has him (his middle), and which post of the second alley he was last under. */
+    private readonly manSpots = new Map<number, Vec3Tuple>();
+    private lastPost = 0;
+
+    /**
+     * Where the walk's man is (his middle) while the walk holds you at an alley: the leaning man in the first; in the second the post he
+     * is under, or was last under (the dark between his steps keeps the aim where it was), the farthest before the first. None otherwise.
+     * `shown`: only while he can be seen (the second alley's dark has none).
+     */
+    manAt = (shown = false): Vec3Tuple | undefined => {
+        const { node, holding, seen } = this.host.walk;
+        if (!holding) return undefined;
+        if (!node.startsWith('second')) {
+            this.lastPost = 0;
+            return this.manSpots.get(MAN.leaning);
+        }
+        for (let post = 0; post < MAN.posts.length; post++) if ((seen[1 + post] ?? 0) > 0) this.lastPost = post;
+        // (`shown`: only while he is there to be seen, not in the dark between his steps)
+        return shown && (seen[1 + this.lastPost] ?? 0) <= 0 ? undefined : this.manSpots.get(MAN.posts[this.lastPost]);
+    };
+
+    /** Where the people about their business are, as drawn this frame: the crowd, and those who stand about (not the processes). */
+    private crowdNear: Vec3Tuple[] = [];
+    private standingNear: Vec3Tuple[] = [];
+
+    npcs = (): readonly Vec3Tuple[] => [...this.crowdNear, ...this.standingNear];
+
+    /** The man as he is drawn this frame, if he is. */
+    private manDrawn: { figure: Figure; stance: Stance } | undefined;
+
+    /**
+     * The man's own body as cubes (a little puffed out, to lie over his), where the visor scans him: his matrices and where his
+     * feet are. None while he is not drawn, or the walk is not holding you at him.
+     */
+    manBody = (): { matrices: Float32Array; feet: number } | undefined => {
+        const body = this.host.walk.holding ? this.manDrawn : undefined;
+        if (!body) return undefined;
+        const matrices = figureMatrices([body.figure], [body.stance]);
+        // each cube a little larger than the one it lies over
+        for (let o = 0; o < matrices.length; o += 16) for (const c of [0, 1, 2, 4, 5, 6, 8, 9, 10]) matrices[o + c] *= PUFF;
+        return { matrices, feet: body.stance.at[1] };
+    };
+
     regularStances = () => {
+        this.manDrawn = undefined;
+        this.standingNear = [];
         const k = this.host.stared === undefined ? 0 : Math.min(1, this.host.stared / STARING);
         const look = this.host.looks.view();
-        return posedStances(PEOPLE, STREET_FRAME, this.host.idle()).map((stance, i) => {
+        const stances = posedStances(PEOPLE, STREET_FRAME, this.host.idle()).map((stance, i) => {
             const person = PEOPLE[i];
             const man = this.theMan(stance, person, i);
-            if (man)
-                return this.host.fightFx.process(
+            if (man) {
+                const drawn = this.host.fightFx.process(
                     { ...man, hidden: man.hidden || this.left(person.look.seed, [stance.at[0], FLOOR + 1, stance.at[2]]) },
                     HUSKS.chasers + HUSKS.walkers + i
                 );
+                if (!drawn.hidden) this.manDrawn = { figure: this.regularFigures[i], stance: drawn };
+                return drawn;
+            }
             if (look.person === i && !k)
                 return this.host.fightFx.process(
                     { ...this.looking(stance, person), hidden: this.left(person.look.seed, [stance.at[0], FLOOR + 1, stance.at[2]]) },
@@ -120,6 +176,12 @@ export class StreetPeople {
                 HUSKS.chasers + HUSKS.walkers + i
             );
         });
+        // (the walk's man is the visor's to scan, not one of the people about)
+        stances.forEach((s, i) => {
+            const man = i === MAN.leaning || MAN.posts.includes(i);
+            if (!s.hidden && !man && !this.host.fightFx.isHusk(HUSKS.chasers + HUSKS.walkers + i)) this.standingNear.push(s.at);
+        });
+        return stances;
     };
 
     chaserStances = (): Stance[] =>
@@ -200,7 +262,7 @@ export class StreetPeople {
     };
 
     /** Something done in the opening: caught in the chase; in the fall, an attack dodged or landed. */
-    acted = ({ verb, thing, detail }: Deed) => {
+    acted = ({ verb, thing, detail, pulse }: Deed) => {
         if (FIGHT_DEEDS.includes(verb)) this.host.engaged++;
         if (verb === 'over') this.host.engaged = Math.max(0, this.host.engaged - 1);
         // a bowl or a cup in your hands: the steam rises past your eyes
@@ -223,7 +285,7 @@ export class StreetPeople {
             if (thing === 'swarm') return this.host.pack.loose();
             return detail === undefined ? undefined : this.host.pack.land(detail);
         }
-        if (verb === 'zap' && detail !== undefined) return this.host.fightFx.kill(detail, verb);
+        if (verb === 'zap' && detail !== undefined) return this.host.fightFx.kill(detail, verb, pulse);
         if ((verb === 'dodge' || verb === 'hit') && detail !== undefined && this.host.falling !== undefined) this.host.outcomes[detail] = { how: verb, at: this.host.falling };
     };
 }

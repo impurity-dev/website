@@ -43,8 +43,10 @@ flowchart LR
 - It comes up only when asked: `lookat` or a click on the glass; `lookat menu` opens the menu.
 - The arms rest low in the corners, hands leading ahead, the right palm in, the left rolled so its
   deck faces up (owner, 2026-12-09). Their own narrower lens (`armsLens`) keeps them unstretched.
-- `kill` and `pkill` fire from the deck: the left arm snaps up aimed at the husk on the view,
-  the emitter flares, the visor's shot leaves from the emitter's point. Several in a frame sweep.
+- A kill is a shot (`ShotMachine`, `docs/features/opening.md`): both arms `charge` (pull back and in,
+  tremble, then hold), `recoil` as it fires (thrust out at the target, the emitter flares, the lens dips
+  by at most `RECOIL_DIP.most`), then the deck arm `recharge`s. Several in a frame sweep (`spray`).
+  `strike` is the right arm's punch (`strike`, begun by the `wind` deed).
 - Other acts come from `cues.ts` (events) and `ARM_DEEDS` (the opening's deeds).
 - The arms are built in elbow to fingertips in the deck's green, then the deck boots: whole on the
   first showing of a visit, quick after a trip. The screen stays dark until the boot.

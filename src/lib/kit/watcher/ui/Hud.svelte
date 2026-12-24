@@ -7,7 +7,7 @@
     import HudFigure from './HudFigure.svelte';
     import { decode } from '#lib/kit/watcher/hunt/decode';
     import { RULES } from '#lib/kit/watcher/hunt/rules';
-    import { hudStatus } from './status';
+    import { hudStatus, panelTone } from './status';
     import { WATCHER } from '#lib/kit/watcher/store';
     import { getScope } from '#lib/core/lifecycle/scope-context';
 
@@ -16,6 +16,8 @@
     let { alias, events, settings }: { alias: string; events: Listens<WatcherEvents>; settings: Settings } = $props();
 
     const status = $derived(hudStatus($watcher));
+    /** The panel wears the visor's colour for the state (the visor reads the same). */
+    const tone = $derived(panelTone(status));
 
     /** Something startled your nerves (the first walk's man): the panel flickers its warnings and the pulse spikes, as hard as `level` (1 to 3). */
     const WARNINGS = ['SOMETHING STIRS', 'BEING WATCHED', 'IT SEES YOU', 'WARNING'];
@@ -86,7 +88,15 @@
     );
 </script>
 
-<div class="hud {status.state}" class:critical={status.critical} class:startled={!!alarm} style:--spike={alarm?.level ?? 0} role="group" aria-label="identity status">
+<div
+    class="hud {status.state}"
+    class:critical={status.critical}
+    class:startled={!!alarm}
+    style:--spike={alarm?.level ?? 0}
+    style:--tone={alarm ? undefined : tone}
+    role="group"
+    aria-label="identity status"
+>
     <div class="shell">
         <div class="readout">
             <div class="alias"><i class="live" aria-hidden="true"></i>{alias}</div>
@@ -115,18 +125,20 @@
 </div>
 
 <style>
+    /* two colours: the frame and glass are the visor's own; the heartbeat, the word and the figure wear the state's tone */
     .hud {
-        --tone: #3ef2d0;
+        --tone: #4cf28a;
+        --frame: var(--visor, #7ff6ff);
         position: absolute;
-        /* flush with the visor's rail: its top edge is the rail's end */
-        top: 0.35rem;
-        right: 0.35rem;
+        /* set into the visor's top right corner: the glass runs to the screen's edges, the frame closes round its other two */
+        top: 0;
+        right: 0;
         z-index: 5;
         width: 17.5rem;
         font-family: var(--font-mono);
-        color: var(--tone);
+        color: var(--frame);
         pointer-events: none;
-        filter: drop-shadow(0 0 8px color-mix(in srgb, var(--tone) 45%, transparent));
+        filter: drop-shadow(0 0 8px color-mix(in srgb, var(--frame) 45%, transparent));
     }
     /* it assembles itself when it first appears */
     .shell {
@@ -145,21 +157,6 @@
             transform: none;
         }
     }
-    .noticed {
-        --tone: #ffc23a;
-    }
-    .scanning {
-        --tone: #ff7a2a;
-    }
-    .exposed,
-    .traced,
-    .critical.secure {
-        --tone: #ff2a3c;
-    }
-    .ghost {
-        --tone: #a79fd0;
-    }
-
     /* glass hung from the visor's rail: see-through, a thin border in the state's tone, one notch */
     .shell {
         --cut: 14px;
@@ -168,11 +165,38 @@
         gap: 0.6rem;
         padding: 0.5rem 0.5rem 0.5rem 0.75rem;
         background:
-            linear-gradient(270deg, rgba(4, 12, 16, 0.78), rgba(4, 12, 16, 0.35)) padding-box,
-            color-mix(in srgb, var(--tone) 55%, transparent);
+            repeating-linear-gradient(0deg, color-mix(in srgb, var(--frame) 7%, transparent) 0 1px, transparent 1px 3px) padding-box,
+            linear-gradient(270deg, rgba(4, 12, 16, 0.86), rgba(4, 12, 16, 0.4)) padding-box,
+            color-mix(in srgb, var(--frame) 55%, transparent);
         border: 1px solid transparent;
+        border-top: 0;
+        border-right: 0;
+        padding-top: 0.85rem;
         clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+        box-shadow: inset 0 0 1.6rem color-mix(in srgb, var(--frame) 18%, transparent);
         transition: background 0.3s;
+    }
+    /* the frame's own fittings: ticks along its foot, a lit edge where it meets the glass, a bolt in each corner */
+    .shell::before {
+        content: '';
+        position: absolute;
+        left: calc(var(--cut) + 0.4rem);
+        right: 0.5rem;
+        bottom: 0.18rem;
+        height: 0.22rem;
+        background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--frame) 70%, transparent) 0 1px, transparent 1px 0.45rem);
+        opacity: 0.7;
+    }
+    .shell::after {
+        content: '';
+        position: absolute;
+        top: 0.3rem;
+        left: 0.35rem;
+        width: 0.28rem;
+        height: 0.28rem;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--frame) 70%, transparent);
+        box-shadow: 0 0 5px var(--frame);
     }
 
     .readout {
@@ -206,7 +230,7 @@
         height: 5px;
         margin-right: 0.4rem;
         vertical-align: 1px;
-        background: var(--tone);
+        background: var(--frame);
         animation: live 1.6s steps(1) infinite;
     }
     @keyframes live {
@@ -220,6 +244,7 @@
         font-size: 0.85rem;
         font-weight: bold;
         letter-spacing: 0.16em;
+        color: var(--tone);
         text-shadow: 0 0 10px var(--tone);
     }
     @keyframes jolt {
@@ -249,7 +274,10 @@
         overflow: hidden;
         fill: none;
         stroke: var(--tone);
-        stroke-width: 1.2;
+        stroke-width: 2;
+        /* the heartbeat is the panel's colour: a glow of it, and a wash of it under the line */
+        filter: drop-shadow(0 0 4px var(--tone));
+        background: linear-gradient(0deg, color-mix(in srgb, var(--tone) 22%, transparent), transparent 70%);
         -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
         mask-image: linear-gradient(90deg, transparent, #000 45%);
     }
@@ -270,6 +298,7 @@
     /* startled: the pulse races and spikes, the panel flickers red */
     .startled {
         --tone: #ff2a3c;
+        --frame: #ff2a3c;
         animation: startle 0.16s steps(1) infinite;
     }
     .startled .vitals {

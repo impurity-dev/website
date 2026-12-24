@@ -25,6 +25,20 @@ describe('WristScreen, lowered', () => {
         expect(onlook).toHaveBeenCalledWith('talk');
     });
 
+    it('runs the newest line of the system log along its band, or an idle status of its own', () => {
+        const idle = mountDeck(deck('lowered')).target.querySelector('.ticker')!.textContent;
+        const logged = mountDeck(
+            deck('lowered', [
+                { kind: 'out', text: 'ls' },
+                { kind: 'system', text: 'HUD TONE AMBER · SOMETHING STIRS' }
+            ])
+        ).target;
+
+        expect(idle).toContain('STANDING BY');
+        expect(logged.querySelector('.ticker')!.textContent).toContain('HUD TONE AMBER');
+        expect(logged.querySelector('.lowered .feed p.system')).not.toBeNull();
+    });
+
     it('is not there where the glass is not, or the deck is dark', () => {
         expect(mountDeck(deck('lowered'), { at: undefined }).target.querySelector('.deck')).toBeNull();
         expect(mountDeck(deck('lowered'), { power: 'off' }).target.querySelector('.deck')).toBeNull();

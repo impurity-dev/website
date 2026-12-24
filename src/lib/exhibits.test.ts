@@ -218,6 +218,8 @@ const SEEN: Record<ShaderName, string | { not: string }> = {
     neon: 'neon',
     arms: 'arm-fire',
     debris: 'debris',
+    dissolve: 'dissolve',
+    target: 'target',
     kart: 'karts',
     confetti: 'confetti',
     board: 'scoreboard',

@@ -60,6 +60,7 @@ plural file holds the table, the singular the one thing; a file name means one t
 | [face](features/face.md)                               | Emotions, transmissions, voices            |
 | [player](features/player.md)                           | The player: camera, head, feet, arms       |
 | [wrist](features/wrist.md)                             | Your arms, the wrist deck and its screen   |
+| [visor](features/visor.md)                             | Alerts, glitches and arrows on the visor   |
 | [rendering](features/rendering.md)                     | Babylon Lite, realms, lattice, shaders     |
 | [sound-and-mood](features/sound-and-mood.md)           | Music, the visit's mood, the world's turn  |
 | [storybook](features/storybook.md)                     | Every screen and one 3D part alone, live   |

@@ -41,8 +41,34 @@ export type Thing<S extends string> = {
 
 /** Something done in a place that others may want to follow (a sound, the world, the music). */
 export type DeedVerb =
-    'take' | 'use' | 'play' | 'eat' | 'drink' | 'clear' | 'glance' | 'strike' | 'hit' | 'dodge' | 'over' | 'punch' | 'zap' | 'pounce' | 'rush' | 'swarm' | 'block' | 'slide';
-export type Deed = { verb: DeedVerb; thing: string; detail?: number };
+    | 'take'
+    | 'use'
+    | 'play'
+    | 'eat'
+    | 'drink'
+    | 'clear'
+    | 'glance'
+    | 'strike'
+    | 'hit'
+    | 'dodge'
+    | 'over'
+    | 'punch'
+    | 'zap'
+    | 'wind'
+    | 'charge'
+    | 'recharge'
+    | 'pounce'
+    | 'rush'
+    | 'swarm'
+    | 'block'
+    | 'slide';
+export type Deed = {
+    verb: DeedVerb;
+    thing: string;
+    detail?: number;
+    /** A `zap` that is one pulse from the glove taking many at once, not a beam at one. */
+    pulse?: boolean;
+};
 
 /** What one of a place's own words did: what is said, and the state after (if it changed). */
 export type Outcome<R> = {

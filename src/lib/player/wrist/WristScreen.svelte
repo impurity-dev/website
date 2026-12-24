@@ -26,6 +26,8 @@
     const raised = $derived(deck.state !== 'lowered');
     const said = $derived(deck.feed.findLast((e) => e.kind === 'chat'));
     const overrun = $derived(said?.kind === 'chat' && (said.who === 'overrun' || said.who === 'watcher'));
+    /** The band along the top of the deck down on the arm runs the newest line of the system log, or its own idle status. */
+    const ticker = $derived(deck.feed.findLast((e) => e.kind === 'system')?.text ?? 'LINK OK · STANDING BY · SYNC');
     /** Down on the arm only the last few fit. */
     const shown = $derived(raised ? deck.feed : deck.feed.slice(-9));
 
@@ -88,7 +90,9 @@
         {:else}
             <button type="button" class="lowered" aria-label="look at your wrist deck" onclick={() => onlook('talk')}>
                 <span class="bar">
-                    <ButlerIcon {overrun} size="1.6rem" /><b>{BUTLER.name}</b><i></i>
+                    <ButlerIcon {overrun} size="1.6rem" /><b>{BUTLER.name}</b>
+                    {#key ticker}<span class="ticker" aria-hidden="true"><span>{ticker} ▸ {ticker} ▸ </span></span>{/key}
+                    <i></i>
                 </span>
                 <span class="feed">
                     {#each shown as line, i (i)}
@@ -205,6 +209,26 @@
     .feed .error {
         color: #ff5e6c;
     }
+    /* the system log: dim, small, and typed out as it prints */
+    .feed .system {
+        color: color-mix(in srgb, var(--tone) 80%, #fff);
+        font-size: 0.82em;
+        letter-spacing: 0.06em;
+        opacity: 0.85;
+        animation: type 0.7s steps(34) both;
+    }
+    .feed .system::before {
+        content: 'sys ▸ ';
+        opacity: 0.6;
+    }
+    @keyframes type {
+        from {
+            clip-path: inset(0 100% 0 0);
+        }
+        to {
+            clip-path: inset(0 0 0 0);
+        }
+    }
     .feed .chat {
         color: #e8f4ee;
     }
@@ -235,10 +259,30 @@
         border-bottom: 1px solid color-mix(in srgb, var(--tone) 40%, transparent);
         letter-spacing: 0.2em;
     }
+    /* the band's own text: the newest line of the system log, running along it */
+    .ticker {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        opacity: 0.8;
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+        mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    }
+    .ticker span {
+        display: inline-block;
+        animation: ticker 9s linear infinite;
+    }
+    @keyframes ticker {
+        to {
+            transform: translateX(-50%);
+        }
+    }
     .lowered .bar i {
         width: 8px;
         height: 8px;
-        margin-left: auto;
         border-radius: 50%;
         background: var(--tone);
         animation: blink 1.2s steps(1) infinite;
@@ -293,7 +337,9 @@
     @media (prefers-reduced-motion: reduce) {
         .boot,
         .boot small,
-        .lowered .bar i {
+        .lowered .bar i,
+        .ticker span,
+        .feed .system {
             animation: none;
         }
     }

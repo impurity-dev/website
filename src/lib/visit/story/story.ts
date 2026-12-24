@@ -177,7 +177,8 @@ export class Story {
     private aiming = (line: string): { what: string; strength: number } | undefined => {
         const ways = this.state.choices?.map((c) => c.slice(3));
         const typed = /^\s*cd\s+(\S+)\s*$/.exec(line)?.[1].toLowerCase();
-        if (!ways || !typed || this.chase.running !== undefined) return undefined;
+        // (while the deck is on a lone target the head stays on it: the way is turned to once the body is gone)
+        if (!ways || !typed || this.chase.running !== undefined || this.chase.onTarget) return undefined;
         const fits = ways.filter((w) => w.startsWith(typed));
         if (fits.length !== 1) return undefined;
         return {
@@ -517,6 +518,8 @@ export class Story {
         const many = ['pkill', 'killall'].includes(asked.name);
         const sweeps = live.includes('swarm') || live.includes('block');
         if (!asked.root && ((asked.name === 'kill' && live.length) || (many && sweeps))) return this.chase.killing(beat, asked.name, asked.args);
+        // the glove holds the grant: a bare `kill` is enough, and takes what is nearest
+        if (!asked.root && asked.name === 'kill' && !asked.args.length && this.husks.active && this.sudoer) return this.chase.killing(beat, 'kill', []);
         if (beat.ways && name === 'strike') return this.chase.striking(beat);
         if (this.husks.active && ['kill', 'killall', 'pkill'].includes(asked.name)) {
             if (asked.root) return this.chase.killing(beat, asked.name, asked.args);

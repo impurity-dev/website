@@ -1,0 +1,127 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import { Settings } from '#lib/core/runtime/settings';
+import { Alerts } from './visor/alert/visor-alerts';
+import { FrameSystems } from './frame-systems';
+import type { WorldHost } from './host';
+
+type Shot = { phase: string; seconds: number; slots: number[]; punch: boolean };
+
+/** A host with just what the deck's aim reads: the shot, what is coming, the street's bodies and holds, the visor's alerts. */
+const setup = ({ reduced = false } = {}) => {
+    const bodies = new Map<number, Vec3Tuple>([
+        [0, [10, 2, 0]],
+        [1, [0, 2, 10]]
+    ]);
+    const held = new Set<number>();
+    let maw: Vec3Tuple | undefined;
+    const hub = {};
+    const alerts = new Alerts();
+    const host = {
+        shot: undefined as Shot | undefined,
+        incoming: undefined as { slots: number[]; kind: string; seconds: number } | undefined,
+        current: hub,
+        hub,
+        jump: undefined,
+        intro: { playing: false },
+        street: {
+            eye: [0, 2, 0] as Vec3Tuple,
+            sight: () => maw && { at: maw, left: 1, t: 0, maw: true },
+            fightFx: {
+                holds: (slot: number) => held.has(slot),
+                locked: () => [...bodies].map(([slot, at]) => ({ slot, pid: 4000 + slot, at }))
+            }
+        },
+        alerts,
+        tracked: vi.fn((at: Vec3Tuple | undefined, status?: 'null', pid?: number) => alerts.track(at, status, pid)),
+        player: { parallax: { swinging: false } }
+    };
+    const frames = new FrameSystems({ host: host as unknown as WorldHost, events: {} as never, settings: new Settings({ matches: () => reduced }), canvas: {} as never });
+    const inside = frames as unknown as { aimedAt: () => Vec3Tuple | undefined; onTarget: () => readonly number[]; trackIncoming: () => void; keepPace: (wall: number) => void };
+    return { frames, inside, host, held, alerts, setMaw: (at: Vec3Tuple | undefined) => void (maw = at) };
+};
+
+describe('FrameSystems, what the deck is on', () => {
+    it('holds the head on a lone shot’s target from the charge to the end of its dissolve, at the point the visor locks on', () => {
+        const { inside, host } = setup();
+        host.shot = { phase: 'charging', seconds: 1.2, slots: [0], punch: false };
+        expect(inside.aimedAt()).toEqual([10, 2, 0]);
+        host.shot.phase = 'dissolving';
+        expect(inside.aimedAt()).toEqual([10, 2, 0]);
+        host.shot.slots = [0, 1];
+
+        expect(inside.aimedAt()).toBeUndefined();
+    });
+
+    it('lets go of the lock, the head and the outline together: on, while the body is still held, after the shot recoils', () => {
+        const { inside, host, held } = setup();
+        host.shot = { phase: 'recoiling', seconds: 0.3, slots: [0], punch: false };
+        held.add(0);
+        expect(inside.onTarget()).toEqual([0]);
+        expect(inside.aimedAt()).toEqual([10, 2, 0]);
+        held.delete(0);
+
+        expect(inside.onTarget()).toEqual([]);
+        expect(inside.aimedAt()).toBeUndefined();
+    });
+
+    it('has no aim for a blow: the right arm throws it', () => {
+        const { inside, host } = setup();
+        host.shot = { phase: 'charging', seconds: 0.2, slots: [0], punch: true };
+
+        expect(inside.onTarget()).toEqual([]);
+    });
+});
+
+describe('FrameSystems, one coming at you', () => {
+    it('scans and locks on it, as on the alleys’ man, until a shot is on it, and lets go once', () => {
+        const { inside, host, alerts } = setup();
+        host.incoming = { slots: [1], kind: 'attack', seconds: 2 };
+        inside.trackIncoming();
+        expect(alerts.tracking).toEqual([0, 2, 10]);
+        expect(alerts.trackedPid).toBe(4001);
+        expect(alerts.glitch).toBe(0);
+        host.shot = { phase: 'charging', seconds: 1.2, slots: [1], punch: false };
+        inside.trackIncoming();
+        expect(alerts.tracking).toBeUndefined();
+        inside.trackIncoming();
+
+        expect(host.tracked).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('FrameSystems, a mouth breaking out', () => {
+    it('tries to lock on it while it breaks out, glitching as on the alleys’ man, and lets go after', () => {
+        const { inside, alerts, setMaw, host } = setup();
+        setMaw([3, 20, 40]);
+        inside.trackIncoming();
+        expect(alerts.tracking).toEqual([3, 20, 40]);
+        expect(alerts.trackedPid).toBeUndefined();
+        expect(alerts.glitch).toBeGreaterThan(0.5);
+        host.incoming = { slots: [1], kind: 'attack', seconds: 2 };
+        inside.trackIncoming();
+        expect(alerts.trackedPid).toBe(4001);
+        host.incoming = undefined;
+        setMaw(undefined);
+        inside.trackIncoming();
+
+        expect(alerts.tracking).toBeUndefined();
+    });
+});
+
+describe('FrameSystems, the pace', () => {
+    it('slows the world while the head swings a long way round, never under reduced motion', () => {
+        const swing = setup();
+        swing.host.player.parallax.swinging = true;
+        for (let i = 0; i < 60; i++) swing.inside.keepPace(1 / 30);
+        expect(swing.frames.pace.now).toBeCloseTo(0.5, 2);
+        swing.host.player.parallax.swinging = false;
+        for (let i = 0; i < 60; i++) swing.inside.keepPace(1 / 30);
+        expect(swing.frames.pace.now).toBeCloseTo(1, 2);
+        const reduced = setup({ reduced: true });
+        reduced.host.player.parallax.swinging = true;
+        for (let i = 0; i < 60; i++) reduced.inside.keepPace(1 / 30);
+
+        expect(reduced.frames.pace.now).toBe(1);
+    });
+});

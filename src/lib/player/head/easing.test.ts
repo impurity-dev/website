@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Pose } from '#lib/engine/cameras/director';
 import { bearing } from '#lib/engine/cameras/head';
-import { Gaze, settle, smoother } from './easing';
+import { Gaze, lookGoal, settle, smoother } from './easing';
 
 const ahead: Pose = { position: [0, 5, 0], target: [10, 5, 0] };
 const turned = (yawDegrees: number): Pose => {
@@ -89,5 +89,25 @@ describe('Gaze', () => {
         run(gaze, 0.5, turned(60), true);
         gaze.clear();
         expect(gaze.step({ delta: 1 / 60, goal: ahead, ahead, engaged: false, reduced: false })).toBe(ahead);
+    });
+});
+
+describe('lookGoal', () => {
+    const pose: Pose = { position: [0, 0, 0], target: [0, 0, 10] };
+    const point: [number, number, number] = [30, 8, 40];
+
+    it('puts the centre of the view exactly on a point, which is how a person is looked at', () => {
+        const goal = bearing(lookGoal(pose, point, false));
+        const want = bearing({ position: pose.position, target: point });
+
+        expect(goal.yaw).toBeCloseTo(want.yaw, 6);
+        expect(goal.pitch).toBeCloseTo(want.pitch, 6);
+    });
+
+    it('comes round to a named place most of the way, not all of it', () => {
+        const goal = bearing(lookGoal(pose, point, true));
+        const want = bearing({ position: pose.position, target: point });
+
+        expect(Math.abs(goal.yaw - want.yaw)).toBeGreaterThan(0.01);
     });
 });

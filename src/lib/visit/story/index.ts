@@ -6,3 +6,4 @@ export { Story, STORY } from './story';
 export type { Reply, Station, StoryFact, Where } from './story';
 export type { OpeningCommands, OpeningEvents, OpeningReplies, StoryEvents } from './messages';
 export { serveOpening } from './serve';
+export type { ShotPhase, ThreatKind } from './chase/shot';

@@ -10,6 +10,9 @@ import { worldToScreen, type ScreenPoint, type View } from '#lib/engine/scene/fr
 import type { Marker, PlacedMarker, Sight } from '#lib/engine/scene/realm';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { WAY, type Hold } from '#lib/player/head';
+import type { ShotPhase, ThreatKind } from '#lib/visit/story';
+import type { AlertKind } from '#lib/kit/alert';
+import type { ActiveAlert } from './alert/visor-alerts';
 
 /** How far from the middle of the view something can be and still be what is looked at. */
 const REGARD = 0.35;
@@ -55,6 +58,21 @@ export const tagsOf = (view: View, targets: readonly { pid: number; chaser: bool
     }));
 };
 
+/** The shot, at the centre of the screen: which part it is in and how long that part takes (the page animates it). */
+export type ShotCue = { phase: Exclude<ShotPhase, 'idle'>; seconds: number };
+
+/** What comes at you: where it is on screen, or at the edge toward it (an arrow pointing the way to turn). */
+type Threat = { x: number; y: number; off: boolean; kind: ThreatKind; pid: number; seconds: number };
+
+/** Where the shot is aimed: a reticle on each, or at the edge toward it. */
+type Lock = {
+    x: number;
+    y: number;
+    off: boolean;
+    pid: number;
+    /** The outline round the body: its middle and height on screen, in percent. */ body: { y: number; h: number } | undefined;
+};
+
 /** What the visor shows: the way the head points, what it has hold of, and the ways on offer. */
 export type Visor = {
     /** Degrees round from east, 0..359. */
@@ -69,8 +87,47 @@ export type Visor = {
     /** The processes tagged now. */
     tags: Tag[];
     /** The deck's shots: where on screen each lands and leaves from (percent), and which it is. */
-    beams: { x: number; y: number; from: [number, number]; id: number }[];
+    beams: { x: number; y: number; from: [number, number]; id: number; pulse: boolean }[];
+    /** The shot being charged, fired or recharged (none: ready). */
+    shot: ShotCue | undefined;
+    /** What the shot is aimed at, while it is away. */
+    locks: Lock[];
+    /** What is coming at you now, nearest the head first. */
+    threats: Threat[];
+    /** Alerts: a flash, and an arrow at the edge toward where each comes from (`alerts.ts`). */
+    alerts: AlertView[];
+    /** How wrong the visor is, 0 to 1: it rattles, tears and flickers. */
+    glitch: number;
+    /** Where the cursor is on the view, in percent: it goes to what is aimed at. */
+    cursor: { x: number; y: number };
+    /** What is near, on the radar: right and ahead of you, each -1 to 1 across the radar's reach, and what it is. */
+    radar: Blip[];
+    /** What the visor tries to lock on and cannot: where on screen. */
+    tracking: { x: number; y: number; off: boolean; status?: 'null'; pid?: number } | undefined;
 };
+
+/** What the radar shows of what is about you. */
+/** `npc`: someone about their business (white). `enemy`: a process after you (red). `threat`: one coming for you now. `scan`: what the visor scans (orange). `way`: a way to run. */
+export type BlipKind = 'npc' | 'enemy' | 'threat' | 'scan' | 'way';
+export type Blip = { x: number; y: number; kind: BlipKind; /** Out past the radar's reach, held at its edge. */ far: boolean };
+
+/** How fast the cursor goes to what it is aimed at (a share of the way a second, as an exponential: quick, then easing in). */
+const CURSOR_RATE = 9;
+
+/** How far the radar sees (the world's units). */
+export const RADAR_REACH = 80;
+
+/** Where `at` is on the radar, from `from` looking along `yaw`: to the right and ahead, in the radar's own unit. */
+export const blipOf = (from: Vec3Tuple, yaw: number, at: Vec3Tuple, kind: BlipKind): Blip => {
+    const [dx, dz] = [at[0] - from[0], at[2] - from[2]];
+    const reach = Math.hypot(dx, dz);
+    const a = Math.atan2(dz, dx) - yaw;
+    const k = Math.min(1, reach / RADAR_REACH);
+    return { x: Math.round(-Math.sin(a) * k * 100) / 100, y: Math.round(Math.cos(a) * k * 100) / 100, kind, far: reach > RADAR_REACH };
+};
+
+/** An alert as drawn: its kind, how much of it is left (1 just raised to 0 over), and where it points (none: all round). */
+type AlertView = { id: number; kind: AlertKind; level: number; at: { x: number; y: number; off: boolean } | undefined };
 
 export type MarkerListener = (markers: PlacedMarker[]) => void;
 export type VisorListener = (visor: Visor) => void;
@@ -118,10 +175,29 @@ export const aimOf = (view: View, at: Vec3Tuple, label: string, held: number): A
     };
 };
 
+/** How far a body reaches above and below its middle (the point the deck aims at), in the world's units. */
+const BODY = { above: 2.4, below: 4.6 } as const;
+
 /** Where the glove's beam lands on screen (at the edge toward it, off the view). */
-const beamOf = (view: View, { at, id }: { at: Vec3Tuple; id: number }, from: [number, number]) => {
+const beamOf = (view: View, { at, id, pulse = false }: { at: Vec3Tuple; id: number; pulse?: boolean }, from: [number, number]) => {
     const { x, y } = aimOf(view, at, '', 0);
-    return { x, y, id, from: from.map((v) => Math.round(v * 10) / 10) as [number, number] };
+    return { x, y, id, pulse, from: from.map((v) => Math.round(v * 10) / 10) as [number, number] };
+};
+
+/** Where a body about `at` (its middle) stands on screen, head to foot: its middle and height, in percent. */
+const bodyOf = (view: View, at: Vec3Tuple) => {
+    const top = worldToScreen(view, [at[0], at[1] + BODY.above, at[2]]);
+    const foot = worldToScreen(view, [at[0], at[1] - BODY.below, at[2]]);
+    if (top.depth <= 0 || foot.depth <= 0) return undefined;
+    return { y: percent(-(top.at[1] + foot.at[1]) / 2), h: Math.round(Math.min(90, Math.abs(top.at[1] - foot.at[1]) * 50) * 10) / 10 };
+};
+
+const NO_ALERTS = { active: [], glitch: 0, tracking: undefined } as const;
+
+/** Where `at` is on screen, or at the edge toward it. */
+const whereOn = (view: View, at: Vec3Tuple) => {
+    const { x, y, off } = aimOf(view, at, '', 0);
+    return { x, y, off };
 };
 
 /** Calls `tell` only when what it is given differs from last time. */
@@ -149,6 +225,17 @@ export class Hud {
     /** The processes last told of. */
     private pids = '';
 
+    /** Where the cursor is on the view (percent): it travels to what is aimed at, and back to the middle. */
+    private cursor = { x: 50, y: 50 };
+
+    /** The cursor a frame on: eased toward `goal` (none: the middle), at once under reduced motion. */
+    private cursorOf = (goal: { x: number; y: number } | undefined, wall: number, reduced: boolean) => {
+        const to = goal ?? { x: 50, y: 50 };
+        const k = reduced ? 1 : 1 - Math.exp(-wall * CURSOR_RATE);
+        this.cursor = { x: this.cursor.x + (to.x - this.cursor.x) * k, y: this.cursor.y + (to.y - this.cursor.y) * k };
+        return { x: Math.round(this.cursor.x * 10) / 10, y: Math.round(this.cursor.y * 10) / 10 };
+    };
+
     constructor(private readonly props: HudProps) {
         this.markers = onChange(props.listeners.markers);
         this.visor = onChange(props.listeners.visor);
@@ -173,7 +260,14 @@ export class Hud {
         targets = [],
         shots = [],
         from = [84, 102],
-        zoom = 1
+        zoom = 1,
+        shot,
+        locked = [],
+        threats = [],
+        alerts = NO_ALERTS,
+        blips = [],
+        wall = 0,
+        reduced = false
     }: {
         view: View;
         /** What a typed line has the head hold, while at rest. */
@@ -187,11 +281,24 @@ export class Hud {
         /** The processes that may be killed, nearest first. */
         targets?: readonly { pid: number; chaser: boolean; at: Vec3Tuple }[];
         /** The deck's shots, while they last. */
-        shots?: readonly { at: Vec3Tuple; id: number }[];
+        shots?: readonly { at: Vec3Tuple; id: number; pulse?: boolean }[];
         /** Where the deck's emitter is on screen (percent): the shot leaves from it. */
         from?: [number, number];
         /** How many times the view is zoomed in. */
         zoom?: number;
+        /** The shot in hand now, if one is. */
+        shot?: ShotCue;
+        /** Seconds of the wall this frame, and whether less motion is asked for: the cursor's way to what it is aimed at. */
+        wall?: number;
+        reduced?: boolean;
+        /** What is about you, to be placed on the radar. */
+        blips?: readonly { at: Vec3Tuple; kind: BlipKind }[];
+        /** The alerts now raised (`alerts.ts`), what the visor is trying to lock on, and how wrong it is. */
+        alerts?: { active: readonly ActiveAlert[]; glitch: number; tracking: Vec3Tuple | undefined; status?: 'null'; pid?: number };
+        /** What the shot is aimed at. */
+        locked?: readonly { pid: number; at: Vec3Tuple }[];
+        /** What is coming at you, and the seconds until it lands. */
+        threats?: readonly { pid: number; at: Vec3Tuple; kind: ThreatKind; seconds: number }[];
     }) => {
         const onScreen = (point: Vec3Tuple): ScreenPoint | undefined => {
             const { at, depth } = worldToScreen(view, point);
@@ -204,12 +311,17 @@ export class Hud {
             strength: Math.round(strength * 20) / 20
         });
         let lock: Visor['lock'];
+        /** Whether the lock is of a word being typed (not merely a thing the view has fallen on). */
+        let typed = false;
         let command: string | undefined;
         let key: string | undefined;
         // a way on offer being typed is shown by its own crosshair
         if (held && !held.what.startsWith(WAY)) {
             const at = onScreen(held.at);
-            if (at) lock = place(at, held.what.split('/').pop()!, held.amount);
+            if (at) {
+                lock = place(at, held.what.split('/').pop()!, held.amount);
+                typed = true;
+            }
             key = held.what;
         } else if (looking && !held) {
             let nearest = REGARD;
@@ -236,6 +348,13 @@ export class Hud {
             this.props.events.emit('world.targets', { pids });
         }
         const { yaw, pitch } = bearing(view.pose);
+        const locks = locked.map(({ pid, at }) => {
+            const { x, y, off } = aimOf(view, at, '', 0);
+            return { x, y, off, pid, body: off ? undefined : bodyOf(view, at) };
+        });
+        const tracking = alerts.tracking && { ...whereOn(view, alerts.tracking), status: alerts.status, ...(alerts.pid === undefined ? {} : { pid: alerts.pid }) };
+        // the cursor goes to what is being aimed at (the head is not ours to turn: the cursor does the looking): a scan, a lone shot, or a `cd` look
+        const goal = tracking && !tracking.off ? tracking : locks.length === 1 && !locks[0].off ? locks[0] : typed ? lock : undefined;
         this.visor({
             heading: (Math.round((yaw * 180) / Math.PI) + 360) % 360,
             pitch: Math.round((pitch * 180) / Math.PI),
@@ -246,7 +365,18 @@ export class Hud {
                 tones
             })),
             tags: tagsOf(view, targets),
-            beams: shots.map((shot) => beamOf(view, shot, from))
+            beams: shots.map((one) => beamOf(view, one, from)),
+            shot,
+            locks,
+            alerts: alerts.active.map(({ id, kind, at, left, total }) => ({ id, kind, level: Math.round((left / total) * 20) / 20, at: at && whereOn(view, at) })),
+            glitch: alerts.glitch,
+            radar: blips.map(({ at, kind }) => blipOf(view.pose.position, yaw, at, kind)),
+            tracking,
+            cursor: this.cursorOf(goal, wall, reduced),
+            threats: threats.map(({ pid, at, kind, seconds }) => {
+                const { x, y, off } = aimOf(view, at, '', 0);
+                return { x, y, off, kind, pid, seconds: Math.round(seconds * 10) / 10 };
+            })
         });
     };
 }

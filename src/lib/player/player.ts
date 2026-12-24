@@ -242,7 +242,12 @@ export class Player extends Lifecycle {
      * The deck arm fires, at `at` on the view (in the unit square) or straight ahead; several in
      * one frame (`pkill`) sweep the pack.
      */
-    fire = (at?: [number, number]) => this.body?.act(this.firing++ ? 'spray' : 'fire', at);
+    fire = (at?: [number, number], pulse = false) => {
+        // a pulse is one blast, however many it takes
+        if (pulse && this.firing) return;
+        this.parallax.recoil();
+        this.body?.act(this.firing++ ? 'spray' : 'recoil', at);
+    };
 
     private moved = (move: BodyMove, seconds?: number, way?: string) => {
         this.body?.move(move, seconds);

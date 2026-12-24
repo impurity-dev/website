@@ -91,7 +91,7 @@ export class StreetSet extends Lifecycle {
     readonly airAt: Vec3Tuple = standAt('mouth').position;
     /** Who is out in the street, people and dogs: where they are, and how they are drawn. */
     readonly parts: StreetParts;
-    private readonly people: StreetPeople;
+    readonly people: StreetPeople;
     readonly folk: InstanceType<typeof Crowd>;
     private readonly flyers = [...hoverCars(), ...drones()];
     /** The chase's cinematic moments (`spectacle.ts`): their movers, and the one playing now. */
@@ -184,7 +184,7 @@ export class StreetSet extends Lifecycle {
         this.steadyLight = props.settings.reducedMotion;
         this.looks = new Looks({ seed: WALK_SEED + 1, reduced: this.steadyLight });
         this.cubes = cubes;
-        this.fightFx = new FightFx({ pack: this.pack, steady: this.steadyLight });
+        this.fightFx = new FightFx({ pack: this.pack, steady: this.steadyLight, takes: { begin: (id, at) => this.parts.dissolve.begin(id, at) } });
         this.people = new StreetPeople({ host: this });
         this.parts = buildStreetParts({
             own: this.own,
@@ -405,15 +405,12 @@ export class StreetSet extends Lifecycle {
     };
 
     /**
-     * The mouth breaking out, before any other moment, or the moment playing: where the eyes would
-     * go for it, and how long it has left (none: neither is).
+     * The mouth breaking out (`maw`: the visor tries to lock on it), before any other moment, or the moment playing:
+     * where the eyes would go for it, and how long it has left (none: neither is).
      */
     sight = () => {
         const maw = this.shown ? mouthSeen(this.at, this.momentClock.seconds) : undefined;
-        if (maw) {
-            const [u, y, s] = maw.at;
-            return { at: streetPoint(s, u, y), left: maw.left, t: maw.t };
-        }
+        if (maw) return { at: streetPoint(maw.at[2], maw.at[0], maw.at[1]), left: maw.left, t: maw.t, maw: true };
         // off the wrecked car's end: look back at it going
         const { left, slid } = this.train;
         if (left !== undefined && left < LOOK_BACK)
@@ -440,11 +437,11 @@ export class StreetSet extends Lifecycle {
     /** The processes as they are now. */
     husks = (list: readonly Husk[]) => this.fightFx.husks(list);
 
-    /** The deck's shots while they last: where each lands, and which it is (for the visor). */
-    shot = () => this.fightFx.shot();
-
     /** Those that may be killed, each where it is drawn: the nearest first, the pack before the rest. */
     targets = () => this.fightFx.targets(this.eye);
+
+    /** Where the first walk's man is while he looks at you (none: not seen). */
+    manAt = (shown?: boolean) => this.people.manAt(shown);
 
     /** Something done in the opening: caught in the chase; in the fall, an attack dodged or landed. */
     acted = (deed: Deed) => this.people.acted(deed);
@@ -610,6 +607,7 @@ export class StreetSet extends Lifecycle {
         this.parts.crowd.update(dt, this.people.crowdStances());
         this.people.chase(dt);
         this.fightFx.step(dt);
+        this.parts.dissolve.step(dt);
         // what is up in the air stays; what is on the ground goes with the crowd
         this.parts.life.update(dt, (mover, at) => this.rats.hidden(mover, this.walk, this.parts.life.clock) || (at[1] < LOW && this.people.gone(mover.seed)));
         // its adverts of light go out once the city has woken

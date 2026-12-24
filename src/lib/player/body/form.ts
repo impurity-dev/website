@@ -4,6 +4,7 @@
  * powers on, its lamps lit one by one up the arm. Pure, and mirrored by the `arms` shaders (a
  * test keeps the numbers equal).
  */
+import { BEAM_COLOUR } from '#lib/engine/effects/beam-colour';
 import { BUILD } from '#lib/engine/effects/build';
 
 /** How long each part takes, in seconds: the first time in a visit, and each time after. */
@@ -18,7 +19,7 @@ export type FormPace = keyof typeof FORM;
 export const FORM_JITTER = 0.06;
 
 /** The green the arms are built in: the deck's own. */
-export const FORM_GREEN = [0.15, 1.4, 0.7] as const;
+export const FORM_GREEN = BEAM_COLOUR.hdr;
 
 /** When the front reaches a cube `along` the arm (0 elbow .. 1 fingertips), at most. */
 export const formedAt = (along: number, build: number) => along * build + FORM_JITTER;

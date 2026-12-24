@@ -22,7 +22,7 @@ const peopleOf = (look: LookView, extra: Record<string, unknown> = {}) => {
         steadyLight: false,
         idle: () => 4,
         fallen: () => false,
-        fightFx: { process: (stance: Stance) => stance },
+        fightFx: { process: (stance: Stance) => stance, isHusk: () => false },
         ...extra
     };
     return new StreetPeople({ host: host as unknown as StreetSet });
@@ -43,9 +43,51 @@ describe('the arcade people who look', () => {
         for (const s of stances) expect(s.glare).toBeUndefined();
     });
 
+    describe('the people about, for the radar', () => {
+        it('counts those drawn about their business, not the processes, and not the walk’s man', () => {
+            const people = peopleOf(NONE);
+            people.regularStances();
+            const about = people.npcs();
+
+            expect(about.length).toBeGreaterThan(5);
+            expect(about.length).toBeLessThan(PEOPLE.length);
+        });
+    });
+
     describe('the man of the first walk', () => {
         const man = (seen: number[], tear = 0) => peopleOf(NONE, { walk: { seen, tear } }).regularStances();
         const zeros = [0, 0, 0, 0, 0, 0, 0];
+
+        it('says where he is while the walk holds you at an alley: the leaning man in the first, the post he is under or was last under in the second', () => {
+            const at = (node: string, holding: boolean, seen: number[]) => {
+                const people = peopleOf(NONE, { walk: { node, holding, seen, tear: 0 } });
+                people.regularStances();
+                return people.manAt();
+            };
+            const first = at('firstEyes', true, zeros);
+            const farthest = at('secondStop', true, zeros);
+            const nearer = at('secondFlash', true, [0, 0, 1, 0, 0, 0, 0]);
+
+            expect(first).toBeDefined();
+            expect(farthest).toBeDefined();
+            expect(nearer).toBeDefined();
+            expect(nearer).not.toEqual(farthest);
+            // not while walking, and not before a post has been lit
+            expect(at('start', false, zeros)).toBeUndefined();
+        });
+
+        it('has his own body as cubes, a little puffed out, for the scan to lie over, only while the walk holds you at him', () => {
+            const body = (holding: boolean) => {
+                const people = peopleOf(NONE, { walk: { node: 'firstEyes', holding, seen: [1, 0, 0, 0, 0, 0, 0], tear: 0 } });
+                people.regularStances();
+                return people.manBody();
+            };
+            const held = body(true);
+
+            expect(held).toBeDefined();
+            expect(held!.matrices.length).toBeGreaterThan(16 * 5);
+            expect(body(false)).toBeUndefined();
+        });
 
         it('leans on the wall smoking, seen, his head about its own business, till the walk has him look round', () => {
             const stance = man(zeros)[MAN.leaning];

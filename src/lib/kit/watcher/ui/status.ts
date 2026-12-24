@@ -33,6 +33,19 @@ const stateOf = ({ traced, encounter, phase, ghost }: WatcherSnapshot): HudState
     return phase === 'stirring' ? 'noticed' : 'secure';
 };
 
+/** The colour the top right panel wears for each state (owner, 2026-12-23): green at rest (the heartbeat too), then amber, orange, red; the visor itself keeps its own colour. */
+const PANEL_TONES: Record<HudState, string> = {
+    secure: '#4cf28a',
+    noticed: '#ffc23a',
+    scanning: '#ff7a2a',
+    exposed: '#ff2a3c',
+    traced: '#ff2a3c',
+    ghost: '#a79fd0'
+};
+
+/** The panel's colour for a status: red too when unseen but one miss from the end, as the panel is. */
+export const panelTone = ({ state, critical }: HudStatus): string => (critical && state === 'secure' ? PANEL_TONES.exposed : PANEL_TONES[state]);
+
 export const hudStatus = (snapshot: WatcherSnapshot): HudStatus => {
     const state = stateOf(snapshot);
     const critical = !snapshot.ghost && !snapshot.traced && snapshot.integrity <= RULES.damage;

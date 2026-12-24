@@ -264,7 +264,8 @@ export class Game {
 
     /** The page's clock: a frame of `wall` seconds. The visit runs on in fixed steps of it. */
     tick = (wall: number) => {
-        if (this.scans.is('running')) return;
+        // (the menu on the wrist deck pauses the game behind it)
+        if (this.scans.is('running') || this.wrist.state === 'menu') return;
         this.loop.advance(wall);
         this.count++;
         this.watching.forEach((run) => run(this.count));

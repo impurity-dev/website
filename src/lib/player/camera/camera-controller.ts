@@ -76,6 +76,10 @@ export class CameraController extends Lifecycle {
     setPose = (base: Pose, control = 1) => this.rig?.setPose(base, control);
 
     setRoll = (roll: number) => this.rig?.setRoll(roll);
+    /** How far the view is rolled now (radians). */
+    get roll() {
+        return this.rig?.rolled ?? 0;
+    }
 
     get fov() {
         return this.rig!.fov;

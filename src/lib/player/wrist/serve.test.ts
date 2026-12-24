@@ -11,21 +11,21 @@ const setup = () => {
     const commands = new CommandBus<WristCommands>();
     const events = new EventBus<WorldEvents & WatcherEvents & WristEvents>();
     const deck = new WristDeck();
-    const changed: boolean[] = [];
-    events.on('wrist.changed', ({ raised }) => changed.push(raised));
+    const changed: string[] = [];
+    events.on('wrist.changed', ({ page }) => changed.push(page ?? 'down'));
     const stop = serveWrist(commands, events, deck);
     return { commands, events, deck, changed, stop };
 };
 
 describe('serveWrist', () => {
-    it('raises and lowers the deck on command, announcing each change once', () => {
+    it('raises, turns and lowers the deck on command, announcing each change once, and which page it is on', () => {
         const { commands, deck, changed } = setup();
         commands.dispatch('wrist.look', { page: 'menu' });
         commands.dispatch('wrist.look', { page: 'talk' });
         commands.dispatch('wrist.away', {});
 
         expect(deck.raised).toBe(false);
-        expect(changed).toEqual([true, false]);
+        expect(changed).toEqual(['menu', 'talk', 'down']);
     });
 
     it('keeps what the terminal printed on the feed', () => {

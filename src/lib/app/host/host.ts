@@ -3,6 +3,8 @@ import type { AttackId } from '#lib/content/attacks';
 import type { Deed } from '#lib/kit/explore';
 import { Registry } from '#lib/core/lifecycle/registry';
 import type { Vec3Tuple } from '#lib/engine/math/math';
+import { bearing } from '#lib/engine/cameras/head';
+import type { AlertKind } from '#lib/kit/alert';
 import type { Mood } from '#lib/engine/effects/turn';
 import type { Step } from '#lib/engine/scene/realm';
 import type { GestureName } from '#lib/engine/cameras/gesture-name';
@@ -24,7 +26,7 @@ import { FrameSystems, SYSTEMS } from './frame-systems';
 import { buildWorld, type WorldAssets } from './world-build';
 import { worldToScreen } from '#lib/engine/scene/framing';
 import { Walk, WALK_SEED, WRECK_WAY, type ChaseWay, type Husk, type Regard } from '#lib/visit/street';
-import { TUTORIAL } from '#lib/visit/story';
+import { TUTORIAL, type ShotPhase, type ThreatKind } from '#lib/visit/story';
 import { BASE_FOV } from '#lib/engine/scene/transition';
 import { Player, type WristListener } from '#lib/player/world';
 import type { ArmActName } from '#lib/player/body';
@@ -39,6 +41,8 @@ import { Intro, type IntroListener } from '#lib/app/host/arrival/arrival-intro';
 import { HuntRig } from './hunt-rig';
 import { eraAt } from '#lib/app/host/arrival/arrival-era';
 import type { WorldParts } from './host-parts';
+import { Alerts } from '#lib/app/host/visor/alert/visor-alerts';
+import { alertLine, shotLine, trackLine } from '#lib/app/host/visor/alert/visor-log';
 import { Hud, type MarkerListener, type VisorListener } from '#lib/app/host/visor/hud';
 import { Warp, type CoverListener } from '#lib/app/host/arrival/arrival-warp';
 import { withDefaults, type Resolved } from '#lib/core/lifecycle/props';
@@ -131,6 +135,11 @@ export class WorldHost extends HostBase {
     street: StreetSet | undefined;
     /** The turned as processes, as the story has them (kept for a street not yet built). */
     private husked: readonly Husk[] = [];
+    /** What is wrong around you, told over the bus (`alert.raised`): the visor flashes, points and glitches. */
+    readonly alerts = new Alerts();
+    /** The shot in hand (none: ready), and what is coming at you: the visor draws both. */
+    shot: { phase: Exclude<ShotPhase, 'idle'>; seconds: number; slots: readonly number[]; punch: boolean } | undefined;
+    incoming: { slots: readonly number[]; kind: ThreatKind; seconds: number } | undefined;
     /** In the chase: the ways on offer, aimed at with crosshairs. */
     offered: readonly ChaseWay[] | undefined;
     /** The colours of those pointing down each of them. */
@@ -296,10 +305,12 @@ export class WorldHost extends HostBase {
         if (deed.verb === 'glance') this.player.parallax.glance();
         // grabbed: round at once to what has you
         if (deed.verb === 'strike' && deed.thing === 'grab') this.player.parallax.grab();
+        // hit or grabbed: the visor flashes red
+        if (deed.verb === 'hit' || (deed.verb === 'strike' && deed.thing === 'grab')) this.alerted({ kind: 'hit' });
         // the deck: a target behind you gets a look back, so the shot is seen to land
         if (deed.verb === 'zap' && deed.detail !== undefined) {
             this.sight(deed.detail);
-            this.fire(deed.detail);
+            this.fire(deed.detail, deed.pulse);
         }
         const act = ARM_DEEDS[deed.verb]?.(deed.thing);
         if (act) this.armAct(act);
@@ -310,14 +321,50 @@ export class WorldHost extends HostBase {
      * The deck arm fires at a target: aimed at where it is on the view (ahead, if it is not on
      * it); several in one go (`pkill`) sweep the pack.
      */
-    private fire = (slot: number) => {
-        const target = this.street?.targets().find((t) => t.slot === slot);
+    private fire = (slot: number, pulse = false) => {
+        const where = pulse ? undefined : this.street?.fightFx.where(slot);
         let at: [number, number] | undefined;
-        if (target && this.player.ready) {
-            const seen = worldToScreen(this.view(this.player.camera.fov), target.at);
+        // a lone shot is aimed at its target; a pulse leaves the glove in every direction
+        if (where && this.player.ready) {
+            const seen = worldToScreen(this.view(this.player.camera.fov), where);
             if (seen.depth > 0) at = [(seen.at[0] + 1) / 2, (1 - seen.at[1]) / 2];
         }
-        this.player.fire(at);
+        this.player.fire(at, pulse);
+    };
+
+    /** The shot moves on: the visor charges at the centre, and locks on what it is at. */
+    shotted = ({ phase, seconds, slots, punch }: { phase: ShotPhase; seconds: number; slots: readonly number[]; punch: boolean }) => {
+        this.shot = phase === 'idle' ? undefined : { phase, seconds, slots, punch };
+        if (!punch) this.log(shotLine(phase, this.husked.find((h) => h.slot === slots[0])?.pid));
+    };
+
+    /** Something around you tells the visor (`alert.raised`): it shows it, and logs it with the bearing it points. */
+    alerted = (alert: { kind: AlertKind; at?: Vec3Tuple; seconds?: number }) => {
+        this.alerts.raise(alert);
+        const from = this.player.pose().position;
+        const yaw = alert.at && bearing({ position: from, target: alert.at }).yaw;
+        this.log(alertLine(alert.kind, yaw === undefined ? undefined : ((Math.round((yaw * 180) / Math.PI) % 360) + 360) % 360));
+    };
+
+    /** The visor is trying to lock on `at` (none: let go; `pid`: a process coming at you); the log says when it began and when it was lost. */
+    tracked = (at: Vec3Tuple | undefined, status?: 'null', pid?: number) => {
+        const was = this.alerts.tracking !== undefined;
+        const wasNull = this.alerts.trackStatus === 'null';
+        const wasPid = this.alerts.trackedPid;
+        this.alerts.track(at, status, pid);
+        if (!!at !== was) this.log(trackLine(!!at, at ? pid : wasPid));
+        if (status === 'null' && !wasNull) this.log('TRK · NULL TARGET · NOTHING THERE');
+    };
+
+    /** A line of the system log: printed on the wrist deck's feed. */
+    log = (text: string | undefined) => text && this.events.emit('terminal.printed', { kind: 'system', text });
+
+    /** Something is coming at you (none in `slots`: nothing now): the visor points at it. */
+    comes = (incoming: { slots: readonly number[]; kind: ThreatKind; seconds: number }) => {
+        this.incoming = incoming.slots.length ? incoming : undefined;
+        // danger coming: a warning, with an arrow toward where it comes from
+        const from = incoming.slots.length ? this.street?.fightFx.where(incoming.slots[0]) : undefined;
+        if (incoming.slots.length) this.alerted({ kind: 'warning', at: from, seconds: Math.min(incoming.seconds, 1.6) });
     };
 
     /** The turned as processes, as they are now. */
@@ -328,10 +375,10 @@ export class WorldHost extends HostBase {
 
     /** Look back at the process in `slot`, if it is behind the head. */
     private sight = (slot: number) => {
-        const target = this.street?.targets().find((t) => t.slot === slot);
-        if (!target || !this.player.ready || this.player.parallax.looking) return;
+        const at = this.street?.fightFx.where(slot);
+        if (!at || !this.player.ready || this.player.parallax.looking) return;
         const view = this.view(this.player.camera.fov);
-        if (worldToScreen(view, target.at).depth <= 0) this.player.parallax.grab();
+        if (worldToScreen(view, at).depth <= 0) this.player.parallax.grab();
     };
 
     /** A moment the realm you are in shows its own way. */
@@ -482,7 +529,11 @@ export class WorldHost extends HostBase {
     systems = () => this.loop.frame.names();
 
     /** The wrist deck is to be held up, or let down. */
-    wrist = (up: boolean) => this.player.raise(up);
+    wrist = (up: boolean, menu = false) => {
+        this.player.raise(up);
+        // in the menu the game is paused behind you: the world stands still while you choose
+        this.frames.paused = menu;
+    };
 
     /** Play the arrival from the top, wherever the camera is now. */
     playIntro = (options: { reduced?: boolean; onEnd?: () => void } = {}) => this.intro.play(options);
@@ -518,7 +569,9 @@ export class WorldHost extends HostBase {
     view = (fov: number, exact = false) => ({
         pose: this.player.pose(),
         fov,
-        aspect: exact ? this.aspect : Math.max(0.5, (this.canvas.clientWidth || 16) / (this.canvas.clientHeight || 9))
+        aspect: exact ? this.aspect : Math.max(0.5, (this.canvas.clientWidth || 16) / (this.canvas.clientHeight || 9)),
+        // the lean of a run rolls the view: what is placed on it rolls with it
+        roll: this.player.camera.roll
     });
 
     private show = (realm: Realm) => {

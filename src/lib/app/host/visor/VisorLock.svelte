@@ -1,65 +1,122 @@
-<!-- Closing in on a thing as the typing grows sure of it. -->
+<!-- Closing in on a thing as the typing grows sure of it; and the reticles of what a shot is aimed at. -->
 <script lang="ts">
     import type { Visor } from '#lib/app/host/host';
+    import VisorLockOn from '#lib/app/host/visor/lockon/VisorLockOn.svelte';
 
-    let { lock }: { lock: NonNullable<Visor['lock']> } = $props();
+    let { sees }: { sees: Visor } = $props();
+    const lock = $derived(sees.lock);
+    /**
+     * Each process the visor has hold of, one lock each, keyed by its pid: one coming at you is scanned and locked as the
+     * alleys' man is (`scan`); a shot at it turns that same lock into the attack (no new icon), and one shot at unscanned
+     * goes straight to the attack's quick lock.
+     */
+    const holds = $derived.by(() => {
+        const t = sees.tracking;
+        const scanned =
+            t?.pid !== undefined && !sees.locks.some((l) => l.pid === t.pid) ? [{ x: t.x, y: t.y, off: t.off, pid: t.pid, body: undefined, mode: 'scan' as const }] : [];
+        return [...sees.locks.map((l) => ({ ...l, mode: 'attack' as const })), ...scanned];
+    });
+    /** How a reticle at the edge points: out toward where its target is. */
+    const toward = (x: number, y: number) => `${(Math.atan2(y - 50, x - 50) * 180) / Math.PI}deg`;
 </script>
 
-<div class="lock" style:left="{lock.x}%" style:top="{lock.y}%" style:--sure={lock.strength}>
-    <span class="box"></span>
-    <span class="name">{lock.label}</span>
-</div>
+{#if lock}
+    <VisorLockOn x={lock.x} y={lock.y} mode="look" strength={lock.strength} label={lock.label} />
+{/if}
+
+<!-- the shot's aim: the same lock-on as everything the visor takes hold of, red for an enemy, locking quickly -->
+{#each holds as aim (aim.pid)}
+    <VisorLockOn
+        x={aim.x}
+        y={aim.y}
+        off={aim.off}
+        mode={aim.mode}
+        phase={aim.mode === 'attack' ? (sees.shot?.phase ?? 'dissolving') : 'locked'}
+        label={String(aim.pid)}
+        toward={toward(aim.x, aim.y)}
+        pid={aim.pid}
+    >
+        <!-- the charge is full: READY flashes beside the lock -->
+        {#if sees.shot?.phase === 'holding' || sees.shot?.phase === 'firing'}
+            <span class="ready">READY</span>
+        {/if}
+    </VisorLockOn>
+    <!-- the body picked out, head to foot, while the shot locks and holds (the dissolve is the erasing, nothing round it) -->
+    {#if aim.body && (sees.shot?.phase === 'charging' || sees.shot?.phase === 'holding')}
+        <div class="outline {sees.shot?.phase ?? 'charging'}" style:left="{aim.x}%" style:top="{aim.body.y}%" style:--h="{aim.body.h}%" data-pid={aim.pid}></div>
+    {/if}
+{/each}
 
 <style>
-    /* closing in on a thing as the typing grows sure of it */
-    .lock {
+    .ready {
         position: absolute;
-        transform: translate(-50%, -50%);
-        opacity: calc(0.25 + var(--sure) * 0.75);
-    }
-    .box {
-        display: block;
-        width: calc(6.5rem - var(--sure) * 3.5rem);
-        height: calc(6.5rem - var(--sure) * 3.5rem);
-        border: 1px solid #7ff6ff;
-        clip-path: polygon(
-            0 0,
-            28% 0,
-            28% 2px,
-            2px 2px,
-            2px 28%,
-            0 28%,
-            0 72%,
-            2px 72%,
-            2px calc(100% - 2px),
-            28% calc(100% - 2px),
-            28% 100%,
-            72% 100%,
-            72% calc(100% - 2px),
-            calc(100% - 2px) calc(100% - 2px),
-            calc(100% - 2px) 72%,
-            100% 72%,
-            100% 28%,
-            calc(100% - 2px) 28%,
-            calc(100% - 2px) 2px,
-            72% 2px,
-            72% 0,
-            100% 0,
-            100% 100%,
-            0 100%
-        );
-        border-width: 2px;
-        box-shadow: 0 0 14px rgb(127 246 255 / calc(var(--sure) * 0.6));
-    }
-    .name {
-        position: absolute;
-        top: 100%;
-        left: 50%;
-        transform: translate(-50%, 0.25rem);
+        left: 4.2rem;
+        top: 0;
+        translate: 0 -50%;
         white-space: nowrap;
-        padding: 0.05rem 0.4rem;
-        background: rgb(4 10 12 / 0.8);
-        font-size: 0.7rem;
-        letter-spacing: 0.15em;
+        font-size: 0.8rem;
+        letter-spacing: 0.3em;
+        color: #fff;
+        text-shadow: 0 0 10px var(--enemy);
+        animation: ready-flash 0.16s steps(2) infinite;
+    }
+    @keyframes ready-flash {
+        50% {
+            opacity: 0.25;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .outline,
+        .ready {
+            animation: none !important;
+        }
+    }
+    .outline {
+        --edge: var(--visor, #7ff6ff);
+        position: absolute;
+        height: var(--h);
+        aspect-ratio: 0.42;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        border: 2px solid color-mix(in srgb, var(--edge) 85%, transparent);
+        border-radius: 0.2rem;
+        box-shadow:
+            0 0 14px var(--edge),
+            inset 0 0 18px color-mix(in srgb, var(--edge) 35%, transparent);
+        /* only the corners and the middles of the sides: a cut outline, not a box */
+        mask:
+            linear-gradient(#000 0 0) top left / 28% 28% no-repeat,
+            linear-gradient(#000 0 0) top right / 28% 28% no-repeat,
+            linear-gradient(#000 0 0) bottom left / 28% 28% no-repeat,
+            linear-gradient(#000 0 0) bottom right / 28% 28% no-repeat,
+            linear-gradient(#000 0 0) center left / 6% 20% no-repeat,
+            linear-gradient(#000 0 0) center right / 6% 20% no-repeat;
+    }
+    .outline.holding {
+        --edge: #ffc23a;
+    }
+    .outline.charging,
+    .outline.holding {
+        animation: outline-in 0.25s ease-out both;
+    }
+    .outline.holding {
+        animation:
+            outline-in 0.25s ease-out both,
+            outline-hum 0.12s linear infinite alternate;
+    }
+    @keyframes outline-in {
+        from {
+            opacity: 0;
+            scale: 1.5;
+        }
+        to {
+            opacity: 1;
+            scale: 1;
+        }
+    }
+    @keyframes outline-hum {
+        to {
+            filter: brightness(1.6);
+        }
     }
 </style>

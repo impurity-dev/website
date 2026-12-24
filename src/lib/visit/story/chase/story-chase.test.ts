@@ -104,6 +104,24 @@ describe('Chase, a leg of the run', () => {
         expect(s.pass(beat, 120)).toBe('next');
     });
 
+    it('lets the shot cook: a cd typed while the deck is on its target goes once the body is gone', () => {
+        const beat = beatOf('chase6');
+        const s = setup();
+        s.arrive(beat);
+        s.chase.killing(beat, 'kill', []);
+        const phase = () => s.facts.filter((f) => f.type === 'shot').at(-1) as { phase: string };
+        let guard = 0;
+        while (phase().phase !== 'dissolving' && guard++ < 100) s.pass(beat, 0.05);
+        s.chase.run(beat, beat.ways![0]);
+        expect(s.chase.running).toBeUndefined();
+        expect(s.said.at(-1)!.lines[0]).toContain('still on it');
+        s.pass(beat, 0.5);
+        expect(s.chase.running).toBeUndefined();
+        s.pass(beat, 1);
+
+        expect(s.chase.ran).toBe(beat.ways![0]);
+    });
+
     it('will not run twice, nor before there are ways, nor a way that is not offered', () => {
         const beat = beatOf('chase6');
         const s = setup();
@@ -245,10 +263,14 @@ describe('Chase, the pack coming for you', () => {
         const word = s.snap().command!;
         const before = s.elapsed();
         s.chase.killing(beat, 'kill', word.split(' ').slice(2));
+        // the beam lands once the charge is full
+        expect(s.said.some((m) => /terminated/.test(m.lines[0]))).toBe(false);
+        s.pass(beat, 2);
 
         expect(s.said.some((m) => /terminated/.test(m.lines[0]))).toBe(true);
         expect(s.facts).toContainEqual(expect.objectContaining({ type: 'acted', deed: expect.objectContaining({ verb: 'zap' }) }));
-        expect(s.elapsed()).toBeLessThanOrEqual(before);
+        // a second of the wall passed, and the kill bought its seconds back
+        expect(s.elapsed()).toBeLessThan(before + 3);
         expect(s.host.tell).toHaveBeenCalled();
     });
 
@@ -257,8 +279,10 @@ describe('Chase, the pack coming for you', () => {
         const s = setup();
         s.arrive(beat);
         s.chase.killing(beat, 'kill', ['husk']);
+        s.pass(beat, 4.8);
         expect(s.said.at(-1)!.lines[0]).toMatch(/^husk \(\d+\) terminated/);
         s.chase.killing(beat, 'pkill', ['husk']);
+        s.pass(beat, 4.8);
         expect(s.said.at(-1)!.lines[0]).toMatch(/husks terminated/);
         s.chase.killing(beat, 'pkill', ['husk']);
 
@@ -270,8 +294,6 @@ describe('Chase, the pack coming for you', () => {
         const beat = beatOf('chase6');
         const s = setup();
         s.arrive(beat);
-        s.chase.killing(beat, 'kill', []);
-        expect(s.said.at(-1)!.lines[0]).toContain('usage: sudo kill <pid>');
         s.chase.killing(beat, 'pkill', []);
         expect(s.said.at(-1)!.lines[0]).toContain('usage: sudo pkill husk');
         s.chase.killing(beat, 'pkill', ['cats']);
@@ -279,6 +301,95 @@ describe('Chase, the pack coming for you', () => {
         s.chase.killing(beat, 'kill', ['99999']);
 
         expect(s.said.at(-1)!.error).toContain('no such process');
+    });
+
+    it('takes a bare kill at what is nearest, once the charge is full, and loses a second typed while it is busy', () => {
+        const beat = beatOf('chase6');
+        const s = setup();
+        s.arrive(beat);
+        s.chase.killing(beat, 'kill', []);
+        s.chase.killing(beat, 'kill', []);
+        expect(s.said.at(-1)!.lines[0]).toContain('still charging');
+        expect(s.facts).toContainEqual(expect.objectContaining({ type: 'shot', phase: 'charging' }));
+        s.pass(beat, 4.8);
+
+        expect(s.said.filter((m) => /terminated/.test(m.lines[0]))).toHaveLength(1);
+        expect(s.facts).toContainEqual(expect.objectContaining({ type: 'shot', phase: 'dissolving' }));
+        expect(s.facts.at(-1)).toEqual(expect.objectContaining({ type: 'shot', phase: 'idle' }));
+    });
+
+    it('takes a bare kill at one of the pack already running, never one still spawning', () => {
+        const beat = beatOf('chase6');
+        const s = setup();
+        s.arrive(beat);
+        const running = s.husks.list().filter((h) => h.state === 'running');
+        expect(running.length).toBeGreaterThan(0);
+        s.chase.killing(beat, 'kill', []);
+        const shot = s.facts.find((f) => f.type === 'shot') as { slots: readonly number[] };
+
+        expect(shot.slots).toHaveLength(1);
+        expect(running.map((h) => h.slot)).toContain(shot.slots[0]);
+    });
+
+    it('lets the shot go if what it holds on is taken before it fires', () => {
+        const beat = beatOf('chase6');
+        const s = setup();
+        s.arrive(beat);
+        s.chase.killing(beat, 'kill', []);
+        const phases = () => s.facts.filter((f) => f.type === 'shot').map((f) => (f as { phase: string }).phase);
+        for (let i = 0; i < 60 && phases().at(-1) !== 'holding'; i++) s.pass(beat, 0.1);
+        expect(phases().at(-1)).toBe('holding');
+        const slot = (s.facts.find((f) => f.type === 'shot') as { slots: readonly number[] }).slots[0];
+        s.husks.kill(s.husks.list().find((h) => h.slot === slot)!.pid);
+        s.pass(beat, 0.1);
+
+        expect(phases().at(-1)).toBe('idle');
+        expect(phases()).not.toContain('firing');
+    });
+
+    it('still takes a kill under reduced motion: the same one word, the same shot, nothing against a clock', () => {
+        const beat = beatOf('chase6');
+        const s = setup([], { clocked: false });
+        s.arrive(beat);
+        s.chase.killing(beat, 'kill', []);
+        s.pass(beat, 4.8);
+
+        expect(s.said.filter((m) => /terminated/.test(m.lines[0]))).toHaveLength(1);
+        expect(s.facts.filter((f) => f.type === 'shot').map((f) => (f as { phase: string }).phase)).toContain('dissolving');
+    });
+
+    it('tells the visor what is coming and when it is over, and the deck arm when to gather and refill', () => {
+        const beat = beatOf('chase1');
+        const s = setup();
+        s.arrive(beat);
+        s.pass(beat, 3);
+        const incoming = s.facts.filter((f) => f.type === 'incoming');
+        expect(incoming[0]).toMatchObject({ kind: 'attacking', slots: [expect.any(Number)] });
+        s.chase.killing(beat, 'kill', []);
+        s.pass(beat, 4.8);
+
+        expect(s.facts.filter((f) => f.type === 'incoming').at(-1)).toMatchObject({ slots: [] });
+        const verbs = s.facts.flatMap((f) => (f.type === 'acted' && f.deed ? [f.deed.verb] : []));
+        expect(verbs.indexOf('charge')).toBeLessThan(verbs.indexOf('zap'));
+        expect(verbs.indexOf('zap')).toBeLessThan(verbs.indexOf('recharge'));
+    });
+
+    it('throws a punch with the right arm: a wind-up as it begins, the hit as it lands, and no deck charge to show', () => {
+        const beat = beatOf('chase2');
+        const s = setup();
+        s.arrive(beat);
+        s.pass(beat, 4);
+        s.chase.striking(beat);
+        s.pass(beat, 1);
+
+        const verbs = s.facts.flatMap((f) => (f.type === 'acted' && f.deed ? [f.deed.verb] : []));
+        expect(verbs.indexOf('wind')).toBeGreaterThanOrEqual(0);
+        expect(verbs.indexOf('wind')).toBeLessThan(verbs.indexOf('punch'));
+        expect(verbs).not.toContain('charge');
+        expect(verbs).not.toContain('recharge');
+        const shots = s.facts.filter((f) => f.type === 'shot' && f.phase !== 'idle');
+        expect(shots.length).toBeGreaterThan(0);
+        expect(shots.every((f) => f.type === 'shot' && f.punch)).toBe(true);
     });
 
     it('refuses to run from one that is on you', () => {

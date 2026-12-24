@@ -33,6 +33,8 @@ import { STREET_FRAME } from './layout';
 import { Throat } from '#lib/visit/street/plunge/throat';
 import { riftAt } from '#lib/visit/street/fx/fall';
 import { DebrisEmitter } from '#lib/engine/effects/particles/debris';
+import { Dissolve } from '#lib/engine/effects/particles/shot-dissolve';
+import { TargetField } from '#lib/engine/effects/surface/target-field';
 import { RiftDisc } from '#lib/visit/street/fx/rift';
 import { SIGNS, STALL_STEAM, CAFE_STEAM, CUP_STEAM } from './street';
 
@@ -59,6 +61,10 @@ export type StreetParts = {
     glass: PaneGlass;
     doorGlass: PaneGlass;
     debris: DebrisEmitter;
+    /** What the shot takes, eaten away in the beam's colour. */
+    dissolve: Dissolve;
+    /** What the visor has hold of, outlined in the world: scanned or attacked. */
+    marks: TargetField;
     holograms: Holograms;
     steam: SteamEmitter;
     crema: SteamEmitter;
@@ -268,6 +274,10 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
     own(doorGlass);
     const debris = new DebrisEmitter({ scene, shaders, capacity: 260 });
     own(debris);
+    const dissolve = new Dissolve({ scene, shaders, capacity: 360, reduced: props.steadyLight });
+    own(dissolve);
+    const marks = new TargetField({ scene, shaders });
+    own(marks);
     const holograms = new Holograms({
         scene,
         shaders,
@@ -350,6 +360,8 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         glass,
         doorGlass,
         debris,
+        dissolve,
+        marks,
         holograms,
         steam,
         crema,

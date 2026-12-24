@@ -13,6 +13,9 @@ export const GLANCE_BACK = {
 /** How far round the head is held on one pouncing on you. */
 export const POUNCE_HELD = 0.6;
 
+/** How far round the head turns to what the deck is on: all the way, so the cursor rests on it. */
+export const AIM_HELD = 1;
+
 /** How far round the head turns to one of the chase's moments (something bursting, flying past). */
 export const MOMENT_HELD = 0.4;
 

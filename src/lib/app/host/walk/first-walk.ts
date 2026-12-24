@@ -7,18 +7,19 @@
  */
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import type { EventBus } from '#lib/core/messaging/bus';
+import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { Events } from '#lib/app/stage/messages';
 import type { Player } from '#lib/player/world';
 import type { Regard, Walk, WalkCue } from '#lib/visit/street';
-import { AWAY_CALL } from '#lib/visit/street';
+import { AWAY_CALL, FIX_LINE, LOOK_AT } from '#lib/visit/street';
 import type { StreetSet } from '#lib/visit/street/world';
 
 /** What the walk reaches in the world: the head, the walker, and the street's alleys. */
 type FirstWalkHost = {
-    direct: (look: Regard | undefined) => unknown;
+    direct: (look: Regard | Vec3Tuple | undefined) => unknown;
     player: Pick<Player, 'halt' | 'resume' | 'zoomTo'>;
     /** The street, once it is built. */
-    street: Pick<StreetSet, 'walking' | 'remarked' | 'glitching'> | undefined;
+    street: Pick<StreetSet, 'walking' | 'remarked' | 'glitching' | 'manAt'> | undefined;
 };
 
 export type FirstWalkProps = {
@@ -51,26 +52,42 @@ export class FirstWalk extends Lifecycle {
 
     /** The arcade people's glitch was under way last frame. */
     private tearing = false;
+    /** The visor was trying to lock on the man last frame. */
+    private trying = false;
 
     /** What the walk did that is seen and felt: the sounds, the head drawn off, the panel's nerves. */
     private felt = (cue: WalkCue) => {
         const { events } = this.props;
         // the panel's nerves: harder the nearer he comes (1 to 3)
         const startle = (level: number) => events.emit('watcher.startled', { level: Math.max(1, Math.min(3, Math.round(level))) });
+        // the visor is what tells you where to look: it warns toward the alley and glitches (`alert.raised`)
+        const first = LOOK_AT.lane1;
+        const second = LOOK_AT.lane2;
         if (cue.kind === 'glare') {
             events.emit('walk.felt', { kind: 'glare' });
+            events.emit('alert.raised', { kind: 'glitch', at: first, seconds: 3 });
             startle(3);
         }
         if (cue.kind === 'knock') {
             events.emit('walk.felt', { kind: 'knock' });
+            events.emit('alert.raised', { kind: 'glitch', at: first, seconds: 1.2 });
             startle(1);
+        }
+        // the warning is why you stop: it comes as the walk halts, and the head goes straight to him
+        if (cue.kind === 'notice') {
+            const at = cue.lane === 1 ? first : second;
+            events.emit('alert.raised', { kind: 'warning', at });
+            events.emit('alert.raised', { kind: 'glitch', at, seconds: 2 });
         }
         if (cue.kind === 'away') {
             events.emit('walk.felt', { kind: 'away' });
             events.emit('walk.called', { to: AWAY_CALL });
+            // WINSLOW says he has fixed it: only a glitch, a bug
+            events.emit('walk.spoke', { who: 'butler', text: FIX_LINE });
         }
         if (cue.kind === 'step') {
             events.emit('walk.felt', { kind: 'step', n: cue.n, of: cue.of });
+            events.emit('alert.raised', { kind: 'glitch', at: second, seconds: 1 + cue.n * 0.3 });
             startle(1 + (cue.n / (cue.of - 1)) * 2);
         }
         if (cue.kind === 'tear') {
@@ -90,13 +107,20 @@ export class FirstWalk extends Lifecycle {
             else host.player.resume();
         }
         // held on the alley while the walk has it; given back to what the story had it on after
-        if (view.look) host.direct(view.look as Regard);
+        // the man: from the stop the head is on him at once and the cursor rests on his middle; in the second alley it keeps there
+        // between his steps (no drifting back to the alley and out again)
+        const man = host.street?.manAt();
+        const aim = man ?? (view.look as Regard | undefined);
+        if (aim) host.direct(aim);
         else if (this.looked) host.direct(this.regarded);
-        this.looked = view.look !== undefined;
+        this.looked = aim !== undefined;
         // the visor zooms in on what he is looked at, and lets go of it with him
         host.player.zoomTo(view.zoom);
         host.street?.walking(view, this.typing);
         for (const cue of walk.takeCues()) this.felt(cue);
+        // the visor locks on the man the moment the walk stops, and scans him (the lock-on does not settle)
+        if (man || this.trying) events.emit('alert.tracked', { at: man, status: view.scanning === 'null' ? 'null' : undefined });
+        this.trying = !!man;
         // anyone of the arcade glitching in sight is heard too, as it begins
         const tearing = !!host.street?.glitching();
         if (tearing && !this.tearing) events.emit('walk.felt', { kind: 'tear' });

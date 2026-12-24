@@ -156,11 +156,11 @@ describe('Player', () => {
         player.enter({} as never, {} as never, eyes);
         player.fire([0.5, 0.5]);
         player.fire();
-        expect(body.act.mock.calls.map((c) => c[0])).toEqual(['fire', 'spray']);
+        expect(body.act.mock.calls.map((c) => c[0])).toEqual(['recoil', 'spray']);
         player.update('arms', frame());
         player.fire();
 
-        expect(body.act.mock.calls.at(-1)?.[0]).toBe('fire');
+        expect(body.act.mock.calls.at(-1)?.[0]).toBe('recoil');
     });
 
     it('gives the camera to a trip when it sets off, and takes it back home when it lands', () => {

@@ -1,6 +1,6 @@
 import { createBankedFreeCamera, type BankedFreeCamera, type SceneContext, type Vec3 } from '@babylonjs/lite';
 import { MAX_ELEVATION, MIN_ELEVATION, NO_ORBIT, lookPose, orbitPose, type Orbit, type Pose } from '#lib/engine/cameras/director';
-import { framed } from '#lib/engine/cameras/head';
+import { framed, rolledUp } from '#lib/engine/cameras/head';
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 
 /** Babylon.js UniversalCamera defaults. */
@@ -17,18 +17,6 @@ const LAG = 0.25;
 
 const toVec3 = ([x, y, z]: readonly number[]): Vec3 => ({ x, y, z });
 const approach = (from: number, to: number, a: number) => from + (to - from) * a;
-
-/**
- * The up of a view from `position` to `target` rolled by `roll` radians: + tips it to the right
- * (left-handed: with +z ahead, +x is to the right).
- */
-export const rolledUp = (position: readonly number[], target: readonly number[], roll: number): [number, number, number] => {
-    if (!roll) return [0, 1, 0];
-    const [dx, dz] = [target[0] - position[0], target[2] - position[2]];
-    const flat = Math.hypot(dx, dz) || 1;
-    const [rx, rz] = [dz / flat, -dx / flat];
-    return [rx * Math.sin(roll), Math.cos(roll), rz * Math.sin(roll)];
-};
 
 export type CameraRigProps = {
     scene: SceneContext;
@@ -153,6 +141,11 @@ export class CameraRig {
 
     /** Roll the view by `roll` radians (+ tips it to the right), from the next pose on. */
     setRoll = (roll: number) => void (this.roll = roll);
+
+    /** How far the view is rolled now (radians; + tips it to the right). */
+    get rolled() {
+        return this.roll;
+    }
 
     /** The viewer has turned their head from where the scene has it. */
     get lookedAway() {

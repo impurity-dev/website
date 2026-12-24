@@ -72,11 +72,15 @@ export class WorldRunner extends Lifecycle {
             events.on('opening.paced', ({ rate }) => this.host.paced(rate)),
             events.on('opening.threatened', ({ attack }) => this.host.threatened(attack)),
             events.on('opening.husks', ({ list }) => this.host.husks(list)),
+            events.on('opening.shot', (shot) => this.host.shotted(shot)),
+            events.on('alert.raised', (alert) => this.host.alerted(alert)),
+            events.on('alert.tracked', ({ at, status }) => this.host.tracked(at, status)),
+            events.on('opening.incoming', (incoming) => this.host.comes(incoming)),
             events.on('opening.acted', ({ gesture, deed }) => {
                 if (gesture) this.host.gesture(gesture);
                 if (deed) this.host.acted(deed);
             }),
-            events.on('wrist.changed', ({ raised }) => this.host.wrist(raised)),
+            events.on('wrist.changed', ({ raised, page }) => this.host.wrist(raised, page === 'menu')),
             events.on('arcade.glimpsed', ({ tell }) => this.host.glimpsed(tell)),
             // what the opening has done to a place by now (the street's doors, its camera, its signs)
             events.on('story.beat', ({ beat }) => this.host.beat(beat)),

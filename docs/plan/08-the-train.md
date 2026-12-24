@@ -56,12 +56,22 @@ flowchart TD
 
 - Never changes: content is never locked (`skip`, `ghost`, `blackout`, `/resume`, the prompt); no
 
+## Built on plan 04 (visor, lock, camera)
+
+Plan 04 is finished (owner, 2026-12-23); what it built is in `docs/features/visor.md`, `docs/features/opening.md` and
+`docs/machines/watcher-and-fight.md`. Use these pieces, don't rebuild them:
+
+- **`WRECK-POUNCE` raises a `hit`** (glass flash, visor jolt) as well as the car's `SHAKE`; the car's rock is a roll the visor already projects with (`View.roll`), so locks stay on target.
+- **`WRECK-TENTACLES` and `WRECK-FOES` are the 04 lock.** The close one is scanned and locked by pid (`FrameSystems.trackIncoming`), `kill` turns that lock into the attack, it dissolves with `Dissolve`, and the lens widens round it (`AIM_ROOM`: the aisle is close quarters). Several in front: a sweep (`pkill`) pulses, one lock each.
+- **`WRECK-TURN` and `WRECK-FLYBY` are looks through `Follow`** (spring, `MAX_SWING`, `SWING_PACE` for the long turn), never snaps; the turn's look into the maw below is steep, which the steep rule keeps steady.
+
 ## Tasks
 
 - [ ] **The train, flat.** `WRECK.angle` 0 through the pounce; the run from the leap on (`ways/train.ts`, `moves.ts`); test that the car does not tip on landing and the eyes' path across the roof has no snap.
 - [ ] **Glass and pounce.** The glass roof pane, the pounce's dip and shake (`SHAKE`), the glass breaking into shards, the drop and the get-up; tests of the dip's cap and that the fall through lands in the aisle.
 - [ ] **Slide, turn, tentacles.** `WRECK-SLIDE`, the cinematic turn to the maw, tentacle guys climbing the car, one close one killed by `kill`; tests of the sequence order and the head's return.
 - [ ] **Treadmill.** `TREADMILL`: the aisle's floor, lamps and seats stream rearward at the car's slide speed; test that your net speed along the car is small and forward at every point, never zero for more than a beat.
+- [ ] **The car's fights on the visor.** The pounce raises `hit`; the close tentacle guy and each foe are locked and dissolved as in the chase; tests in `story-chase.test.ts` and `frame-systems.test.ts`.
 - [ ] **Foes, leap, flyby.** `kill` the monsters in front; the leap; the car's flyby with husks on it until it is gone; tests that it ends gone, in the maw.
 - [ ] **Reduced motion.** No violent shake; a test.
 - [ ] **Docs.** `features/opening.md` updated.

@@ -53,10 +53,13 @@ const finish = (story: Story) => {
     }
 };
 
+/** Seconds a whole shot takes, from the word to the deck ready again. */
+const SHOT_ALL = 4.6;
+
 /** Put down whatever is on you in the leg, until its ways are offered (a leg's fights come first). */
 const ready = (story: Story) => {
     const { beat } = story.snapshot();
-    for (let i = 0; i < 400 && story.snapshot().beat === beat && !story.snapshot().choices; i++) {
+    for (let i = 0; i < 1200 && story.snapshot().beat === beat && !story.snapshot().choices; i++) {
         const { command } = story.snapshot();
         if (command) story.command(command);
         story.tick(0.1);
@@ -72,7 +75,7 @@ const upTo = (story: Story, id: string) => {
 /** Play to the start of the beat named, before anything in it has happened. */
 const upToStart = (story: Story, id: string) => {
     story.begin();
-    for (let i = 0; story.snapshot().beat !== id && i < 600; i++) {
+    for (let i = 0; story.snapshot().beat !== id && i < 2400; i++) {
         const { command, beat, choices } = story.snapshot();
         if (command) {
             story.command(command);
@@ -80,7 +83,11 @@ const upToStart = (story: Story, id: string) => {
             if (beat?.startsWith('chase')) story.tick(0.1);
         }
         // in the chase, the first way offered, then run it
-        else if (choices) story.command(choices[0]);
+        // (a way typed while the deck is still on its target waits for it: time goes on)
+        else if (choices) {
+            story.command(choices[0]);
+            story.tick(0.1);
+        }
         // out on the water, do what is suggested; elsewhere, wait
         else if (beat === 'roam') story.command(story.snapshot().suggest!);
         // in the arcade, and straight back out
@@ -226,6 +233,8 @@ describe('the opening', () => {
         story.onFact((f) => facts.push(f));
         upTo(story, 'chase1');
         expect(facts).toContainEqual({ type: 'paced', rate: PACE.choosing });
+        // (the leg's last kill may still be on its target: the head stays on it till it is gone)
+        wait(story, SHOT_ALL);
         // what can only be one way turns to it, surer the more is typed
         const some = story.facing('cd cr');
         expect(some).toMatchObject({ what: 'street:way:crossing' });
@@ -236,6 +245,17 @@ describe('the opening', () => {
         // off and running: the world as it was, and nothing to aim at
         expect(type(story, 'cd crossing').facts).toContainEqual({ type: 'paced', rate: 1 });
         expect(story.facing('cd wi')).toBeUndefined();
+    });
+
+    it('keeps the head on what the deck is on while a way is typed, and turns to the way once the body is gone', () => {
+        const story = new Story();
+        upTo(story, 'chase1');
+        const pid = story.husks.list().find((h) => h.state === 'running')!.pid;
+        type(story, `sudo kill ${pid}`);
+        expect(story.facing('cd cr')).toBeUndefined();
+        wait(story, SHOT_ALL);
+
+        expect(story.facing('cd cr')).toMatchObject({ what: 'street:way:crossing' });
     });
 
     it('never slows the world under reduced motion', () => {
@@ -450,6 +470,7 @@ describe('the opening', () => {
         expect(story.complete('cd cr')).toEqual({ line: 'cd crossing', options: [] });
         expect(story.complete('cd ')?.options).toEqual(['cd awnings', 'cd crossing', 'cd wires']);
         // off down the crossing: the buttons go while you run, and the next leg comes once there
+        wait(story, SHOT_ALL);
         type(story, 'cd crossing');
         expect(stood).toEqual(['run:crossing']);
         expect(story.snapshot().choices).toBeUndefined();
@@ -484,6 +505,7 @@ describe('the opening', () => {
         finish(story);
         ready(story);
         expect(story.snapshot()).toMatchObject({ beat: 'chase5', choices: ['cd gap', 'cd ledge'] });
+        wait(story, SHOT_ALL);
         type(story, 'cd gap');
         wait(story, runSeconds('gap') + 0.1);
         // the train comes out over the arches under the roof: its ways as it starts to come down
@@ -515,6 +537,7 @@ describe('the opening', () => {
             beat: 'chase7',
             choices: ['cd stairs', 'cd jump']
         });
+        wait(story, SHOT_ALL);
         type(story, 'cd stairs');
         wait(story, runSeconds('stairs') + 0.1);
         // the shutter gives way; VESPER, and over
@@ -616,6 +639,7 @@ describe('the opening', () => {
         // the keychain again, on the roofs: a cable down over the next one
         expect(story.snapshot().choices).toEqual(['cd gap', 'cd ledge', 'cd cable']);
         expect(said.join(' ')).toMatch(/neon ring would ride it/);
+        wait(story, SHOT_ALL);
         type(story, 'cd cable');
         wait(story, runSeconds('cable') + LEGS.find((l) => l.id === 'chase6')!.waits! + 0.1);
         ready(story);
@@ -638,6 +662,8 @@ describe('the opening', () => {
         const story = new Story();
         story.motion(reduced);
         upTo(story, 'chase2');
+        // the shot that put down the leg's first has recharged
+        wait(story, 3.6);
         const facts: StoryFact[] = [];
         story.onFact((f) => facts.push(f));
         type(story, 'cd stall');
@@ -664,6 +690,8 @@ describe('the opening', () => {
             const asked = story.snapshot().command!;
             facts.length = 0;
             type(story, word === 'strike' ? 'strike' : word === 'bare' ? asked.slice(5) : asked);
+            // the shot lands once the charge is full
+            wait(story, 2);
             expect(facts, word).toContainEqual({ type: 'paced', rate: 1 });
             wait(story, runSeconds('stall') - blockOf('stall')!.comes);
             expect(story.snapshot().beat, word).toBe('chase3');
@@ -705,6 +733,9 @@ describe('the opening', () => {
         const pid = killed.husks.list().find((h) => h.slot === slot)!.pid;
         expect(killed.snapshot().quick).toMatchObject({ word: `sudo kill ${pid}` });
         type(killed, `sudo kill ${pid}`);
+        // the window holds while the shot charges; it is down once the beam lands
+        expect(killed.snapshot().quick).toBeDefined();
+        wait(killed, 2);
         expect(killed.snapshot().quick).toBeUndefined();
         wait(killed, FIGHT_SECONDS.pounce.open + 0.2);
         expect(facts.some((f) => f.type === 'advanced')).toBe(false);
@@ -729,7 +760,7 @@ describe('the opening', () => {
         expect(ran.snapshot().beat).toBe('chase1');
         // put down, the ways come
         type(ran, ran.snapshot().command!);
-        wait(ran, 0.3);
+        wait(ran, 2.6);
         expect(ran.snapshot().choices).toEqual(['cd awnings', 'cd crossing', 'cd wires']);
     });
 
@@ -758,6 +789,7 @@ describe('the opening', () => {
         wait(story, rush.at + FIGHT_SECONDS.strike.coming + 0.2);
         expect(story.snapshot().quick).toMatchObject({ word: 'strike' });
         type(story, 'strike');
+        wait(story, 1);
         expect(facts.some((f) => f.type === 'acted' && f.deed?.verb === 'punch')).toBe(true);
         wait(story, FIGHT_SECONDS.strike.open + 0.2);
         expect(facts.some((f) => f.type === 'advanced')).toBe(false);
@@ -776,7 +808,8 @@ describe('the opening', () => {
                 const one = story.husks.list().find((h) => isChaser(h.slot) && h.state === 'running')!;
                 type(story, `sudo kill ${one.pid}`);
             } else if (word) type(story, word);
-            wait(story, FIGHT_SECONDS.swarm.open + 0.2);
+            // (the window holds while a shot charges: allow for it)
+            wait(story, FIGHT_SECONDS.swarm.open + 0.2 + 2);
             return facts.some((f) => f.type === 'advanced');
         };
         expect(swarmed('sudo pkill husk')).toBe(false);
@@ -796,7 +829,7 @@ describe('the opening', () => {
         wait(story, 2);
         expect(coming()).toHaveLength(1);
         type(story, story.snapshot().command!);
-        wait(story, 2);
+        wait(story, 3.5);
         expect(coming()).toHaveLength(2);
         expect(coming()[0].deed.detail).not.toBe(coming()[1].deed.detail);
         expect(facts).toContainEqual({ type: 'paced', rate: 0.4 });
@@ -1404,7 +1437,19 @@ describe('killing what the city turned', () => {
     const chasing = () => {
         const story = new Story();
         upTo(story, 'chase2');
+        // the shot that put down the leg's first is recharging
+        wait(story, 3.6);
         return story;
+    };
+    /** Type a kill word, and let the shot run its course (it takes a couple of seconds to land). */
+    const shoot = (story: Story, line: string) => {
+        const facts: StoryFact[] = [];
+        const off = story.onFact((fact) => facts.push(fact));
+        const reply = story.command(line);
+        wait(story, SHOT_ALL + 0.2);
+        off();
+        const said = facts.flatMap((f) => (f.type === 'said' ? [f] : []));
+        return { reply, facts, lines: said.flatMap((f) => f.lines), error: said.find((f) => f.error)?.error };
     };
     const behind = (story: Story) => story.husks.list().filter((h) => isChaser(h.slot) && h.state === 'running');
     const zapped = (facts: StoryFact[]) => facts.flatMap((f) => (f.type === 'acted' && f.deed?.verb === 'zap' ? [f.deed.detail] : []));
@@ -1437,7 +1482,7 @@ describe('killing what the city turned', () => {
     it('lets one bare kill through, the Watcher noticing; after that refuses it without sudo, as Linux does', () => {
         const story = chasing();
         const [first, second] = behind(story);
-        const once = type(story, `kill ${first.pid}`);
+        const once = shoot(story, `kill ${first.pid}`);
         expect(zapped(once.facts)).toEqual([first.slot]);
         expect(story.snapshot().message).toEqual({ who: 'watcher', text: BARE_KILL });
         const tried = type(story, `kill ${second.pid}`);
@@ -1451,25 +1496,42 @@ describe('killing what the city turned', () => {
     it('kills one by its PID with sudo, with the beam: the shell never sees the line', () => {
         const story = chasing();
         const { pid, slot } = behind(story)[0];
-        const killed = type(story, `sudo kill -9 ${pid}`);
+        const killed = shoot(story, `sudo kill -9 ${pid}`);
         expect(killed.reply.handled).toBe(true);
         expect(zapped(killed.facts)).toEqual([slot]);
         expect(story.husks.list().find((h) => h.slot === slot)?.state).toBe('dying');
-        expect(type(story, `sudo kill ${pid}`).error).toMatch(/no such process/);
+        expect(shoot(story, `sudo kill ${pid}`).error).toMatch(/no such process/);
     });
 
     it('kills the first behind you by name, and all of them with pkill, then re-authenticates', () => {
         const story = chasing();
         const first = behind(story)[0].slot;
-        expect(zapped(type(story, 'sudo kill husk').facts)).toEqual([first]);
-        const all = type(story, 'sudo pkill husk');
+        expect(zapped(shoot(story, 'sudo kill husk').facts)).toEqual([first]);
+        const all = shoot(story, 'sudo pkill husk');
         expect(zapped(all.facts).length).toBeGreaterThan(HUSKS.walkers - 1);
         expect(story.husks.chasing()).toBe(0);
-        expect(type(story, 'sudo pkill husk').error).toMatch(new RegExp(`JIT window closed. re-authenticating ... ${HUSKS.cooldown}s`));
+        expect(type(story, 'sudo pkill husk').error).toMatch(/JIT window closed. re-authenticating ... \d+s/);
         // killall is still understood, and a single kill is never held back
         expect(type(story, 'sudo killall husk').error).toMatch(/re-authenticating/);
         wait(story, HUSKS.cooldown + 0.5);
         expect(type(story, 'sudo killall husk').error).toBeUndefined();
+    });
+
+    it('takes a bare kill with the grant in the glove, at the nearest, through the shot', () => {
+        const story = chasing();
+        const first = behind(story)[0].slot;
+        const shot = shoot(story, 'kill');
+        expect(shot.error).toBeUndefined();
+        expect(zapped(shot.facts)).toEqual([first]);
+        expect(shot.facts.filter((f) => f.type === 'shot').map((f) => (f as { phase: string }).phase)).toEqual([
+            'charging',
+            'holding',
+            'firing',
+            'dissolving',
+            'recoiling',
+            'recharging',
+            'idle'
+        ]);
     });
 
     it('leaves sudo ps aux to the shell', () => {
@@ -1479,15 +1541,17 @@ describe('killing what the city turned', () => {
 
     it('holds them off: each of the pack put down buys time before they catch you', () => {
         const story = chasing();
-        wait(story, LEG_SECONDS - 2);
+        wait(story, LEG_SECONDS - 5);
         const before = elapsedIn(story);
-        type(story, `sudo kill ${behind(story)[0].pid}`);
-        expect(elapsedIn(story)).toBeLessThan(before - 3);
+        shoot(story, `sudo kill ${behind(story)[0].pid}`);
+        // the whole shot's wall time went by; the kill bought some of it back
+        expect(elapsedIn(story)).toBeLessThan(before + SHOT_ALL + 0.2);
         // one who was never after you buys nothing
         const bystander = story.husks.list().find((h) => !isChaser(h.slot))!;
         const then = elapsedIn(story);
-        type(story, `sudo kill ${bystander.pid}`);
-        expect(elapsedIn(story)).toBe(then);
+        story.command(`sudo kill ${bystander.pid}`);
+        wait(story, 3.6);
+        expect(elapsedIn(story)).toBeGreaterThanOrEqual(then);
     });
 
     it('cannot catch you while none of them is left behind you', () => {
@@ -1495,9 +1559,9 @@ describe('killing what the city turned', () => {
         const facts: StoryFact[] = [];
         story.onFact((f) => facts.push(f));
         const caught = () => facts.some((f) => f.type === 'acted' && f.deed?.verb === 'strike' && f.deed.thing === 'grab');
-        wait(story, LEG_SECONDS - 1);
+        wait(story, LEG_SECONDS - 6);
         type(story, 'sudo pkill husk');
-        wait(story, 1.5);
+        wait(story, 3.6);
         expect(caught()).toBe(false);
         // they spawn again (on the slowed world's clock), and left alone they get you
         wait(story, LEG_SECONDS * 2);

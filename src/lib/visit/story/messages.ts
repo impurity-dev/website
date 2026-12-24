@@ -1,3 +1,4 @@
+import type { ShotPhase, ThreatKind } from '#lib/visit/story/chase/shot';
 import type { AttackId } from '#lib/content/attacks';
 import type { None } from '#lib/core/messaging/channels';
 import type { Deed, Gesture } from '#lib/kit/explore';
@@ -37,6 +38,10 @@ export type OpeningEvents = {
     'opening.husks': { list: readonly Husk[] };
     /** A quick-time event opens, and the world draws what is coming. */
     'opening.threatened': { attack: AttackId; seconds: number };
+    /** The shot moves on to `phase` (which takes `seconds`), at the processes in `slots`. */
+    'opening.shot': { phase: ShotPhase; seconds: number; slots: readonly number[]; punch: boolean };
+    /** What is coming at you (none in `slots`: nothing now): the visor points at it. */
+    'opening.incoming': { slots: readonly number[]; kind: ThreatKind; seconds: number };
 };
 
 export type OpeningCommands = {

@@ -44,8 +44,8 @@
     }
     .tag:hover,
     .tag:focus-visible {
-        border-color: #7ff6ff;
-        color: #7ff6ff;
+        border-color: var(--visor, #7ff6ff);
+        color: var(--visor, #7ff6ff);
     }
     /* at the edge, kept whole */
     .tag.west {

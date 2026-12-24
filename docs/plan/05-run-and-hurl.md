@@ -109,6 +109,17 @@ flowchart TD
 
 Not built: the mouth (06), the alley (07), the train (08), the shutter and fall (09).
 
+## Built on plan 04 (visor, lock, camera)
+
+Plan 04 is finished (owner, 2026-12-23); what it built is in `docs/features/visor.md`, `docs/features/opening.md` and
+`docs/machines/watcher-and-fight.md`. Use these pieces, don't rebuild them:
+
+- **What comes at you shows on the visor.** A hurl raises `alert.raised` (`warning`, with `at`) and comes in as a `Visor.threats` entry of `ThreatKind 'hurled'` (`Host.comes`), so it gets the edge arrow, the closing bracket, the `WARNING · INCOMING` plate and a red radar blip. `RUN-HIT` raises a `hit` (the glass flashes, the visor jolts); never build a separate jolt.
+- **`RUN-FOE` is the 04 lock.** A husk coming alone is scanned and locked by pid (`FrameSystems.trackIncoming`), and `kill` turns that same lock into the attack. The lock, the head and the cursor let go together (`FrameSystems.onTarget`). A hurled thing that is shot dissolves with `Dissolve` (`engine/effects/`, `BEAM_COLOUR`), as husks do through `FightFx` `takes`.
+- **`RUN-NEAR`** is the `aims` crosshairs (`WAY_AIMS`); the head stays on a lone target while a way is typed (`Chase.onTarget`).
+- **The camera rules are already set.** Every look back goes through `Follow` (`player/head/easing.ts`, spring, `MAX_SWING` 4 rad/s, no flip behind, steady when overhead); a swing over about 60° slows the world (`SWING_PACE`); pitch is rate-limited like yaw (`limitedTurn`); the lens widens round a close target (`AIM_ROOM`) and must not stack with `RUSH_FOV` and the recoil dip past one cap. `RUN_FEEL` is tuned with these kept, and the snap sweep and `parallax.test.ts` stay green.
+- **The visor morphs** (`data-mode`): a run with hurls is `combat`, a run without is `calm`/`wary`; nothing new needed.
+
 ## Tasks
 
 - [ ] **Name the nodes.** `NODES` (id, beat, kind) beside the story script; a test that every `BeatId` from `leave` to `through`, every leg, every intersection and every `FALL_LEGS` leg has exactly one ID. Files: `visit/story/script/`, test beside.
@@ -118,6 +129,8 @@ Not built: the mouth (06), the alley (07), the train (08), the shutter and fall 
 - [ ] **Pin the reference run.** Identify the first alley rundown (the way the owner means; Claude's guess is leg 3's `shotengai`/`arches` alley, `chase-alley.ts`; correct it if wrong) and record its head, lean, lead, settle and lens numbers per stretch with a sampling test beside `walker.test.ts`: the roll and turn rate each corner reaches, and the time the head takes to settle. Output: `RUN_FEEL`.
 - [ ] **Bring every other run to it.** For each way and each turn of the chase (legs 1, 2, 4, 5, 6, 7, the head's turn into each intersection, and the fall's start), apply `RUN_FEEL` (lean on every corner, lead into it, the same settle); a test sweeps every way and fails where a corner's lean, lead or settle is under the reference's by more than a tolerance, so a new way cannot ship flat. Keep the snap sweep green.
 - [ ] **A steadier camera.** The camera rules above in `player/camera` and `player/feet`; tests of bob, roll and cap.
+- [ ] **Hurled things dissolve** (carried from plan 04, owner 2026-12-23). A hurled thing that is shot is taken by the shot's `Dissolve` at `SHOT-dissolving`, as husks are; test beside `fight-fx.test.ts`.
+- [ ] **Hurls on the visor.** Each hurl raises its `warning` toward where it comes from and is a `hurled` threat; a hit raises `hit`; tests in `frame-systems.test.ts` and the story's.
 - [ ] **Reduced motion.** No hurls, `kill` still one word; a test.
 - [ ] **Docs.** `features/opening.md`, `features/player.md` updated.
 

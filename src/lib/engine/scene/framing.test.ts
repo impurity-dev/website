@@ -19,6 +19,21 @@ describe('framing', () => {
         expect(depth).toBeCloseTo(12, 6);
     });
 
+    it('rolls what is placed with the camera: a thing level to the right rises as the view tips right, and still lands where it is', () => {
+        const rolled: View = { ...view, roll: 0.12 };
+        const right = worldToScreen(rolled, [5, 2, 0]);
+        const level = worldToScreen(view, [5, 2, 0]);
+        const world = screenToWorld(rolled, [0.4, -0.3], 12);
+        const back = worldToScreen(rolled, world);
+
+        expect(level.at[1]).toBeCloseTo(0, 6);
+        expect(right.at[1]).toBeGreaterThan(0.05);
+        // (the same distance from the centre, measured square: across is in widths)
+        expect(Math.hypot(right.at[0] * view.aspect, right.at[1])).toBeCloseTo(Math.hypot(level.at[0] * view.aspect, level.at[1]), 6);
+        expect(back.at[0]).toBeCloseTo(0.4, 6);
+        expect(back.at[1]).toBeCloseTo(-0.3, 6);
+    });
+
     it('gives a point behind the camera a negative depth', () => {
         expect(worldToScreen(view, [0, 2, -40]).depth).toBeLessThan(0);
     });

@@ -199,12 +199,63 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  line["sudo kill pid / sudo pkill husk"] --> story["Story.killing"]
+  line["kill / sudo kill pid / sudo pkill husk / strike"] --> story["Story.killing"]
   bare["kill without sudo"] -->|"Operation not permitted"| log["the log"]
-  story -->|"opening.husks"| set["StreetSet: hide, tear, respawn"]
-  story -->|"opening.acted zap"| beam["pack knocked back,<br/>look back, beam"]
+  story --> shot["ShotMachine<br/>charging, holding, firing, dissolving,<br/>recoiling, recharging"]
+  shot -->|"opening.shot"| visor["Visor: charge at the centre,<br/>lock-on reticle"]
+  shot -->|"firing: husks + acted zap"| set["StreetSet: Dissolve (matrix code),<br/>pack knocked back, respawn"]
+  story -->|"opening.incoming"| arrows["Visor: arrow at the edge,<br/>bracket closing on it"]
   set -->|targets| tags["Visor tags (tap = sudo kill)<br/>world.targets: Tab"]
 ```
+
+- **The shot (plan 04, owner 2026-12-22), a kamehameha:** every kill word (`kill`, `sudo kill <pid>`,
+  `sudo pkill husk`, the block's) runs the one `ShotMachine` (`story/chase/shot.ts`, times in `SHOT`,
+  shorter by leg): `charging` (both arms pull back and in, trembling; a big ring, rays and a swelling
+  core gather on the crosshair; world slows to `CHARGE_SLOW`, the fights' windows hold), `holding` (the
+  pause: arms still at full pull, the charge humming), `firing` (the arms thrust out; the kill lands:
+  husks die, `zap`, a huge beam and a screen flash), `dissolving` (`Dissolve`: the body breaks into
+  falling matrix code in `BEAM_COLOUR`), `recoiling` (arm `recoil`, lens dips `RECOIL_DIP`),
+  `recharging` (arm `recharge`). A kill typed while it is busy is lost once, never queued. A bare
+  `kill` takes what is coming (a swarm: all), else the first behind you; with the glove's sudo
+  grant it is enough. Reduced motion: the same shot, a still ring, a fade instead of falling code.
+- **One target, a beam; many, a pulse; always let it cook (owner, 2026-12-23):** a lone kill is a beam
+  from the glove, the arm aimed at the body and the visor lock held on it (`FightFx.locked`) through
+  the whole `dissolving` (`SHOT.dissolving` = `DISSOLVE.seconds`, not shortened by leg). A sweep
+  (`pkill`, a swarm: the `zap` deed's `pulse`) is one blast of rings from the glove, no beam, one arm
+  kick. A `cd` typed while `firing`/`dissolving` says so and goes once the body is gone (`afterward`).
+- **The shot reads as one flow (owner, 2026-12-23):** `charging` 1.2 s (whine `charge` sound; the
+  centre readout's bar fills; the head swings onto the target on a spring, `Pursuit.aimed`, see the head below),
+  `holding` 0.5 s (`charged` chime, readout `CHARGED`, the outline and ring hum), `firing` (`FIRE`),
+  `dissolving` 1.1 s (the beam stays on the body as it is carried, thinning; the outline stays). The
+  target's lock is the `attack` form of the one lock-on icon (`VisorLockOn`, `docs/features/visor.md`): red, the square rounds into a circle as it locks (0.5 s), and READY flashes beside it at `holding`. It is outlined head to foot in the visor (`Lock.body`, `VisorLock`), not in 3D. The leg's clock
+  holds while it charges. A sweep aims the head at none. The dissolve is drawn at the person's size (`DISSOLVE.cube` 0.72: nine cubes high is `EYES`), where the body was last drawn even if its process has left the list.
+- **`strike` is a punch (owner, 2026-12-22):** the same machine with `PUNCH` times, no deck charge or
+  visor ring: the right arm's `strike` act (drawn back, driven out, the left coming up to guard)
+  starts at `wind`, and the hit (`punch`) lands as the fist is out.
+- **Every look in the chase eases (owner, 2026-12-23):** what the head looks back at (a look back,
+  a moment, one pouncing, what the deck is on) goes through one `Follow` (`player/head/easing.ts`): a
+  critically damped spring on the turn (`FOLLOW_OMEGA`, about a second for a half turn), on the wall's
+  clock, unwrapped so a thing crossing straight behind does not flip the head. A swing of over about
+  60° slows the world to `SWING_PACE` 0.5 until the head is round (`Parallax.swinging`; never under
+  reduced motion). The feet's pitch is limited as their yaw is (`limitedTurn`). A way typed while
+  the deck is on a lone target does not turn the head (`Chase.onTarget`); it turns once the body is gone.
+  A new look always comes the short way; a thing nearly overhead (past about 55°, a mouth over the
+  street) stops turning the head round; the swing is never faster than `MAX_SWING` 4 rad/s (owner,
+  2026-12-23: the second mouth spun the view). Close to what the deck is on (under `AIM_ROOM.near` 8),
+  the lens widens by up to `AIM_ROOM.most` 35%, so it is not right in your face.
+- **The lock matches the alleys (owner, 2026-12-23):** one coming at you alone is scanned and locked as
+  the alleys' man is (`alert.tracked` with its pid, `DANGER · HOSTILE CONTACT`, the cursor to it, log
+  `TRK <pid> · HOSTILE · LOCKED`), steady (no glitch); a kill at it turns that same lock into the
+  attack (`docs/machines/watcher-and-fight.md`). A bare `kill` takes one of the pack already running,
+  never one still spawning; a target gone while `holding` loses the shot too. Each mouth breaking out
+  (`StreetSet.sight` with `maw`, while the head is brought round to it) is scanned as the alleys' man is: it tries
+  to lock and glitches. Once the shot fires nothing is drawn round the body (no 3D box, no visor
+  outline): the dissolve is the erasing; the lock icon stays to the end. The visor projects
+  with the camera's roll and the canvas's own shape (`View.roll`, `framing.ts`).
+- **The visor points at what comes (owner, 2026-12-22):** `opening.incoming` (a fight's coming
+  and over) gives `Visor.threats`: an arrow at the edge to turn toward, a bracket closing in view;
+  `Visor.locks` are the reticles on what the shot is aimed at. Hurled things use the same
+  `ThreatKind 'hurled'`; nothing hurls yet (plan 05).
 
 - The pack starts at `HUSKS.opening` and grows. Each chaser killed buys time before the grab;
   with none left they cannot catch you. `cd` never needs a kill.

@@ -22,8 +22,8 @@ export type WristLine = {
     tone: string;
 };
 
-/** What the terminal printed: the line typed, an answer, or an error. */
-export type Printed = 'input' | 'out' | 'error';
+/** What the terminal printed: the line typed, an answer, or an error; or a line of the system log (what the visor did). */
+export type Printed = 'input' | 'out' | 'error' | 'system';
 
 /** One line of the feed. */
 export type FeedEntry = ({ kind: 'chat' } & WristLine) | { kind: Printed; text: string };

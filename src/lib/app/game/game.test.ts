@@ -458,6 +458,25 @@ describe('the clock', () => {
         expect(ticked()).toEqual([]);
     });
 
+    it('is paused behind the menu on the wrist deck, and goes on once the arm is lowered (the talk page does not stop it)', () => {
+        const t = build();
+        t.play();
+        const spy = vi.spyOn(t.watcher, 'tick');
+        const { commands } = t.game.messages;
+        const given = () => {
+            spy.mockClear();
+            t.game.tick(0.05);
+            return spy.mock.calls.length > 0;
+        };
+        commands.dispatch('wrist.look', { page: 'talk' });
+        expect(given()).toBe(true);
+        commands.dispatch('wrist.look', { page: 'menu' });
+        expect(given()).toBe(false);
+        commands.dispatch('wrist.away', {});
+
+        expect(given()).toBe(true);
+    });
+
     it('takes no more than a short step in all after a stall', () => {
         const t = build();
         t.play();

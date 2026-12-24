@@ -8,14 +8,35 @@ import { State, StateMachine, statesOf, type Handlers } from '#lib/core/machine/
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { clamp01, smooth } from '#lib/engine/math/ease';
 
-export const ARM_ACTS = ['fire', 'spray', 'strike', 'guard', 'reel', 'reach', 'work', 'vault', 'leap', 'drop', 'slide', 'climb', 'swing', 'wake'] as const;
+export const ARM_ACTS = [
+    'fire',
+    'charge',
+    'recoil',
+    'recharge',
+    'spray',
+    'strike',
+    'guard',
+    'reel',
+    'reach',
+    'work',
+    'vault',
+    'leap',
+    'drop',
+    'slide',
+    'climb',
+    'swing',
+    'wake'
+] as const;
 export type ArmActName = (typeof ARM_ACTS)[number];
 
 /** Seconds each lasts, unless told otherwise (it is played faster or slower to fit). */
 export const ARM_LASTS: Record<ArmActName, number> = {
     fire: 0.8,
+    charge: 1.7,
+    recoil: 0.7,
+    recharge: 0.7,
     spray: 1.4,
-    strike: 0.6,
+    strike: 0.7,
     guard: 0.9,
     reel: 0.9,
     reach: 1.2,
@@ -36,6 +57,8 @@ export const MOVING_ACTS = ['vault', 'leap', 'drop', 'slide', 'climb', 'swing'] 
 /** (The street's kills take the same `windup` before the hit lands: `visit/street/kill.ts`.) */
 export const SHOT_AT = 0.375;
 export const SPRAY_SHOTS = [0.2, 0.36, 0.52, 0.68] as const;
+/** A `recoil` is the shot leaving: it kicks as it begins. */
+const RECOIL_SHOT = 1e-6;
 
 /**
  * What an act does to one arm: moves its wrist (view units: right, up, ahead), turns its forearm
@@ -98,6 +121,41 @@ const raw = (name: ArmActName, u: number): ActMove => {
                 right: arm({ shift: [0.02 * up, -0.02 * up, 0] })
             };
         }
+        // the shot gathering, a kamehameha: both hands pull back and in to the hip, cupped round the charge,
+        // trembling harder as it powers up; then a pause at the full pull, still but for the shake
+        case 'charge': {
+            const pull = smooth(u / 0.72);
+            const shake = Math.sin(u * 140) * 0.012 * pull * (u < 0.72 ? u / 0.72 : 1);
+            return {
+                left: arm({ shift: [-0.02 * pull + shake, 0.05 * pull - shake, -0.16 * pull], turn: [-0.35 * pull, 0.2 * pull], flex: 0.55 * pull }),
+                right: arm({ shift: [-0.2 * pull - shake, 0.1 * pull + shake, -0.1 * pull], turn: [-0.5 * pull, 0.15 * pull], flex: 0.4 * pull })
+            };
+        }
+        // the blast: both hands thrust forward at the target at once, kicked back by it, and brought down again
+        case 'recoil': {
+            // (every act starts at rest: it comes up out of it in the first moments, the charge having held the arms drawn back)
+            const drawn = smooth(u / 0.05) * (1 - smooth((u - 0.05) / 0.12));
+            const thrust = smooth((u - 0.04) / 0.1) * (1 - smooth((u - 0.2) / 0.75));
+            const back = Math.exp(-(u - 0.14) * 7) * smooth((u - 0.14) / 0.03);
+            return {
+                left: arm({
+                    shift: [0.1 * thrust - 0.02 * drawn, 0.12 * thrust + 0.05 * drawn, 0.16 * thrust - 0.16 * drawn - 0.07 * back],
+                    aim: thrust,
+                    flex: -0.35 * thrust + 0.55 * drawn,
+                    turn: [0, 0.3 * back]
+                }),
+                right: arm({ shift: [0.02 * thrust - 0.2 * drawn, -0.02 * thrust + 0.1 * drawn, 0.06 * thrust - 0.1 * drawn] })
+            };
+        }
+        // the deck coming back to ready: the arm dips and rises, the flex easing as the charge refills
+        case 'recharge': {
+            const dip = bump(u * 1.4);
+            const rise = smooth(u);
+            return {
+                left: arm({ shift: [0, -0.04 * dip, 0.01 * dip], flex: 0.2 * dip * (1 - rise), aim: 0 }),
+                right: arm({})
+            };
+        }
         // up and across the pack, a shot at each
         case 'spray': {
             const up = held(u, 0.14, 0.78);
@@ -113,17 +171,18 @@ const raw = (name: ArmActName, u: number): ActMove => {
                 right: arm({ shift: [0.02 * up, -0.03 * up, 0] })
             };
         }
-        // drawn back, then driven forward and in, and back
+        // a punch: the right fist drawn back by the hip with the shoulder, driven straight out hard (it lands as it
+        // is fully out), held a moment, and brought back; the left hand comes up to guard
         case 'strike': {
-            const wind = bump(u / 0.3) * (u < 0.3 ? 1 : 0);
-            const drive = bump((u - 0.25) / 0.45);
+            const wind = smooth(u / 0.35) * (1 - smooth((u - 0.36) / 0.08));
+            const drive = smooth((u - 0.35) / 0.12) * (1 - smooth((u - 0.62) / 0.33));
             return {
                 right: arm({
-                    shift: [-0.13 * drive, 0.12 * drive - 0.02 * wind, 0.24 * drive - 0.05 * wind],
-                    turn: [-0.35 * drive, 0.15 * drive],
-                    flex: -0.45 * drive
+                    shift: [0.07 * wind - 0.12 * drive, -0.05 * wind + 0.1 * drive, -0.15 * wind + 0.4 * drive],
+                    turn: [0.3 * wind - 0.4 * drive, -0.1 * wind + 0.12 * drive],
+                    flex: 0.4 * wind - 0.5 * drive
                 }),
-                left: arm({ shift: [0.04 * drive, 0.04 * drive, -0.02 * drive] })
+                left: arm({ shift: [0.06 * Math.max(wind, drive), 0.14 * Math.max(wind, drive), 0.02 * drive], turn: [0.5 * Math.max(wind, drive), 0.2 * Math.max(wind, drive)] })
             };
         }
         // both forearms up across the face, and down again
@@ -349,8 +408,8 @@ export class ArmActor {
     /** Whether a shot leaves the deck this step (`from` seconds to now into the act). */
     shot = (dt: number): boolean => {
         const state = this.machine.state;
-        if (state !== 'fire' && state !== 'spray') return false;
-        const shots = state === 'fire' ? [SHOT_AT] : SPRAY_SHOTS;
+        if (state !== 'fire' && state !== 'spray' && state !== 'recoil') return false;
+        const shots = state === 'fire' ? [SHOT_AT] : state === 'recoil' ? [RECOIL_SHOT] : SPRAY_SHOTS;
         const [a, b] = [(this.timing.time - dt * this.timing.speed) / ARM_LASTS[state], this.timing.time / ARM_LASTS[state]];
         return shots.some((at) => a < at && b >= at);
     };

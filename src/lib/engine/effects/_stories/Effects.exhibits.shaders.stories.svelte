@@ -15,7 +15,7 @@
             docs: {
                 description: {
                     component:
-                        'Each effect alone on a plinth: the owning class, used as the game uses it. Every control says whose it is: a variable of the class on show (named for where it lives on it), or something only this story does to show it (the loop, the layout of the panes): see `stage/controls.ts`.\n\nEach shader of this part, seen through the class that draws with it. Open a story\u0027s Docs for where its code is and how the game uses it; the Source tab shows the code that builds it.\n\nIn `src/lib/engine/effects/_stories`: `beam`, `steam`, `glass`, `holo`, `screen`, `neon`, `debris`.'
+                        'Each effect alone on a plinth: the owning class, used as the game uses it. Every control says whose it is: a variable of the class on show (named for where it lives on it), or something only this story does to show it (the loop, the layout of the panes): see `stage/controls.ts`.\n\nEach shader of this part, seen through the class that draws with it. Open a story\u0027s Docs for where its code is and how the game uses it; the Source tab shows the code that builds it.\n\nIn `src/lib/engine/effects/_stories`: `beam`, `steam`, `glass`, `holo`, `screen`, `neon`, `debris`, `dissolve`, `target`.'
                 }
             }
         },
@@ -137,6 +137,40 @@
             source: {
                 type: 'code',
                 code: 'import { DebrisEmitter } from \u0027#lib/engine/effects/particles/debris\u0027;\n\n    \u0027debris\u0027,\n    \u0027Falling debris\u0027,\n    ({ scene, shaders }, v) => {\n        const rubble = new DebrisEmitter({ scene, shaders, capacity: num(v, \u0027capacity\u0027) });\n        let time = 0;\n        return {\n            update: (dt) => {\n                time += dt;\n                const fall = (time % num(v, \u0027fall\u0027)) / num(v, \u0027fall\u0027);\n                const [spread, height] = [num(v, \u0027spread\u0027), num(v, \u0027height\u0027)];\n                const chunks: Chunk[] = Array.from({ length: num(v, \u0027count\u0027) }, (_, i) => ({\n                    at: [Math.sin(i * 2.4) * spread, height - fall * height * (0.6 + (i % 5) * 0.1), Math.cos(i * 1.7) * spread],\n                    spin: time * (num(v, \u0027spin\u0027) + (i % 4)),\n                    size: num(v, \u0027size\u0027) + (i % 3) * 0.25\n                }));\n                rubble.place(chunks);\n            },\n            dispose: rubble.dispose\n        };\n    },\n    undefined,\n    { thing: \u0027FallDebris\u0027, controls: debrisControls }\n);',
+                transform: keep
+            }
+        }
+    }}
+/>
+<Story
+    name="dissolve"
+    args={showing(effectExhibits, 'dissolve')}
+    argTypes={controlsOf(effectExhibits, 'dissolve')}
+    parameters={{
+        docs: {
+            description: {
+                story: 'Made in `src/lib/engine/effects/_stories/Effects.exhibits.ts` (id `dissolve`).\n\n**`Dissolve`**: What the shot takes (docs/features/opening.md): the body is cubes, and a noise front eats them away from the top down, each turning to matrix code in the beam\u0027s colour (`BEAM_COLOUR`, the arm\u0027s own) and raining away as it shrinks. Under reduced motion nothing shrinks or falls: the body stands and fades to the beam\u0027s colour. A handful of bodies at most, so the matrices are rebuilt on the CPU.\n\n- Where: `src/lib/engine/effects/particles/shot-dissolve.ts:86`\n- Used by: `src/lib/visit/street/street-parts.ts`'
+            },
+            source: {
+                type: 'code',
+                code: 'import { Dissolve } from \u0027#lib/engine/effects/particles/shot-dissolve\u0027;\n\n    \u0027dissolve\u0027,\n    \u0027What the shot takes\u0027,\n    ({ scene, shaders }, v) => {\n        const taken = new Dissolve({ scene, shaders, capacity: num(v, \u0027capacity\u0027), reduced: flag(v, \u0027reduced\u0027) });\n        let time = 0;\n        let begun = 0;\n        return {\n            update: (dt) => {\n                time += dt;\n                // one after another, in a row, each begun in its turn\n                while (begun \u003c num(v, \u0027bodies\u0027) && time >= begun * num(v, \u0027gap\u0027)) {\n                    taken.begin(400 + begun, [(begun - (num(v, \u0027bodies\u0027) - 1) / 2) * 1.2, 0, 0]);\n                    begun++;\n                }\n                if (time > num(v, \u0027bodies\u0027) * num(v, \u0027gap\u0027) + 1.5) [time, begun] = [0, 0];\n                taken.step(dt);\n            },\n            dispose: taken.dispose\n        };\n    },\n    undefined,\n    { thing: \u0027Dissolve\u0027, controls: dissolveControls }\n);',
+                transform: keep
+            }
+        }
+    }}
+/>
+<Story
+    name="target"
+    args={showing(effectExhibits, 'target')}
+    argTypes={controlsOf(effectExhibits, 'target')}
+    parameters={{
+        docs: {
+            description: {
+                story: 'Made in `src/lib/engine/effects/_stories/Effects.exhibits.ts` (id `target`).\n\n**`TargetField`**: What the visor has hold of, picked out in the world (owner, 2026-12-23): a volume of light round each, outlined along its edges. Scanned (cyan): bands of light sweep up and down it. Attacked (red): the outline is hard and pulses. Added over whatever is behind; light, not blocks. A handful at most.\n\n- Where: `src/lib/engine/effects/surface/target-field.ts:70`\n- Used by: `src/lib/visit/street/street-parts.ts`'
+            },
+            source: {
+                type: 'code',
+                code: 'import { TargetField } from \u0027#lib/engine/effects/surface/target-field\u0027;\n\n    \u0027target\u0027,\n    \u0027What the visor has hold of\u0027,\n    ({ scene, shaders }, v) => {\n        const field = new TargetField({ scene, shaders, capacity: num(v, \u0027capacity\u0027) });\n        return {\n            update: (dt) => field.show([{ at: [0, num(v, \u0027height\u0027), 0], mode: flag(v, \u0027attack\u0027) ? \u0027attack\u0027 : \u0027scan\u0027 }], dt),\n            dispose: field.dispose\n        };\n    },\n    undefined,\n    { thing: \u0027TargetField\u0027, controls: targetControls }\n);',
                 transform: keep
             }
         }

@@ -7,6 +7,18 @@ export const ATTACK_EFFECTS = {
         p.tone({ at, type: 'square', from: 2400, to: 320, length: 0.2, level: 0.12 });
         p.burst({ at, band: 'highpass', from: 5000, length: 0.12, level: 0.22 });
     },
+    charge: (p, at) => {
+        // the power coming in: a whine climbing, a rushing of air thickening under it
+        p.tone({ at, type: 'sawtooth', from: 90, to: 1500, length: 1.2, attack: 0.9, level: 0.1 });
+        p.tone({ at, type: 'sine', from: 180, to: 3000, length: 1.2, attack: 0.9, level: 0.08 });
+        p.burst({ at, band: 'bandpass', from: 400, to: 4200, q: 2, length: 1.2, level: 0.14 });
+    },
+    charged: (p, at) => {
+        // full: two bright notes, the second higher, over a held hum
+        p.tone({ at, type: 'sine', from: 1320, to: 1320, length: 0.16, level: 0.2 });
+        p.tone({ at: at + 0.12, type: 'sine', from: 1980, to: 1980, length: 0.3, level: 0.2 });
+        p.tone({ at, type: 'sawtooth', from: 220, to: 220, length: 0.5, level: 0.06 });
+    },
     punch: (p, at) => {
         p.tone({ at, type: 'sine', from: 150, to: 48, length: 0.25, level: 0.45 });
         p.burst({ at, band: 'lowpass', from: 1800, length: 0.08, level: 0.4 });

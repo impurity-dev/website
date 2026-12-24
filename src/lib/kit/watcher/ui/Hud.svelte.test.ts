@@ -21,6 +21,7 @@ const snap = (over: Partial<WatcherSnapshot> = {}): WatcherSnapshot => ({
 const store = writable(snap());
 vi.mock('#lib/core/lifecycle/scope-context', () => ({ getScope: () => ({ get: () => store }) }));
 const { default: Hud } = await import('./Hud.svelte');
+const { default: source } = await import('./Hud.svelte?raw');
 
 const { show } = screens();
 const mountHud = (over: Partial<WatcherSnapshot> = {}) => {
@@ -63,6 +64,19 @@ describe('Hud', () => {
 
         expect(calm.querySelector('.reticle, .watching, .strike, .torn')).toBeNull();
         expect(calm.querySelector('.vitals path')!.getAttribute('d')).toContain('L9 8');
+    });
+
+    it('keeps its frame the visor colour, and only the heartbeat and the word in the state colour', () => {
+        // happy-dom applies no component styles: read the rules themselves
+        const rule = (selector: string) => source.match(new RegExp(`\\n    ${selector.replace('.', '\\.')} \\{([^}]*)\\}`))![1];
+        const hud = mountHud().target.querySelector<HTMLElement>('.hud')!;
+
+        expect(hud.style.getPropertyValue('--tone')).toBe('#4cf28a');
+        expect(rule('.hud')).toContain('--frame: var(--visor, #7ff6ff)');
+        expect(rule('.hud')).toContain('color: var(--frame)');
+        for (const frame of ['.shell', '.shell::before', '.shell::after', '.live']) expect(rule(frame)).not.toContain('--tone');
+        expect(rule('.vitals')).toContain('stroke: var(--tone)');
+        expect(rule('.state')).toContain('color: var(--tone)');
     });
 
     it('says ghost when ghosting, and warns when one more miss traces you', () => {

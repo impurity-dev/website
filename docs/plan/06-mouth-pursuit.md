@@ -52,9 +52,20 @@ stateDiagram-v2
 
 Not built: sound design for the mouth (flagged here, not done).
 
+## Built on plan 04 (visor, lock, camera)
+
+Plan 04 is finished (owner, 2026-12-23); what it built is in `docs/features/visor.md`, `docs/features/opening.md` and
+`docs/machines/watcher-and-fight.md`. Use these pieces, don't rebuild them:
+
+- **The visor already scans a mouth breaking out** (`StreetSet.sight` with `maw`, tracked with no pid: it tries to lock and glitches). The pursuing mouth keeps that: while it gains, track it the same way, and raise `glitch` alerts as it closes (stronger the nearer); show it on the radar (add a `BlipKind` `maw` if the `scan` diamond does not read).
+- **`MOUTH-lookback` goes through `Parallax`/`Follow`** (spring, `MAX_SWING`, `SWING_PACE` for the long turn), never a snap; it is held while the deck is on a lone target (`FrameSystems.onTarget`, `Chase.onTarget`).
+- **What it eats dissolves** with `Dissolve` (its own colour, not `BEAM_COLOUR`: it is not your shot), and nothing is outlined round it.
+- A mouth high over the street is nearly overhead as you run under it: `Follow`'s steep rule keeps the head from spinning (owner, 2026-12-23); keep `parallax.test.ts`'s overhead case green when placing it.
+
 ## Tasks
 
 - [ ] **The mouth pursues.** `gap` in the story, `MOUTH-*` machine, the gnash after you, the explosions and dissolving things (`fx/`), the tentacles from the arcade; tests: the mouth is never ahead of you, never inside a walked way, capped bites.
+- [ ] **The mouth on the visor.** Tracked while it gains, `glitch` alerts as it closes, a radar blip; tests in `frame-systems.test.ts`.
 - [ ] **The look-back cinematic.** `player/head/glance.ts` once a leg at `MOUTH-lookback`, then returns; never during a dodge or a shot (held); test.
 - [ ] **Reduced motion.** No gnash motion; a test.
 - [ ] **Docs.** `features/opening.md` updated.

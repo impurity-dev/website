@@ -22,7 +22,8 @@
     import { logger } from '#lib/core/runtime/logging';
     import { getLocation, locationPath, toHex } from '#lib/content/locations';
     import { VoxelWipe } from '#lib/engine/scene/wipe';
-    import { FLEET, RULES, SERVICE_OUTAGES, WATCHER } from '#lib/kit/watcher';
+    import { FLEET, hudStatus, RULES, SERVICE_OUTAGES, WATCHER } from '#lib/kit/watcher';
+    import { WRIST } from '#lib/player/wrist';
     import { RENDER_LOOP } from '#lib/core/machine/game-loop';
     import { getScope } from '#lib/core/lifecycle/scope-context';
     import { AVATAR } from '#lib/visit/city/metropolis/index';
@@ -59,9 +60,12 @@
 
     /** Longest the arrival waits for the world before giving up on it. */
     const LOAD_PATIENCE = 20_000;
+    /** How closely it watches you, for the visor to hold itself by. */
+    const WATCHED = { secure: 0, ghost: 0, noticed: 1, scanning: 2, exposed: 3, traced: 3 } as const;
     const scope = getScope();
     const windowService = getWindow();
     const watcher = scope.get(WATCHER);
+    const wrist = scope.get(WRIST);
     let host: WorldHost | undefined;
     /** The world's own scope: its per-frame loop lives and goes with the 3D world. */
     const world = createWorldScope(scope);
@@ -123,7 +127,23 @@
 
     /** Labels on the things in view, and the file open for reading. */
     let markers = $state<PlacedMarker[]>([]);
-    let sees = $state<Sees>({ heading: 0, pitch: 0, zoom: 1, lock: undefined, aims: [], tags: [], beams: [] });
+    let sees = $state<Sees>({
+        heading: 0,
+        pitch: 0,
+        zoom: 1,
+        lock: undefined,
+        aims: [],
+        tags: [],
+        beams: [],
+        shot: undefined,
+        locks: [],
+        threats: [],
+        alerts: [],
+        glitch: 0,
+        radar: [],
+        cursor: { x: 50, y: 50 },
+        tracking: undefined
+    });
     let reading = $state<string | undefined>(undefined);
     /** The world is running slow (choosing a way in the chase). */
     let slowed = $state(false);
@@ -265,6 +285,9 @@
             max={RULES.maxIntegrity}
             ghost={$watcher.ghost}
             clock={clockOf(quick, $watcher.encounter)}
+            menuUp={$wrist.state === 'menu'}
+            watched={WATCHED[hudStatus($watcher).state]}
+            onmenu={() => commands.dispatch($wrist.state === 'menu' ? 'wrist.away' : 'wrist.look', $wrist.state === 'menu' ? {} : { page: 'menu' })}
             onkill={(pid) => commands.dispatch('shell.run', { command: `sudo kill ${pid}` })}
         />
         <!-- on top of the world, under the wipe between places -->

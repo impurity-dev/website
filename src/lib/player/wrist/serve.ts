@@ -19,12 +19,12 @@ class WristServer extends Lifecycle {
     constructor(props: WristServerProps) {
         super();
         const { commands, events, deck } = props;
-        let raised = deck.raised;
+        let [raised, state] = [deck.raised, deck.state];
         this.ownSubscriber(
             deck.subscribe(() => {
-                if (deck.raised === raised) return;
-                raised = deck.raised;
-                events.emit('wrist.changed', { raised });
+                if (deck.raised === raised && deck.state === state) return;
+                [raised, state] = [deck.raised, deck.state];
+                events.emit('wrist.changed', { raised, page: deck.state === 'lowered' ? undefined : deck.state });
             })
         );
         this.ownSubscriber(commands.handle('wrist.look', ({ page }) => deck.look(page)));

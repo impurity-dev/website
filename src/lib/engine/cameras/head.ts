@@ -128,3 +128,15 @@ export const inView = (eyes: Vec3Tuple, target: Vec3Tuple, point: Vec3Tuple, mar
     const cos = (f[0] * p[0] + f[1] * p[1] + f[2] * p[2]) / (fl * pl);
     return Math.acos(Math.max(-1, Math.min(1, cos))) < VIEW_HALF + margin;
 };
+
+/**
+ * The up of a view from `position` to `target` rolled by `roll` radians: + tips it to the right
+ * (left-handed: with +z ahead, +x is to the right).
+ */
+export const rolledUp = (position: readonly number[], target: readonly number[], roll: number): [number, number, number] => {
+    if (!roll) return [0, 1, 0];
+    const [dx, dz] = [target[0] - position[0], target[2] - position[2]];
+    const flat = Math.hypot(dx, dz) || 1;
+    const [rx, rz] = [dz / flat, -dx / flat];
+    return [rx * Math.sin(roll), Math.cos(roll), rz * Math.sin(roll)];
+};

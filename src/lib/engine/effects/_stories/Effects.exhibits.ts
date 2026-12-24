@@ -7,6 +7,8 @@ import { controlsFor, hexOf, rgbOf, type Control, type Values } from '#lib/_stor
 import { onPlinth, type Exhibit } from '#lib/_storybook/stage/plinth';
 import { Beam } from '#lib/engine/effects/light/beam';
 import { DebrisEmitter, type Chunk } from '#lib/engine/effects/particles/debris';
+import { Dissolve } from '#lib/engine/effects/particles/shot-dissolve';
+import { TargetField } from '#lib/engine/effects/surface/target-field';
 import { PaneGlass } from '#lib/engine/effects/particles/glass';
 import { Holograms } from '#lib/engine/effects/surface/holograms';
 import { NeonSigns, type NeonState } from '#lib/engine/effects/light/neon';
@@ -495,4 +497,64 @@ const debris = onPlinth(
     { thing: 'FallDebris', controls: debrisControls }
 );
 
-export const effectExhibits: readonly Exhibit[] = [beam, steam, glass, holograms, screens, neon, debris];
+// --- What the shot takes -----------------------------------------------------------------------
+
+const dissolveControls: readonly Control[] = [
+    classOf.number('capacity', 256, [32, 1024, 1], 'How many cubes it can draw at once.', {
+        on: 'Dissolve constructor (capacity)'
+    }),
+    classOf.boolean('reduced', false, 'Reduced motion: the body fades to the beam’s colour; nothing shrinks or flies.', {
+        on: 'Dissolve constructor (reduced)'
+    }),
+    showcase.number('bodies', 3, [1, 8, 1], 'How many bodies are taken at once.', { live: true }),
+    showcase.number('gap', 1.2, [0.2, 4], 'Seconds between one being taken and the next.', { live: true })
+];
+
+const dissolve = onPlinth(
+    'dissolve',
+    'What the shot takes',
+    ({ scene, shaders }, v) => {
+        const taken = new Dissolve({ scene, shaders, capacity: num(v, 'capacity'), reduced: flag(v, 'reduced') });
+        let time = 0;
+        let begun = 0;
+        return {
+            update: (dt) => {
+                time += dt;
+                // one after another, in a row, each begun in its turn
+                while (begun < num(v, 'bodies') && time >= begun * num(v, 'gap')) {
+                    taken.begin(400 + begun, [(begun - (num(v, 'bodies') - 1) / 2) * 1.2, 0, 0]);
+                    begun++;
+                }
+                if (time > num(v, 'bodies') * num(v, 'gap') + 1.5) [time, begun] = [0, 0];
+                taken.step(dt);
+            },
+            dispose: taken.dispose
+        };
+    },
+    undefined,
+    { thing: 'Dissolve', controls: dissolveControls }
+);
+
+// --- What the visor has hold of ------------------------------------------------------------------
+
+const targetControls: readonly Control[] = [
+    classOf.number('capacity', 8, [1, 16, 1], 'How many it can outline at once.', { on: 'TargetField constructor (capacity)' }),
+    showcase.number('height', 4, [0, 8], 'How high the middle of what is outlined is above the floor.', { live: true }),
+    showcase.boolean('attack', false, 'Outlined as an attack’s: hard red, pulsing. Off: scanned, cyan, bands of light running up and down it.', { live: true })
+];
+
+const target = onPlinth(
+    'target',
+    'What the visor has hold of',
+    ({ scene, shaders }, v) => {
+        const field = new TargetField({ scene, shaders, capacity: num(v, 'capacity') });
+        return {
+            update: (dt) => field.show([{ at: [0, num(v, 'height'), 0], mode: flag(v, 'attack') ? 'attack' : 'scan' }], dt),
+            dispose: field.dispose
+        };
+    },
+    undefined,
+    { thing: 'TargetField', controls: targetControls }
+);
+
+export const effectExhibits: readonly Exhibit[] = [beam, steam, glass, holograms, screens, neon, debris, dissolve, target];

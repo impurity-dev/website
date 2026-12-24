@@ -56,6 +56,15 @@ flowchart TD
 
 - Never changes: content is never locked (`skip`, `ghost`, `blackout`, `/resume`, the prompt); no
 
+## Built on plan 04 (visor, lock, camera)
+
+Plan 04 is finished (owner, 2026-12-23); what it built is in `docs/features/visor.md`, `docs/features/opening.md` and
+`docs/machines/watcher-and-fight.md`. Use these pieces, don't rebuild them:
+
+- **The perched husk is scanned and locked** like any one coming at you alone (`alert.tracked` with its pid, `FrameSystems.trackIncoming`) when it drops behind you; `kill` turns the lock into the attack.
+- **A glance down at the pit** (`SIGHTS`) goes through `Follow`: looking steeply down, the head keeps its turn (the steep rule), so the pit never spins the view.
+- On the climb and the roofs the run's lean rolls the view: the visor already projects with the roll (`View.roll`), so locks and crosshairs stay on what they mark.
+
 ## Tasks
 
 - [ ] **The alley.** Widen and darken it, with more detail (`buildings/chase-alley.ts`, `ALLEY_SHADE` and its mirror in `town.vertex/fragment.wgsl`); tests: width at least 8, the lamp and the eyes still on, every way's clearance, nothing low within `ALLEY.clear` of the way, cube count of each piece.

@@ -49,4 +49,4 @@ export {
 } from '#lib/visit/street/buildings/stands';
 
 export type { StreetEvents } from './messages';
-export { Walk, WALK_SEED, AWAY_CALL, type WalkCue, type WalkView } from '#lib/visit/street/folk/walk';
+export { Walk, WALK_SEED, AWAY_CALL, FIX_LINE, type WalkCue, type WalkView } from '#lib/visit/street/folk/walk';

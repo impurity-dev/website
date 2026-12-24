@@ -116,6 +116,50 @@ stateDiagram-v2
 - The head is held round on one coming (`pouncer`, `POUNCE_HELD`); a swarm turns it with a
   look back. Every ending tells the world `over`. A kill or strike buys time (`BOUGHT`).
 
+## The shot (`visit/story/chase/shot.ts`)
+
+```mermaid
+stateDiagram-v2
+  [*] --> idle
+  idle --> charging : a kill word, a target in reach
+  charging --> holding : arms drawn back, charge full
+  holding --> firing : the pause is over
+  charging --> idle : target gone (lost)
+  holding --> idle : target gone (lost)
+  firing --> dissolving : the beam lands (the kill takes effect)
+  dissolving --> recoiling : the body is taken
+  recoiling --> recharging : the arm settles
+  recharging --> idle : charged
+```
+
+- Plans name these `SHOT-<phase>` (`SHOT-charging`, `SHOT-dissolving`).
+- A `kill` while not `idle` is lost once ("the deck is still charging"), never queued.
+- Each move is told (`opening.shot`: phase, seconds, slots); the fights' windows hold while charging or firing.
+
+## The lock on a process (owner, 2026-12-23: the alleys' lock, with the shot's states after it)
+
+One `VisorLockOn` per process, keyed by its pid (`VisorLock.svelte`): it changes form, it is never remounted.
+
+```mermaid
+stateDiagram-v2
+  [*] --> scanning : one comes at you alone (alert.tracked with its pid)
+  [*] --> attack : a shot at one not scanned (0.5 s quick lock)
+  scanning --> scanLocked : 1.4 s, rounded to a circle (steady, no glitch)
+  scanLocked --> attack : a kill at it (the same lock)
+  scanning --> attack : a kill at it
+  attack --> charging
+  charging --> holding
+  holding --> firing
+  firing --> dissolving
+  dissolving --> [*] : FightFx no longer holds the body
+  scanning --> [*] : it is over (tracked lets go)
+  scanLocked --> [*] : it is over
+```
+
+- The alleys' man and a mouth breaking out are the same scan with no pid: it never locks, it glitches (the man may end `null`).
+- The outlines round the body show in `charging` and `holding` only; from `firing` the dissolve is the erasing.
+- The lock, the head's aim and the outline end together: `FrameSystems.onTarget` (the shot's slots until it recoils, then while `FightFx.holds` them).
+
 ## The wrecked car (`visit/street/ways/train.ts` `TrainRun.phase`)
 
 ```mermaid

@@ -293,7 +293,7 @@ describe('the world following what is said over the buses', () => {
         expect(calls.threatened).toHaveBeenCalledWith('wave');
         expect(calls.gesture).toHaveBeenCalledWith('jolt');
         expect(calls.acted).toHaveBeenCalledTimes(1);
-        expect(calls.wrist).toHaveBeenCalledWith(true);
+        expect(calls.wrist).toHaveBeenCalledWith(true, false);
         expect(calls.glimpsed).toHaveBeenCalledWith('something');
         expect(calls.beat).toHaveBeenCalledWith('ride');
         expect(calls.setSignal).toHaveBeenNthCalledWith(1, 'harbour', 'edge');

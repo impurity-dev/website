@@ -1,29 +1,36 @@
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { add3, lerp3, norm3, scale3, sub3 } from '#lib/engine/voxels/shapes';
+import { rolledUp } from '#lib/engine/cameras/head';
 
 /** A place on screen: -1..1 from left to right and bottom to top. */
 export type ScreenPoint = [number, number];
 
 const cross3 = (a: Vec3Tuple, b: Vec3Tuple): Vec3Tuple => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-export type View = { pose: Pose; fov: number; aspect: number };
+/** What the camera sees: its pose, its (vertical) field of view, its shape, and how far it is rolled (radians, + tips it right). */
+export type View = { pose: Pose; fov: number; aspect: number; roll?: number };
+
+/** The camera's own right and up, as the camera builds them: rolled with it. */
+const axesOf = ({ pose, roll = 0 }: View) => {
+    const forward = norm3(sub3(pose.target, pose.position));
+    const right = norm3(cross3(rolledUp(pose.position, pose.target, roll), forward));
+    return { forward, right, up: cross3(forward, right) };
+};
 
 /** The world point `distance` in front of the camera that appears at `at` on screen. */
-export const screenToWorld = ({ pose, fov, aspect }: View, at: ScreenPoint, distance: number) => {
-    const forward = norm3(sub3(pose.target, pose.position));
-    const right = norm3(cross3([0, 1, 0], forward));
-    const up = cross3(forward, right);
+export const screenToWorld = (view: View, at: ScreenPoint, distance: number) => {
+    const { pose, fov, aspect } = view;
+    const { forward, right, up } = axesOf(view);
     const half = Math.tan(fov / 2) * distance;
     const centre = add3(pose.position, scale3(forward, distance));
     return add3(centre, add3(scale3(right, at[0] * half * aspect), scale3(up, at[1] * half)));
 };
 
 /** Where a world point appears on screen, and how far in front it is (negative: behind). */
-export const worldToScreen = ({ pose, fov, aspect }: View, point: Vec3Tuple) => {
-    const forward = norm3(sub3(pose.target, pose.position));
-    const right = norm3(cross3([0, 1, 0], forward));
-    const up = cross3(forward, right);
+export const worldToScreen = (view: View, point: Vec3Tuple) => {
+    const { pose, fov, aspect } = view;
+    const { forward, right, up } = axesOf(view);
     const to = sub3(point, pose.position);
     const dot = (v: Vec3Tuple) => v[0] * to[0] + v[1] * to[1] + v[2] * to[2];
     const depth = dot(forward);

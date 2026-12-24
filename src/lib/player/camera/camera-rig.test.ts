@@ -188,7 +188,7 @@ describe('CameraController', () => {
 
 describe('the view rolled', () => {
     it('keeps up straight up with no roll, and tips it to the right of the way ahead', async () => {
-        const { rolledUp } = await import('./camera-rig');
+        const { rolledUp } = await import('#lib/engine/cameras/head');
         expect(rolledUp([0, 0, 0], [0, 0, 10], 0)).toEqual([0, 1, 0]);
         // looking along +z, +x is to the right
         const [x, y, z] = rolledUp([0, 0, 0], [0, 0, 10], 0.1);

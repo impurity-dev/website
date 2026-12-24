@@ -6,6 +6,7 @@ export { Outages } from '#lib/kit/watcher/hunt/outages';
 export { CHALLENGES, RULES, shouldIntercept } from '#lib/kit/watcher/hunt/rules';
 export { RESTART_SECONDS, SERVICES, SERVICE_OUTAGES } from './watcher-services';
 export { WATCHER } from './store';
+export { hudStatus } from './ui/status';
 export { Watcher, type WatcherEvent, type WatcherSnapshot } from './watcher';
 export { WatcherRepository } from './watcher-repository';
 export type { WatcherCommands, WatcherEvents, WatcherReplies } from './messages';

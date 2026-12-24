@@ -832,6 +832,29 @@ describe('WorldHost', () => {
         expect(hub.signal).toHaveBeenNthCalledWith(2, undefined);
     });
 
+    it('prints what the visor does on the system log: an alert with its bearing, a lock tried and lost, a shot’s parts', () => {
+        const printed: { kind: string; text: string }[] = [];
+        bus.on('terminal.printed', (line) => printed.push(line));
+        host.alerted({ kind: 'warning' });
+        host.tracked([0, 0, 10]);
+        host.tracked([0, 0, 11]);
+        host.tracked(undefined);
+        host.shotted({ phase: 'holding', seconds: 0.5, slots: [], punch: false });
+        host.shotted({ phase: 'holding', seconds: 0.5, slots: [], punch: true });
+
+        expect(printed.every((line) => line.kind === 'system')).toBe(true);
+        expect(printed.map((line) => line.text)).toEqual(['WARN · DANGER · ALL ROUND', 'TRK · ACQUIRING · LOCK UNSTABLE', 'TRK · LOCK LOST · ERR 0x3F', 'CHARGE FULL · READY']);
+    });
+
+    it('pauses the world behind the menu on the arm, and lets it go on when the arm is lowered', () => {
+        const frames = (host as unknown as { frames: { paused: boolean } }).frames;
+        host.wrist(true, true);
+        expect(frames.paused).toBe(true);
+        host.wrist(true, false);
+
+        expect(frames.paused).toBe(false);
+    });
+
     it('says what the hub is', () => {
         expect(host.inHub).toBe(true);
         expect(host.location).toBe(HUB_ID);

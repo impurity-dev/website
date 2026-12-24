@@ -120,3 +120,49 @@ describe('what the arms do', () => {
         expect(mid.right.flex).toBeGreaterThan(0.5);
     });
 });
+
+describe('the shot, in the arm', () => {
+    const left = (name: Parameters<typeof doing>[0], u: number) => doing(name, ARM_LASTS[name] * u)[0].forearm.origin;
+
+    it('pulls back and in to charge, then holds the full pull through the pause', () => {
+        const rest0 = rest[0].forearm.origin;
+        const pulled = left('charge', 0.72);
+        // drawn back toward the body from where it rests
+        expect(pulled[2]).toBeLessThan(rest0[2] - 0.05);
+        // and held: the pause at the end is the pull still, give or take the shake
+        expect(moved(left('charge', 0.85), left('charge', 0.99))).toBeLessThan(0.03);
+        // the right hand comes in to meet it
+        const hands = doing('charge', ARM_LASTS.charge * 0.9);
+        expect(hands[1].forearm.origin[0]).toBeLessThan(rest[1].forearm.origin[0] - 0.05);
+    });
+
+    it('blasts forward from the pull, past where it rests, and settles back to it', () => {
+        expect(left('recoil', 0.2)[2]).toBeGreaterThan(left('charge', 0.9)[2] + 0.15);
+        expect(left('recoil', 0.2)[2]).toBeGreaterThan(rest[0].forearm.origin[2]);
+        expect(moved(left('recoil', 0.999), rest[0].forearm.origin)).toBeLessThan(0.02);
+    });
+
+    it('throws a punch with the right arm: drawn back, then driven well out, the left coming up to guard', () => {
+        const right = (u: number) => doing('strike', ARM_LASTS.strike * u)[1].forearm.origin;
+        expect(right(0.3)[2]).toBeLessThan(rest[1].forearm.origin[2] - 0.05);
+        expect(right(0.5)[2]).toBeGreaterThan(rest[1].forearm.origin[2] + 0.2);
+        // it is the right that moves most; the left only guards
+        const leftAt = doing('strike', ARM_LASTS.strike * 0.5)[0].forearm.origin;
+        expect(moved(leftAt, rest[0].forearm.origin)).toBeLessThan(moved(right(0.5), rest[1].forearm.origin));
+    });
+
+    it('comes back to ready: dips from rest and returns to it', () => {
+        const mid = left('recharge', 0.35);
+        expect(moved(mid, rest[0].forearm.origin)).toBeGreaterThan(0.005);
+        expect(moved(left('recharge', 0.999), rest[0].forearm.origin)).toBeLessThan(0.01);
+    });
+
+    it('flashes the deck as a recoil begins, once', () => {
+        const actor = new ArmActor();
+        actor.act('recoil');
+        actor.step(0.05, false);
+        expect(actor.shot(0.05)).toBe(true);
+        actor.step(0.05, false);
+        expect(actor.shot(0.05)).toBe(false);
+    });
+});

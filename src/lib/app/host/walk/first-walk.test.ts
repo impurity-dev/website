@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '#lib/core/messaging/bus';
 import type { Events } from '#lib/app/stage/messages';
-import { AWAY_CALL, DECOY_CALL, DECOY_LINE, Walk } from '#lib/visit/street/folk/walk';
+import { AWAY_CALL, DECOY_CALL, DECOY_LINE, FIX_LINE, SCAN_FOR, Walk } from '#lib/visit/street/folk/walk';
 import { FirstWalk } from './first-walk';
 
 const FRAME = 1 / 30;
@@ -11,13 +11,22 @@ const setup = (reduced = false) => {
     const host = {
         direct: vi.fn(),
         player: { halt: vi.fn(), resume: vi.fn(), zoomTo: vi.fn() },
-        street: { walking: vi.fn(), remarked: vi.fn(() => undefined as string | undefined), glitching: vi.fn(() => false) }
+        street: {
+            walking: vi.fn(),
+            remarked: vi.fn(() => undefined as string | undefined),
+            glitching: vi.fn(() => false),
+            manAt: vi.fn(() => undefined as [number, number, number] | undefined)
+        }
     };
     const walk = new Walk({ seed: 3, reduced });
     const first = new FirstWalk({ walk, events, host });
     const spoke = vi.fn();
     const called = vi.fn();
     const felt = vi.fn();
+    const alerts = vi.fn();
+    const tracked = vi.fn();
+    events.on('alert.raised', alerts);
+    events.on('alert.tracked', tracked);
     const startled = vi.fn();
     events.on('walk.spoke', spoke);
     events.on('walk.called', called);
@@ -28,8 +37,62 @@ const setup = (reduced = false) => {
         for (let t = 0; t < seconds; t += FRAME) first.update(FRAME);
     };
     const pass = (node: string) => events.emit('player.passed', { node, bound: 'door' });
-    return { events, host, walk, first, spoke, called, felt, startled, frames, pass };
+    return { events, host, walk, first, spoke, called, felt, startled, alerts, tracked, frames, pass };
 };
+
+describe('the first walk, joined to the world: the visor alerts', () => {
+    it('warns toward the first alley the moment the walk stops, and glitches again as he looks round', () => {
+        const { alerts, pass, frames } = setup();
+        pass('lane1');
+        frames(0.2);
+        expect(alerts.mock.calls[0][0]).toMatchObject({ kind: 'warning' });
+        frames(30);
+        const kinds = alerts.mock.calls.map(([a]) => a.kind);
+
+        expect(kinds).toEqual(expect.arrayContaining(['warning', 'glitch']));
+        expect(alerts.mock.calls.every(([a]) => a.at !== undefined)).toBe(true);
+    });
+
+    it('has WINSLOW say it is fixed, only a glitch, once the head is drawn off the first alley', () => {
+        const { spoke, pass, frames } = setup();
+        pass('lane1');
+        frames(30);
+
+        expect(spoke).toHaveBeenCalledWith({ who: 'butler', text: FIX_LINE });
+    });
+
+    it('tries to lock on the man while he looks at you, then lets go', () => {
+        const { host, tracked, first } = setup();
+        host.street.manAt.mockReturnValue([1, 2, 3]);
+        first.update(FRAME);
+        host.street.manAt.mockReturnValue(undefined);
+        first.update(FRAME);
+        first.update(FRAME);
+
+        expect(tracked.mock.calls).toEqual([[{ at: [1, 2, 3] }], [{ at: undefined }]]);
+    });
+
+    it('puts the head on the man from the moment the walk stops, with nothing to scan first, and holds it there between his steps', () => {
+        const { host, pass, frames } = setup();
+        const post: [number, number, number] = [7, 8, 9];
+        host.street.manAt.mockReturnValue(post);
+        pass('lane1');
+        frames(0.2);
+        expect(host.direct.mock.calls[0][0]).toBe(post);
+        host.street.manAt.mockReturnValue([7, 8, 12]);
+        frames(0.2);
+
+        expect(host.direct.mock.calls.every(([look]) => Array.isArray(look))).toBe(true);
+    });
+
+    it('warns toward the second alley as the walk stops at it', () => {
+        const { alerts, pass, frames } = setup();
+        pass('lane2');
+        frames(5);
+
+        expect(alerts.mock.calls.some(([a]) => a.kind === 'warning')).toBe(true);
+    });
+});
 
 describe('the first walk, joined to the world: what is felt', () => {
     it('is told when the rat knocks the bin over: a clatter, and a small start in the panel', () => {
@@ -135,7 +198,8 @@ describe('the first walk, joined to the world', () => {
         expect(walk.node).toBe('secondDecoy');
         expect(spoke).not.toHaveBeenCalled();
         events.emit('shell.typing', { typing: false });
-        frames(0.2);
+        // (the visor scans the empty place for a while, and finds nothing, before the line)
+        frames(SCAN_FOR + 0.2);
         expect(spoke).toHaveBeenCalledWith({ who: 'butler', text: DECOY_LINE });
         expect(called).toHaveBeenCalledWith({ to: DECOY_CALL });
         frames(30);

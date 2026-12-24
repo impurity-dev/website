@@ -33,7 +33,10 @@ export const DECOY_CALL = 'street:arcade';
 export const AWAY_CALL = 'street:cafe';
 
 /** What WINSLOW says to draw the eye off the second alley: a draft, with no new résumé claim. */
-export const DECOY_LINE = 'FOUR NINES is just ahead, and it is open. Eyes on the arcade; there is nothing back there to see.';
+/** WINSLOW's word on the visor going wrong at the first alley: fixed, and only a glitch. */
+export const FIX_LINE = 'The visor glitched, sir. I have fixed it. It was only a bug; there is nothing in that alley.';
+
+export const DECOY_LINE = 'The visor again; fixed, and it was only a glitch. FOUR NINES is just ahead, and it is open. Eyes on the arcade; there is nothing back there to see.';
 
 /** The beats in which it plays: on the street, before the arcade. */
 const WALK_BEATS: readonly string[] = ['roam'];
@@ -102,6 +105,10 @@ export type WalkTimes = {
 /** The flicker is over, whatever the seed says, by this long. */
 export const FLICKER_MAX = 6;
 
+/** How long the visor scans the empty place at the end of the second alley (seconds), and how far into it that it says it has no target. */
+export const SCAN_FOR = 4;
+const NULL_AFTER = 2.4;
+
 /** How long he is under each post of the second alley (seconds): the farthest first, each quicker than the last. */
 export const STEPS = [1.9, 1.3, 0.9, 0.62, 0.42, 0.28] as const;
 
@@ -115,10 +122,11 @@ export const timesOf = (seed: number): WalkTimes => {
         firstStop: KNOCK_AFTER,
         firstKnock: between(1.2, 1.5),
         firstFlicker: between(1, 1.4),
-        firstEyes: between(2.6, 3.2),
+        // the visor scans for him, then locks the head on him; he is looked at a while before anything draws you off, and looked back at a while after
+        firstEyes: between(4, 4.6),
         firstAway: between(3, 3.4),
-        firstBack: 1.2,
-        firstRelease: 0.8,
+        firstBack: 3.4,
+        firstRelease: 1.2,
         secondStop: between(1.6, 2),
         secondDown: between(1, 1.3),
         // his steps, three in each: not random, or the quickening would be lost
@@ -146,7 +154,9 @@ export type WalkCue =
     /** He is under post `n` (of `of`): nearer than the last, and quicker. */
     | { kind: 'step'; n: number; of: number }
     /** His cubes tore. */
-    | { kind: 'tear' };
+    | { kind: 'tear' }
+    /** The walk has stopped at alley `lane` (1 or 2): the visor warns of it, and that is why you stop. */
+    | { kind: 'notice'; lane: 1 | 2 };
 
 /** What the world is asked to do this frame. */
 export type WalkView = {
@@ -164,6 +174,8 @@ export type WalkView = {
     zoom: number;
     /** The bin in the first alley is down. */
     knocked: boolean;
+    /** The visor scanning the empty place at the end of the second alley: still looking, or finding no target. */
+    scanning: 'scan' | 'null' | undefined;
     /** The rat that knocks it is running (not under reduced motion). */
     rat: boolean;
 };
@@ -300,8 +312,10 @@ class WalkNodeState extends State<WalkNode, WalkInput> {
             },
             tick: ({ dt }) => {
                 // his line waits until nothing is being typed; its time counts from the saying
+                // (the visor scans the empty place where he was for a while first, and finds nothing: `SCAN_FOR`)
                 if (node === 'secondDecoy' && !body.said) {
-                    if (!body.typing) [body.said, body.pending] = [true, true];
+                    body.since += dt;
+                    if (body.since >= SCAN_FOR && !body.typing) [body.said, body.pending, body.since] = [true, true, 0];
                     return undefined;
                 }
                 body.since += dt;
@@ -406,6 +420,8 @@ export class Walk {
         if (this.node === 'firstKnock' && this.before.node !== 'firstKnock') this.cues.push({ kind: 'knock' });
         if (seen[0] > 0 && !(this.before.seen[0] > 0)) this.cues.push({ kind: 'glare' });
         if (this.node === 'firstAway' && this.before.node !== 'firstAway') this.cues.push({ kind: 'away' });
+        if (this.node === 'firstStop' && this.before.node !== 'firstStop') this.cues.push({ kind: 'notice', lane: 1 });
+        if (this.node === 'secondStop' && this.before.node !== 'secondStop') this.cues.push({ kind: 'notice', lane: 2 });
         for (let i = 0; i < POSTS.length; i++) if (seen[1 + i] > 0 && !(this.before.seen[1 + i] > 0)) this.cues.push({ kind: 'step', n: i, of: POSTS.length });
         if (tear > 0 && !(this.before.tear > 0)) this.cues.push({ kind: 'tear' });
         this.before = { seen, tear, node: this.node };
@@ -428,7 +444,9 @@ export class Walk {
         // the first is not looked at till the bin has fallen: the noise is what turns the head
         else if (holding && node !== 'firstStop') look = WALK_LOOKS.first;
         const rat = !this.reduced && ['firstStop', 'firstKnock', 'firstFlicker'].includes(node);
-        return { node, holding, look, ...this.scene(), knocked: this.bin, rat };
+        // (once it has said so, it stays null until the walk lets go)
+        const scanning = node === 'secondLookback' ? 'null' : node === 'secondDecoy' ? (this.body.said || this.body.since >= NULL_AFTER ? 'null' : 'scan') : undefined;
+        return { node, holding, look, ...this.scene(), knocked: this.bin, rat, scanning };
     };
 
     /** The two alleys as the node has them: the lamps, who is seen, how torn, and how far the visor zooms. */

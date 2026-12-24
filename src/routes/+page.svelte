@@ -357,8 +357,8 @@
     />
 {/if}
 
-<!-- the volume and the way out to the plain version, from anywhere in this one -->
-{#if $game.app === 'boot' || $game.app === 'loadingScan' || (inWorld && !arriving) || (ADMIN && inside)}
+<!-- the volume and the way out to the plain version, before the hack: once in, the visor's own menu button pulls up the arm to the same menu -->
+{#if $game.app === 'boot' || $game.app === 'loadingScan' || (ADMIN && inside && !(inWorld && !arriving))}
     <Menu volume={$soundSettings.volume} muted={$soundSettings.muted} busy={spec?.crowded || !!$watcher.encounter} onmap={ADMIN ? openAdmin : undefined} onvolume={setVolume} />
 {/if}
 {#if mapping && admin}

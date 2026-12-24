@@ -191,6 +191,17 @@ describe('what the world sounds like, event by event', () => {
         expect(played()).toEqual(expect.arrayContaining(['zap', 'husk', 'blast', 'punch', 'hit', 'glitch', 'evaded']));
     });
 
+    it('whines up as the deck charges and chimes when it is full, but not for a punch', () => {
+        const { emit, played } = setup();
+        emit('opening.shot', { phase: 'charging', seconds: 1.2, slots: [1], punch: false });
+        emit('opening.shot', { phase: 'holding', seconds: 0.5, slots: [1], punch: false });
+        expect(played()).toEqual(expect.arrayContaining(['charge', 'charged']));
+        const punch = setup();
+        punch.emit('opening.shot', { phase: 'charging', seconds: 0.3, slots: [1], punch: true });
+
+        expect(punch.played()).not.toContain('charge');
+    });
+
     it('sounds the pack coming, and a bowl or a cup set down', () => {
         const { emit, played } = setup();
         for (const verb of ['pounce', 'rush', 'swarm', 'eat', 'drink']) emit('opening.acted', { gesture: 'x', deed: { verb, thing: 'x' } });

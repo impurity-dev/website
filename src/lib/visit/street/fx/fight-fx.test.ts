@@ -8,9 +8,9 @@ import { FightFx } from './fight-fx';
 const CHASER = 0;
 const WALKER = 100;
 
-const make = (steady = false) => {
+const make = (steady = false, takes?: { begin: () => void }) => {
     const pack = { spawn: vi.fn(), throw: vi.fn(), stop: vi.fn(), push: vi.fn() };
-    const fx = new FightFx({ pack: pack as unknown as Pack, steady });
+    const fx = new FightFx({ pack: pack as unknown as Pack, steady, takes });
     return { fx, pack };
 };
 const stance = (over: Partial<Stance> = {}): Stance => ({ at: [1, 0, 2], facing: [0, 1], ...over });
@@ -89,6 +89,55 @@ describe('FightFx, drawing a person', () => {
         const steady = make(true);
         steady.fx.husks([husk(CHASER, 'dying')]);
         expect(steady.fx.process(stance(), CHASER).digital).toBe(1);
+    });
+});
+
+describe('FightFx, the deck on its target', () => {
+    it('shoots a beam at a lone target and one pulse, not a beam each, at a sweep', () => {
+        const lone = make();
+        lone.fx.husks([husk(CHASER)]);
+        draw(lone.fx, CHASER);
+        lone.fx.kill(CHASER, 'zap');
+        lone.fx.step(KILL.windup + 0.01);
+        expect(lone.fx.shot().map((b) => b.pulse)).toEqual([false]);
+
+        const sweep = make();
+        sweep.fx.husks([husk(CHASER), husk(WALKER)]);
+        draw(sweep.fx, CHASER);
+        draw(sweep.fx, WALKER);
+        sweep.fx.kill(CHASER, 'zap', true);
+        sweep.fx.kill(WALKER, 'zap', true);
+        sweep.fx.step(KILL.windup + 0.5);
+        expect(sweep.fx.shot().map((b) => b.pulse)).toEqual([true]);
+    });
+
+    it('keeps a lone beam on its target as it is carried, through the dissolve', () => {
+        const { fx } = make(false, { begin: vi.fn() });
+        fx.husks([husk(CHASER)]);
+        draw(fx, CHASER);
+        fx.kill(CHASER, 'zap');
+        fx.step(KILL.windup + 0.01);
+        const first = fx.shot()[0].at[0];
+        fx.process(stance({ at: [5, 0, 2] }), CHASER);
+        fx.step(0.1);
+
+        expect(fx.shot()[0].at[0]).toBe(5);
+        expect(first).not.toBe(5);
+    });
+
+    it('stays locked on a body it has hit while it dissolves, and lets go once it is gone', () => {
+        const { fx } = make(false, { begin: vi.fn() });
+        fx.husks([husk(CHASER)]);
+        draw(fx, CHASER);
+        fx.kill(CHASER, 'zap');
+        fx.husks([]);
+        fx.process(stance(), CHASER);
+        expect(fx.targets([0, 0, 0])).toEqual([]);
+        expect(fx.locked([0, 0, 0]).map((t) => t.slot)).toEqual([CHASER]);
+        expect(fx.where(CHASER)).toBeDefined();
+        fx.step(5);
+
+        expect(fx.locked([0, 0, 0])).toEqual([]);
     });
 });
 
@@ -187,5 +236,64 @@ describe('FightFx, what may be killed', () => {
         fx.husks([husk(0)]);
 
         expect(fx.targets([0, 0, 0])).toEqual([]);
+    });
+});
+
+describe('FightFx, a shot that charged', () => {
+    const charged = () => {
+        const pack = { spawn: vi.fn(), throw: vi.fn(), stop: vi.fn(), push: vi.fn() };
+        const takes = { begin: vi.fn() };
+        const fx = new FightFx({ pack: pack as unknown as Pack, steady: false, takes });
+        return { fx, takes, pack };
+    };
+
+    it('lands at once, without the windup, and hands the body to the dissolve where it stood', () => {
+        const { fx, takes, pack } = charged();
+        fx.husks([husk(CHASER, 'running', 400)]);
+        draw(fx, CHASER);
+        fx.kill(CHASER, 'zap');
+        fx.husks([husk(CHASER, 'dying', 400)]);
+        // it is whole until the beam has crossed (the release), not for the windup as well
+        fx.step(KILL.release - 0.05);
+        expect(takes.begin).not.toHaveBeenCalled();
+        expect(fx.process(stance(), CHASER).hidden).toBe(false);
+        fx.step(0.1);
+
+        expect(pack.stop).toHaveBeenCalledWith(CHASER);
+        expect(takes.begin).toHaveBeenCalledTimes(1);
+        const [id, at] = takes.begin.mock.calls[0];
+        expect(id).toBe(400);
+        expect(at[0]).toBe(1);
+        expect(at[1]).toBeLessThan(0.5);
+        // what was shot is the dissolve's now: not digitised as well
+        expect(fx.process(stance(), CHASER)).toMatchObject({ hidden: true });
+    });
+
+    it('does not dissolve what a blow throws back, which is thrown as it was', () => {
+        const { fx, takes, pack } = charged();
+        fx.husks([husk(CHASER)]);
+        draw(fx, CHASER);
+        fx.kill(CHASER, 'punch');
+        fx.step(KILL.windup + 0.01);
+
+        expect(pack.throw).toHaveBeenCalledWith(CHASER);
+        expect(takes.begin).not.toHaveBeenCalled();
+    });
+});
+
+describe('FightFx, the dissolve of what the deck takes', () => {
+    it('begins the dissolve where the body stood even if the process has already gone from the list', () => {
+        const begin = vi.fn();
+        const { fx } = make(false, { begin });
+        fx.husks([husk(CHASER)]);
+        draw(fx, CHASER);
+        fx.kill(CHASER, 'zap');
+        // the story has taken it off the list before the shot lands
+        fx.husks([]);
+        fx.process(stance(), CHASER);
+        fx.step(KILL.release + 0.01);
+
+        expect(begin).toHaveBeenCalledTimes(1);
+        expect(begin.mock.calls[0][1][0]).toBe(1);
     });
 });

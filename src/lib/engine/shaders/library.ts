@@ -30,6 +30,8 @@ export const SHADERS = [
     'neon',
     'arms',
     'debris',
+    'dissolve',
+    'target',
     'kart',
     'confetti',
     'board'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { easeFov, fovFor, RUSH_FOV } from './rush';
+import { easeFov, fovFor, RECOIL_DIP, RUSH_FOV } from './rush';
 
 describe('speed felt in the lens', () => {
     it('widens at a run, and more through the air, never for a climb or a slide', () => {
@@ -7,6 +7,16 @@ describe('speed felt in the lens', () => {
         expect(fovFor(1, { running: true, move: undefined })).toBeCloseTo(1 + RUSH_FOV.run);
         expect(fovFor(1, { running: true, move: 'leap' })).toBeCloseTo(1 + RUSH_FOV.run + RUSH_FOV.flung);
         expect(fovFor(1, { running: true, move: 'climb' })).toBeCloseTo(1 + RUSH_FOV.run);
+    });
+
+    it('dips the lens with a shot’s recoil, never past its cap, and not at all with none', () => {
+        const still = { running: false, move: undefined } as const;
+        expect(fovFor(1, still, 0)).toBe(1);
+        expect(fovFor(1, still, 1)).toBeCloseTo(1 - RECOIL_DIP.most);
+        expect(fovFor(1, still, 0.5)).toBeGreaterThan(fovFor(1, still, 1));
+        // asked for more than there is, it stops at the cap; less than none, it does not widen
+        expect(fovFor(1, still, 9)).toBeCloseTo(1 - RECOIL_DIP.most);
+        expect(fovFor(1, still, -3)).toBe(1);
     });
 
     it('eases to what is wanted, never jumping', () => {

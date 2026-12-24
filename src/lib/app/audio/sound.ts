@@ -288,6 +288,12 @@ class SoundDirector extends Lifecycle {
                     audio.play('cleared', 0.6);
                 }
             }),
+            // the deck's charge: it whines up as the shot gathers, and chimes when it is full
+            events.on('opening.shot', ({ phase, punch }) => {
+                if (punch) return;
+                if (phase === 'charging') audio.play('charge');
+                if (phase === 'holding') audio.play('charged');
+            }),
             events.on('drones.near', ({ level }) => audio.setWhisper(level / 10)),
             events.on('ambush.said', () => audio.play('comm')),
             events.on('ambush.struck', ({ by }) => {

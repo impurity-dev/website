@@ -348,7 +348,8 @@ describe('the first walk: the rat and the bin, the sign', () => {
         goToDoor(walk);
         const stop = run(walk, timesOf(3).firstStop - 0.1);
         expect(stop.every((v) => v.holding && v.look === undefined && v.rat && !v.knocked)).toBe(true);
-        expect(walk.takeCues()).toEqual([]);
+        // the visor's warning is why the walk stops: it comes as it does, before anything else
+        expect(walk.takeCues()).toEqual([{ kind: 'notice', lane: 1 }]);
         const next = run(walk, 0.3);
         expect(walk.takeCues()).toEqual([{ kind: 'knock' }]);
         expect(next.at(-1)).toMatchObject({ node: 'firstKnock', look: WALK_LOOKS.first, rat: true, knocked: true });
@@ -451,5 +452,34 @@ describe('the first walk: under reduced motion', () => {
             said ??= walk.takeLine();
         }
         expect(said).toEqual({ text: DECOY_LINE, call: undefined });
+    });
+});
+
+describe('the first alley, looking back', () => {
+    it('lets you look back at him a good while, and the head rest, before the walk goes on', () => {
+        const { firstBack, firstRelease } = timesOf(3);
+
+        expect(firstBack).toBeGreaterThanOrEqual(3);
+        expect(firstRelease).toBeGreaterThanOrEqual(1);
+    });
+});
+
+describe('the visor scanning the empty place at the end of the second alley', () => {
+    it('scans for a while, then says it has no target, and keeps saying so before it lets the line and the head go', () => {
+        const walk = walkOf();
+        walk.passed('lane2', 'door');
+        for (let guard = 0; walk.node !== 'secondDecoy' && guard < 2000; guard++) walk.tick(FRAME, false);
+        const seen: (string | undefined)[] = [];
+        for (let t = 0; t < 40; t += FRAME) {
+            walk.tick(FRAME, false);
+            const v = walk.view();
+            if (v.node === 'secondDecoy' || v.node === 'secondLookback') seen.push(v.scanning);
+        }
+
+        expect(seen[0]).toBe('scan');
+        expect(seen).toContain('null');
+        // (a good while of scanning before it says so)
+        expect(seen.indexOf('null') * FRAME).toBeGreaterThan(1.5);
+        expect(seen.slice(seen.indexOf('null')).every((x) => x === 'null')).toBe(true);
     });
 });

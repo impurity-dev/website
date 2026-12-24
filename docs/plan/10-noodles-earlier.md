@@ -28,6 +28,14 @@ Tried in plan 03 (stall to 48) and reverted: the chase is laid on the stall.
 - Take back what plan 03 put into 0–60 where it now crowds the stall (early people, vending at 20 and 33, signs, crowd zone starts `left.from 22` / `right.from 24`).
 - Docs: `features/opening.md` (the street), `features/movement.md` and `machines/` if a way changes.
 
+## Built on plan 04 (visor, lock, camera)
+
+Plan 04 is finished (owner, 2026-12-23); what it built is in `docs/features/visor.md`, `docs/features/opening.md` and
+`docs/machines/watcher-and-fight.md`. Use these pieces, don't rebuild them:
+
+- Moving the stall moves the chase's ways: re-point `WAY_AIMS` (the visor's crosshairs and the radar's way dots) for the moved ways, and check that the chase2 and chase3 mouths (`MOUTHS`) still break out in sight; the visor's mouth scan (`StreetSet.sight` with `maw`) follows them.
+- The run's fights at the stall keep the 04 lock (scan by pid, `kill` turns it), nothing to change, but the integration sweeps in plan 11 should be rerun after the move.
+
 ## Tasks
 
 - [ ] Ask the owner where the stall goes, and whether the early-street fill stays.

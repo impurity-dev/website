@@ -2,7 +2,12 @@ import { bearing } from '#lib/engine/cameras/head';
 import { BASE_FOV, INTERCEPT } from '#lib/engine/scene/transition';
 import type { PlayerFrame } from '#lib/player/world';
 import { riseBearing } from '#lib/kit/audio';
-import type { WatcherSnapshot } from '#lib/kit/watcher';
+import { hudStatus, type WatcherSnapshot } from '#lib/kit/watcher';
+import { RADAR_REACH, type BlipKind } from '#lib/app/host/visor/hud';
+import type { Vec3Tuple } from '#lib/engine/math/math';
+import type { Rgb } from '#lib/content/locations';
+import type { Mark } from '#lib/engine/effects/surface/target-field';
+import { toneLine } from '#lib/app/host/visor/alert/visor-log';
 import { passBegins, isChaser, WAY_AIMS, WRECK } from '#lib/visit/street';
 import type { EventBus } from '#lib/core/messaging/bus';
 import type { Events } from '#lib/app/stage/messages';
@@ -12,12 +17,18 @@ import type { WorldHost } from './host';
 
 /** Seconds for the world to come most of the way to the pace the story sets (into slow motion and out). */
 const PACE_EASE = 0.25;
+/** How fast the world runs while the head swings a long way onto something (a slow motion, not a whip round). */
+const SWING_PACE = 0.5;
 
 /**
  * A pace this slow is the world all but stopped (one standing in your way): your own arms keep
  * real time then, and come down to rest instead of hanging mid-stride across what is ahead.
  */
 const STOPPED = 0.1;
+/** The most of the people about the radar draws. */
+const RADAR_PEOPLE = 60;
+/** The colour of a shot's outline as it goes: the visor's blue while it locks, amber charged (none once it fires). */
+const SHOT_TONES: Readonly<Record<'locking' | 'holding', Rgb>> = { locking: [0.35, 0.95, 1], holding: [1, 0.76, 0.23] };
 
 /**
  * The systems of a frame, in the order they run: each reads what the ones before it left
@@ -66,6 +77,10 @@ export class FrameSystems {
     readonly pace = { want: 1, now: 1 };
     /** How far the wrecked car had come down last frame, to feel it land. */
     private tilt = 0;
+    /** The game is paused behind the menu: the world stands still (the arms and the head still move). */
+    paused = false;
+    /** The panel's state last seen, which the visor's colour is. */
+    private toned: string | undefined;
 
     /**
      * What this frame's systems share, so a later one reads what an earlier one worked out.
@@ -113,8 +128,11 @@ export class FrameSystems {
     /** The world runs at the story's pace (slowed in the chase); the head turns in real time. */
     private keepPace = (wall: number) => {
         const pace = this.pace;
-        pace.now += (pace.want - pace.now) * (1 - Math.exp(-wall / PACE_EASE));
-        if (Math.abs(pace.want - pace.now) < 0.002) pace.now = pace.want;
+        // the head swinging a long way onto what comes at you, or what the deck is on: the world slows till it is round
+        const swing = !this.props.settings.reducedMotion && this.host.player.parallax.swinging ? SWING_PACE : 1;
+        const want = this.paused ? 0 : Math.min(pace.want, swing);
+        pace.now += (want - pace.now) * (1 - Math.exp(-wall / PACE_EASE));
+        if (Math.abs(want - pace.now) < 0.002) pace.now = want;
         this.frame.delta = wall * pace.now;
         this.frame.arriving = this.host.intro.playing;
     };
@@ -123,6 +141,13 @@ export class FrameSystems {
     private noticeWatcher = () => {
         const snapshot = this.host.props.watcher.snapshot();
         this.frame.snapshot = snapshot;
+        // the visor's colour follows the panel: a change of it is logged
+        const status = snapshot && hudStatus(snapshot);
+        const state = status && (status.critical && status.state === 'secure' ? 'exposed' : status.state);
+        if (status && state !== this.toned) {
+            if (this.toned !== undefined) this.host.log(toneLine(state!, status.label));
+            this.toned = state;
+        }
         if (snapshot) this.host.street?.strain(lostOf(snapshot.integrity));
         this.frame.held = !!snapshot?.encounter && !!this.host.jump && !this.host.jump.swapped;
     };
@@ -147,12 +172,50 @@ export class FrameSystems {
         const street = this.host.street;
         return (
             street && {
+                aimed: this.aimedAt,
                 pouncer: street.pouncer,
                 moment: () => street.sight()?.at,
                 chaser: street.chaser
             }
         );
     };
+
+    /**
+     * What the deck is on: the shot's targets from the charge to the end of its dissolve, and still while a body
+     * it took goes (on the world's clock). The lock, the head and the outline all let go of it together.
+     */
+    /** Whether one coming at you was tracked last frame (to let go of it once). */
+    private tracking = false;
+
+    private onTarget = (): readonly number[] => {
+        const shot = this.host.shot;
+        if (!shot || shot.punch) return [];
+        const away = shot.phase === 'recoiling' || shot.phase === 'recharging';
+        return away ? shot.slots.filter((slot) => this.host.street?.fightFx.holds(slot)) : shot.slots;
+    };
+
+    /** A lone shot's target, where the visor has it (the same point it locks on): the head holds the cursor there. A sweep aims at none. */
+    private aimedAt = () => {
+        const slots = this.onTarget();
+        return slots.length === 1 ? this.aimed(slots)[0]?.at : undefined;
+    };
+
+    /**
+     * What the visor scans, told each frame as the alleys' man is (`alert.tracked`): one coming at you alone, not
+     * yet shot at, which it locks on (by its pid); else a mouth breaking out, which it tries to lock on and cannot.
+     */
+    private trackIncoming = () => {
+        const incoming = this.host.incoming;
+        const one = incoming?.slots.length === 1 && !this.onTarget().includes(incoming.slots[0]) ? this.aimed(incoming.slots)[0] : undefined;
+        const seen = one || !this.inStreet() ? undefined : this.host.street?.sight();
+        const maw = seen && 'maw' in seen ? seen.at : undefined;
+        const at = one?.at ?? maw;
+        if (at || this.tracking) this.host.tracked(at, undefined, one?.pid);
+        this.tracking = !!at;
+    };
+
+    /** In the hub's street, not on a trip or the way in. */
+    private inStreet = () => this.host.current === this.host.hub && !this.host.jump && !this.host.intro.playing;
 
     /** Nothing of you is drawn on the arrival, on a trip, or on the way into the world. */
     private hiddenArms = () => this.host.intro.playing || !!this.host.jump || !!this.host.warp?.emerging;
@@ -192,7 +255,7 @@ export class FrameSystems {
     private runHunt = () => this.hunted(this.frame.delta, this.frame.snapshot);
 
     /** Arms move on the world's clock, unless it is stopped: then on the wall's. */
-    private armTime = (wall: number) => (!this.frame.arriving && this.pace.want < STOPPED ? wall : this.frame.delta);
+    private armTime = (wall: number) => (!this.frame.arriving && (this.paused || this.pace.want < STOPPED) ? wall : this.frame.delta);
 
     /** Where the passing train was last frame, so each is heard once. */
     private trainWas: number | undefined;
@@ -239,7 +302,10 @@ export class FrameSystems {
     };
 
     /** Labels and the visor, for what is shown: nothing while travelling. */
-    private overlay = () => {
+    private overlay = (wall: number) => {
+        this.trackIncoming();
+        this.host.alerts.step(wall);
+        this.mark(wall);
         const realm = this.host.current!;
         const travelling = !!this.host.jump || this.host.intro.playing || !!this.host.warp?.emerging;
         // nothing to click while on the way in to the hub
@@ -248,15 +314,30 @@ export class FrameSystems {
             markers: quiet ? [] : (realm.markers?.() ?? [])
         });
         this.host.hud.regard({
-            view: this.host.view(this.host.player.camera.fov),
+            // the canvas's own shape: the visor places its locks on what the camera draws
+            view: this.host.view(this.host.player.camera.fov, true),
             held: travelling ? undefined : this.host.player.head.held(),
             sights: realm.sights?.(),
             looking: !travelling && this.host.player.camera.lookedAway && (!this.host.player.feet.standing || !!realm.safe),
             regard: (key, strength) => realm.regard?.(key, strength),
             aims: travelling || realm !== this.host.hub ? [] : (this.host.offered ?? []).map((word) => ({ word, at: WAY_AIMS[word], tones: this.host.tones[word] })),
-            shots: travelling || realm !== this.host.hub ? [] : (this.host.street?.shot() ?? []),
+            shots: travelling || realm !== this.host.hub ? [] : (this.host.street?.fightFx.shot() ?? []),
             from: this.host.player.emitter,
             zoom: this.host.player.zoom,
+            // a blow has no charge to show: the right arm throws it
+            shot: travelling || realm !== this.host.hub || this.host.shot?.punch ? undefined : this.host.shot && { phase: this.host.shot.phase, seconds: this.host.shot.seconds },
+            blips: this.blips(travelling),
+            wall,
+            reduced: this.props.settings.reducedMotion,
+            alerts: {
+                active: this.host.alerts.active(),
+                glitch: this.host.alerts.glitch,
+                tracking: this.host.alerts.tracking,
+                status: this.host.alerts.trackStatus,
+                pid: this.host.alerts.trackedPid
+            },
+            locked: this.aimed(this.onTarget()),
+            threats: this.aimed(this.host.incoming?.slots).map((t) => ({ ...t, kind: this.host.incoming!.kind, seconds: this.host.incoming!.seconds })),
             targets:
                 travelling || realm !== this.host.hub
                     ? []
@@ -266,6 +347,44 @@ export class FrameSystems {
                           chaser: isChaser(slot)
                       }))
         });
+    };
+
+    /** What is about you, for the radar: people about their business (white), the processes after you (red, those coming blinking), the man it scans (orange), the ways on offer. */
+    private blips = (travelling: boolean): { at: Vec3Tuple; kind: BlipKind }[] => {
+        const street = this.host.street;
+        if (!street || travelling || this.host.current !== this.host.hub) return [];
+        const coming = new Set(this.host.incoming?.slots ?? []);
+        const enemies = street.targets().map(({ at, slot }) => ({ at, kind: coming.has(slot) ? ('threat' as const) : ('enemy' as const) }));
+        const [x, , z] = this.host.player.pose().position;
+        // (the nearest of the people, no more than the radar can show)
+        const people = street.people
+            .npcs()
+            .map((at) => ({ at, kind: 'npc' as const, far: Math.hypot(at[0] - x, at[2] - z) }))
+            .filter(({ far }) => far < RADAR_REACH)
+            .sort((a, b) => a.far - b.far)
+            .slice(0, RADAR_PEOPLE);
+        const man = street.manAt(true);
+        const ways = (this.host.offered ?? []).map((word) => ({ at: WAY_AIMS[word], kind: 'way' as const }));
+        return [...people.map(({ at, kind }) => ({ at, kind })), ...enemies, ...(man ? [{ at: man, kind: 'scan' as const }] : []), ...ways];
+    };
+
+    /** What the visor has hold of is outlined in the world: the man it scans in the alleys, and what a shot is on (all of them). */
+    private mark = (wall: number) => {
+        const street = this.host.street;
+        if (!street) return;
+        const marks: Mark[] = [];
+        const shot = this.host.shot;
+        // only while it locks and holds: once it fires, the dissolve is the erasing, with nothing round it
+        if (shot && (shot.phase === 'charging' || shot.phase === 'holding'))
+            for (const { at } of this.aimed(this.onTarget())) marks.push({ at, mode: 'attack', tone: SHOT_TONES[shot.phase === 'holding' ? 'holding' : 'locking'] });
+        // the man the visor scans has the scan on his own body, a pulse running up and down it
+        street.parts.marks.show(marks, wall, street.people.manBody());
+    };
+
+    /** Where the processes in `slots` are, for the visor to point at (only in the hub's street). */
+    private aimed = (slots: readonly number[] | undefined) => {
+        if (!slots?.length || !this.inStreet()) return [];
+        return (this.host.street?.fightFx.locked(this.host.street.eye) ?? []).filter((t) => slots.includes(t.slot)).map(({ pid, at }) => ({ pid, at }));
     };
 
     /**

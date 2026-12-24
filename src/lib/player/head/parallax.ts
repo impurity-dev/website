@@ -3,18 +3,26 @@
  * round and eases back (never a snap), and the lens widening through a run and the air. The host
  * asks each frame; the street says what is behind.
  */
-import { towards } from '#lib/engine/cameras/head';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Settings } from '#lib/core/runtime/settings';
 import type { Vec3Tuple } from '#lib/engine/math/math';
-import { glanceAt, GLANCE_BACK, MOMENT_HELD, POUNCE_HELD } from './glance';
-import { easeFov, fovFor } from '#lib/player/feet';
-
-/** Seconds the head takes to come round to what is behind it, and back (never a snap). */
-const BACK_EASE = 0.65;
+import { AIM_HELD, glanceAt, GLANCE_BACK, MOMENT_HELD, POUNCE_HELD } from './glance';
+import { easeFov, fovFor, RECOIL_DIP } from '#lib/player/feet';
+import { Follow } from './easing';
 
 /** What the street says of what is behind you. */
+/**
+ * Room round what the deck is on: nearer than `near` (a pounce, a rush in your reach) the lens widens, by up to
+ * `most` at no distance, so what you attack is not right in your face; it eases in and out with the lens.
+ */
+export const AIM_ROOM = { near: 8, most: 0.35 } as const;
+
+/** Radians still to swing for the swing to be a long one (about 60 degrees). */
+const SWING_FAR = 1;
+
 export type Pursuit = {
+    /** What the deck is on, from the charge to the end of the dissolve: the head holds the cursor on it. */
+    aimed: () => Vec3Tuple | undefined;
     /** One pouncing on you: the head is held round on it until it is over. */
     pouncer: () => Vec3Tuple | undefined;
     /** One of the chase's moments, where it is. */
@@ -32,10 +40,16 @@ export type ParallaxProps = {
 };
 
 export class Parallax {
-    /** A look back at those after you: how long into it, and how far round the head is. */
-    private back: { t: number | undefined; now: number } = { t: undefined, now: 0 };
+    /** A look back at those after you: how long into it. */
+    private back: { t: number | undefined } = { t: undefined };
+    /** The head swung onto what it looks at, on a spring: a new thing is swung to, never snapped to. */
+    private readonly follow = new Follow();
     /** The lens now, easing toward what the run wants. */
     private lens: number | undefined;
+    /** How much of a shot's recoil is left on the lens (1: just fired). */
+    private kick = 0;
+    /** How far away what the deck is on is (none: it is on nothing). */
+    private aimFar: number | undefined;
 
     constructor(private readonly props: ParallaxProps) {}
 
@@ -67,17 +81,31 @@ export class Parallax {
         const behind = this.props.world.behind();
         // one pouncing on you: the head is held round on it until it is over; else one of the
         // chase's moments, while no move holds the eyes
+        const aimed = settings.reducedMotion ? undefined : behind?.aimed();
+        this.aimFar = aimed && Math.hypot(aimed[0] - rest.position[0], aimed[1] - rest.position[1], aimed[2] - rest.position[2]);
         const pouncer = settings.reducedMotion ? undefined : behind?.pouncer();
         const moment = pouncer || settings.reducedMotion || !!this.props.feet.rush.move ? undefined : behind?.moment();
-        const wanted = pouncer ? POUNCE_HELD : moment ? MOMENT_HELD : (want ?? 0);
-        back.now += (wanted - back.now) * (1 - Math.exp(-wall / BACK_EASE));
-        const at = back.now > 0.001 ? (pouncer ?? moment ?? behind?.chaser()) : undefined;
-        return at ? towards(rest, at, back.now) : rest;
+        const wanted = aimed ? AIM_HELD : pouncer ? POUNCE_HELD : moment ? MOMENT_HELD : (want ?? 0);
+        const at = wanted > 0 ? (aimed ?? pouncer ?? moment ?? behind?.chaser()) : undefined;
+        // on the wall clock: slow motion does not hold the head's turn back
+        return this.follow.step({ delta: wall, rest, at, amount: wanted, reduced: settings.reducedMotion });
     };
 
-    /** At a run the lens widens, and kicks wider through the air (never under less motion). */
+    /** The head is swinging a long way onto something (more than `SWING_FAR`): the world may slow while it comes round. */
+    get swinging() {
+        return this.follow.left > SWING_FAR;
+    }
+
+    /** A shot has left the deck: the lens dips, and comes back. */
+    recoil = () => {
+        this.kick = 1;
+    };
+
+    /** At a run the lens widens, and kicks wider through the air, and wider round something close the deck is on (never under less motion). */
     stretch = (base: number, wall: number) => {
-        const want = this.props.feet.standing && !this.props.settings.reducedMotion ? fovFor(base, this.props.feet.rush) : base;
+        this.kick = Math.max(0, this.kick - wall / RECOIL_DIP.seconds);
+        const room = this.aimFar === undefined ? 0 : AIM_ROOM.most * Math.max(0, 1 - this.aimFar / AIM_ROOM.near);
+        const want = this.props.feet.standing && !this.props.settings.reducedMotion ? fovFor(base, this.props.feet.rush, this.kick) * (1 + room) : base;
         this.lens = this.lens === undefined ? want : easeFov(this.lens, want, wall);
         return this.lens;
     };

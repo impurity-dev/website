@@ -109,6 +109,10 @@ export type Effect =
     | 'glitch'
     /** `sudo kill`: the glove fires, a bright bolt that cracks. */
     | 'zap'
+    /** The glove gathering a shot: a whine climbing as the charge fills. */
+    | 'charge'
+    /** The charge is full: a bright double chime, and then it fires. */
+    | 'charged'
     /** A husk coming apart: a small explosion. */
     | 'husk'
     /** The right hand's `strike`: a hard thud. */

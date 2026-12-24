@@ -71,8 +71,11 @@ export const CUES: readonly Cue[] = [
  */
 export const ARM_DEEDS: Readonly<Partial<Record<DeedVerb, (thing: string) => ArmActName | undefined>>> = {
     dodge: () => 'guard',
-    // the right hand, at one in your reach
-    punch: () => 'strike',
+    // the right hand, at one in your reach: it winds up as the blow begins (`punch`, the hit, is that landing)
+    wind: () => 'strike',
+    // the shot: the deck arm gathers it and comes back to ready (the kick is the shot itself, `zap`)
+    charge: () => 'charge',
+    recharge: () => 'recharge',
     hit: () => 'reel',
     strike: (thing) => (thing === 'grab' ? 'reel' : 'guard'),
     take: () => 'reach',

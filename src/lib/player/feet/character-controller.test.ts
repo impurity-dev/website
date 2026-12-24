@@ -324,6 +324,25 @@ describe('the feet on every way of the run, with the motion asked for and with l
     });
 });
 
+describe('the head never snaps up or down', () => {
+    it('tips toward a look far above only as fast as it turns: building, then no faster than the most', () => {
+        const { characterController } = setup();
+        const level: Pose = { position: [0, 0, 0], target: [10, 0, 0] };
+        const up: Pose = { position: [0, 0, 0], target: [10, 8, 0] };
+        characterController.follow(level, 1 / 60);
+        const pitches: number[] = [];
+        for (let i = 0; i < 60; i++) {
+            characterController.follow(up, 1 / 60);
+            pitches.push(bearing(characterController.guided!).pitch);
+        }
+        const steps = pitches.map((p, i) => p - (pitches[i - 1] ?? 0));
+
+        expect(steps[0]).toBeLessThanOrEqual((TURN_ACCEL / 60) * (1 / 60) + 1e-9);
+        for (const step of steps) expect(step).toBeLessThanOrEqual(MAX_TURN / 60 + 1e-9);
+        expect(pitches.at(-1)).toBeCloseTo(bearing(up).pitch, 1);
+    });
+});
+
 describe('the feet on the street: going to a place', () => {
     /** How far (radians) the head is turned off the way the feet go, at each frame of the walk, with how far there is to go. */
     const approach = (reduced: boolean) => {

@@ -74,8 +74,19 @@ flowchart TD
 
 Not built: any change to `later/`.
 
+## Built on plan 04 (visor, lock, camera)
+
+Plan 04 is finished (owner, 2026-12-23); what it built is in `docs/features/visor.md`, `docs/features/opening.md` and
+`docs/machines/watcher-and-fight.md`. Use these pieces, don't rebuild them:
+
+- **`SHUTTER-LOOK` is a `Follow` look** (spring, `SWING_PACE`), and its thrown object raises `alert.raised` `warning` toward it, a `hurled` threat (plan 05). `GROUND-SHAKE` raises a `glitch` alert, the shake stays capped.
+- **Falling, the head looks steeply down** (`FALL-DOWN`): `Follow`'s steep rule holds the head's turn, so the fall never spins the view; the visor's pitch ladder already reads it.
+- **A falling monster killed with `kill`** is the 04 lock on a moving target (projected each frame with the camera's roll, `View.roll`), dissolving with `Dissolve`; `AIM_ROOM` widens the lens if it is close.
+- **`FALL-HOP`'s `cd` targets** are `aims` crosshairs (as `WAY_AIMS`), the cursor going to the one being typed; each missed portal raises a `glitch`, and the crew's `FALL_COORDS` lines can print on the system log (`terminal.printed`, `system`).
+
 ## Tasks
 
+- [ ] **The fall on the visor.** Hops as `aims`, misses as `glitch`, falling monsters locked and dissolved; tests in `frame-systems.test.ts` and the story's.
 - [ ] **The shutter and the ground.** `SHUTTER-*` (look back, hurl, dodge, break) and `GROUND-SHAKE`/`GROUND-FALL`; tests of the shutter breaking either way and of the shake cap.
 - [ ] **The fall.** `FALL-DOWN` to `FALL-UNDER`: the arms' and legs' fall pose, `fallHops`, the portal misses and `FALL_COORDS`, the maw's vortex with no sky and falling monsters; tests: exactly `PORTAL_MISSES` misses then success, every hop word answers, no sky drawn in the maw, bodies capped and clear of the eyes, the coordinates lines end exact.
 - [ ] **Reduced motion.** Vortex slow, bodies fall, hops typed, no violent shake; a test.

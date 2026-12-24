@@ -1,3 +1,4 @@
+import type { ShotPhase, ThreatKind } from '#lib/visit/story/chase/shot';
 import type { Tell, Vote } from '#lib/visit/arcade';
 import type { AttackId } from '#lib/content/attacks';
 import type { ChaseWay, Husk } from '#lib/visit/street';
@@ -89,7 +90,11 @@ export type StoryFact =
     /** A quick-time event opens: what is coming (`wave`, `drones`, `beam`: drawn by the world), and for how long. */
     | { type: 'threatened'; attack: AttackId; seconds: number }
     /** The turned, as processes: those there are now (none: there are none). */
-    | { type: 'husks'; list: readonly Husk[] };
+    | { type: 'husks'; list: readonly Husk[] }
+    /** The shot moves on to `phase`, which takes `seconds`; `slots`: what it is at (the visor locks on them). */
+    | { type: 'shot'; phase: ShotPhase; seconds: number; slots: readonly number[]; punch: boolean }
+    /** What is coming at you now (none: nothing): the processes in `slots`, and the seconds until it lands. */
+    | { type: 'incoming'; slots: readonly number[]; kind: ThreatKind; seconds: number };
 
 /** Where the opening has you, for whoever comes in late (the world, built after it began). */
 export type Where = {

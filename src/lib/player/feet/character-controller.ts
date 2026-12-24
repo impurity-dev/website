@@ -14,7 +14,7 @@ import type { Vec3Tuple } from '#lib/engine/math/math';
 import { State, StateMachine, type Handlers } from '#lib/core/machine/state-machine';
 import { add3, sub3 } from '#lib/engine/voxels/shapes';
 import { NavAgent, groundOf } from '#lib/kit/waypoints';
-import { Gaze } from '#lib/player/head';
+import { Gaze, lookGoal } from '#lib/player/head';
 import { DUCK, STATIONS } from '#lib/visit/later/world';
 import { EYES, SHORE_LAYOUT } from '#lib/visit/later';
 import {
@@ -63,8 +63,6 @@ export type StanceInput =
     /** One frame of walking. */
     | { type: 'glide'; delta: number; ducked: boolean };
 
-/** How far round the head comes to what the story has it look at. */
-const DIRECTED = 0.92;
 /** Going to a place, the head comes round to it over the last of the way: from this far off (units), up to this much (0..1) of the way round. */
 const APPROACH = { from: 36, most: 0.9 } as const;
 /** How the head comes round while walking from stand to stand. */
@@ -216,6 +214,8 @@ export class CharacterController {
     private readonly climbing = new Spring({ settle: 0.25 });
     /** How fast the head turned last frame (radians a second), so its turning can only build. */
     private turned = 0;
+    /** How fast the head tipped up or down last frame (radians a second): tipping builds and fades the same way. */
+    private tipped = 0;
     /** How hard the feet are going now: at a run (on a way of the chase), and the move under way, if any. */
     rush: { running: boolean; move: MoveKind | undefined } = { running: false, move: undefined };
     /** How far the head leans into a run's turn now (radians of roll; + to the right). */
@@ -414,7 +414,8 @@ export class CharacterController {
         const [a, b] = [bearing(from), bearing(to)];
         const rate = limitedTurn(this.turned, turnBetween(a.yaw, b.yaw) / delta, delta);
         this.turned = rate;
-        return looking(to.position, a.yaw + rate * delta, b.pitch, b.reach);
+        this.tipped = limitedTurn(this.tipped, (b.pitch - a.pitch) / delta, delta);
+        return looking(to.position, a.yaw + rate * delta, a.pitch + this.tipped * delta, b.reach);
     };
 
     /** The eyes are where the feet put them; only the head comes round, never faster than a head does. */
@@ -549,7 +550,7 @@ class StanceStandingState extends State<Stance, StanceInput> {
                         };
                         // straight to it, eased in and out by the angle, never snapped (`Gaze`)
                         const to = body.directed && (typeof body.directed === 'string' ? LOOK_AT[body.directed] : body.directed);
-                        const goal = to ? towards(low, to, DIRECTED) : low;
+                        const goal = to ? lookGoal(low, to, typeof body.directed === 'string') : low;
                         return body.gaze.step({ delta, goal, ahead: low, engaged: !!to, reduced: body.props.settings.reducedMotion });
                     },
                     stand

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Pose } from '#lib/engine/cameras/director';
 import { Settings } from '#lib/core/runtime/settings';
+import { bearing, turnBetween } from '#lib/engine/cameras/head';
 import { GLANCE_BACK } from './glance';
-import { Parallax } from './parallax';
+import { AIM_ROOM, Parallax } from './parallax';
 
 const rest: Pose = { position: [0, 0, 0], target: [0, 0, 10] };
 const behind = {
+    aimed: () => undefined as [number, number, number] | undefined,
     pouncer: () => undefined as [number, number, number] | undefined,
     moment: () => undefined as [number, number, number] | undefined,
     chaser: () => [0, 0, -10] as [number, number, number]
@@ -21,6 +23,92 @@ const make = (over: { reduced?: boolean; standing?: boolean; moving?: boolean; s
     return { parallax, street };
 };
 const turned = (a: Pose, b: Pose) => Math.hypot(a.target[0] - b.target[0], a.target[1] - b.target[1], a.target[2] - b.target[2]);
+
+describe('Parallax, aiming', () => {
+    it('comes round to what the deck is on and holds the cursor there, with no look begun', () => {
+        const { parallax, street } = make();
+        street!.aimed = () => [10, 0, 0];
+        let view = rest;
+        for (let i = 0; i < 20; i++) view = parallax.lookingBack(rest, 0.1);
+
+        expect(turned(view, rest)).toBeGreaterThan(0);
+        expect(view.target[0]).toBeGreaterThan(rest.target[0]);
+    });
+
+    /** The most the head's heading moves in one 60th of a second, over `frames` frames with `change` run before each. */
+    const fastest = (parallax: Parallax, frames: number, change: (i: number) => void = () => {}) => {
+        let [last, most] = [bearing(parallax.lookingBack(rest, 1 / 60)).yaw, 0];
+        for (let i = 0; i < frames; i++) {
+            change(i);
+            const yaw = bearing(parallax.lookingBack(rest, 1 / 60)).yaw;
+            most = Math.max(most, Math.abs(turnBetween(last, yaw)));
+            last = yaw;
+        }
+        return { most, last };
+    };
+
+    it('swings from one thing to another, never snapping: under 7 radians a second, and there in about a second', () => {
+        const { parallax, street } = make();
+        street!.pouncer = () => [10, 0, 0];
+        fastest(parallax, 120);
+        street!.pouncer = () => undefined;
+        street!.aimed = () => [-10, 0, 0.5];
+        const swung = fastest(parallax, 90);
+
+        expect(swung.most).toBeLessThan(7 / 60);
+        expect(Math.abs(turnBetween(swung.last, Math.atan2(0.5, -10)))).toBeLessThan(0.1);
+    });
+
+    it('does not flip the head round as what it follows crosses straight behind', () => {
+        const { parallax, street } = make();
+        let x = 3;
+        street!.pouncer = () => [x, 0, -10];
+        fastest(parallax, 120);
+        const crossed = fastest(parallax, 120, () => (x -= 0.05));
+
+        expect(crossed.most).toBeLessThan(0.05);
+    });
+
+    it('says it is swinging a long way round while it is, so the world may slow, and not once it is there', () => {
+        const { parallax, street } = make();
+        street!.aimed = () => [0, 0, -10];
+        parallax.lookingBack(rest, 1 / 60);
+        expect(parallax.swinging).toBe(true);
+        for (let i = 0; i < 120; i++) parallax.lookingBack(rest, 1 / 60);
+
+        expect(parallax.swinging).toBe(false);
+    });
+
+    it('never spins as what it looks at passes nearly overhead (a mouth over the street you run under)', () => {
+        const { parallax, street } = make();
+        let x = 4;
+        street!.moment = () => [x, 25, 0.3];
+        fastest(parallax, 60);
+        const under = fastest(parallax, 160, () => (x -= 0.05));
+
+        expect(under.most).toBeLessThan(4 / 60);
+    });
+
+    it('never spins when a new look eases in while the head is still turned from the last', () => {
+        const { parallax, street } = make();
+        let on = true;
+        street!.moment = () => (on ? [10, 30, 2] : undefined);
+        fastest(parallax, 40);
+        on = false;
+        fastest(parallax, 6);
+        parallax.glance(0);
+        const eased = fastest(parallax, 200);
+
+        expect(eased.most).toBeLessThan(5 / 60);
+    });
+
+    it('stays put under reduced motion', () => {
+        const { parallax, street } = make({ reduced: true });
+        street!.aimed = () => [10, 0, 0];
+
+        expect(parallax.lookingBack(rest, 1)).toBe(rest);
+    });
+});
 
 describe('Parallax, looking back', () => {
     it('holds the view as it is when no look has begun', () => {
@@ -90,6 +178,24 @@ describe('Parallax, looking back', () => {
 });
 
 describe('Parallax, the lens', () => {
+    it('gives room round something close the deck is on: the nearer, the wider, and none for what is far', () => {
+        const lens = (at: [number, number, number]) => {
+            const { parallax, street } = make();
+            street!.aimed = () => at;
+            let fov = 1;
+            for (let i = 0; i < 60; i++) {
+                parallax.lookingBack(rest, 1 / 30);
+                fov = parallax.stretch(1, 1 / 30);
+            }
+            return fov;
+        };
+
+        expect(lens([0, 0, 2])).toBeGreaterThan(lens([0, 0, 6]));
+        expect(lens([0, 0, 6])).toBeGreaterThan(1.05);
+        expect(lens([0, 0, 30])).toBeCloseTo(1, 2);
+        expect(lens([0, 0, 2])).toBeLessThanOrEqual(1 + AIM_ROOM.most);
+    });
+
     it('begins where the base is, and widens at a run, never under reduced motion or when not standing', () => {
         const still = make({ standing: false });
         expect(still.parallax.stretch(1, 0.1)).toBe(1);

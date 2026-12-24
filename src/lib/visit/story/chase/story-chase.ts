@@ -24,7 +24,8 @@ import {
     type Processes,
     type Prize
 } from '#lib/visit/street';
-import { ChaseFight, SLIDERS, type ChaseFightSpec, type ChaseFightState, type ChaseFightWorld } from './chase-fight';
+import { Shot, type ShotPhase, type ShotTarget } from './shot';
+import { ChaseFight, FIGHT_SECONDS, SLIDERS, type ChaseFightSpec, type ChaseFightState, type ChaseFightWorld } from './chase-fight';
 import { BLOCK_PACE, BOUGHT, COMES, FIGHT_LINES, LOOKS_BACK, REPRIEVE, SLIDE_AFTER, SLIDER_GAP } from '#lib/visit/story/script/lines';
 import type { Beat } from '#lib/visit/story/script/story-script';
 import type { Step, StoryFact, StorySnapshot } from '#lib/visit/story/story';
@@ -90,6 +91,11 @@ export class Chase implements ChaseFightWorld {
     /** In the fall: the quick-time event open now, and those over. */
     quickOpen: number | undefined;
     private readonly quickDone = new Set<number>();
+    /** The deck's shot, and what it does where it lands (set as a kill word is typed). */
+    private shot = new Shot();
+    private landing: (() => void) | undefined;
+    /** A `cd` typed while the deck was still on its target: it sets off once the body is gone. */
+    private afterward: (() => void) | undefined;
 
     constructor(private readonly props: ChaseProps) {}
 
@@ -112,6 +118,7 @@ export class Chase implements ChaseFightWorld {
 
     /** A beat begins: whatever was coming for you lands where you were, and this beat's fights are made. */
     arrive = (beat: Beat) => {
+        this.armShot(beat.id);
         for (const fight of this.fights) fight.send({ type: 'left' });
         this.fights = (beat.fights ?? []).map((spec) => this.fight(spec, beat.id));
         this.running = undefined;
@@ -131,14 +138,21 @@ export class Chase implements ChaseFightWorld {
      * you: they take hold of you, signal is lost, and you are thrown on down the first way.
      */
     tick = (beat: Beat, next: Step, dt: number): Step | void => {
+        this.shot.send({ type: 'tick', dt });
+        // what it was charging at, or holding on, has gone (killed by another, or the husk is over)
+        const at = this.shot.target;
+        if (at && this.shot.machine.is('charging', 'holding') && !this.host.husks.list().some((h) => h.pid === at.pid && h.state !== 'dying')) this.shot.send({ type: 'lost' });
         // one at a time: a fight waits its turn until the one before it is over (no overlaps)
         let engaged = false;
         for (const fight of this.fights) {
-            if (!engaged) fight.send({ type: 'tick', dt: dt * this.host.rate(), wall: dt });
+            // the one the deck is aimed at holds its breath while the shot is away: the charge never costs the window
+            const held = fight.live && this.shot.machine.is('charging', 'firing');
+            if (!engaged) fight.send({ type: 'tick', dt: held ? 0 : dt * this.host.rate(), wall: held ? 0 : dt });
             engaged ||= fight.machine.is('waiting', 'coming', 'open');
         }
         // the city does not close in while there is something to do about it
-        if (this.running === undefined && engaged) this.host.setElapsed(Math.max(0, this.host.elapsed() - Math.min(MAX_STEP, dt)));
+        // (nor while the deck gathers a shot: the charge never costs the leg either)
+        if (this.running === undefined && (engaged || this.shot.machine.is('charging', 'holding'))) this.host.setElapsed(Math.max(0, this.host.elapsed() - Math.min(MAX_STEP, dt)));
         this.windowed();
         if (this.nextSlider !== undefined && (this.nextSlider -= dt * this.host.rate()) <= 0) this.slide(beat);
         if (this.running !== undefined) {
@@ -293,6 +307,16 @@ export class Chase implements ChaseFightWorld {
         const lines = FIGHT_LINES[kind];
         if (to === 'coming') {
             this.host.emit({ type: 'said', lines: [fight.spec.coming], show: true });
+            // the visor points at what is coming, and shrinks round it as it nears
+            const all =
+                kind === 'swarm'
+                    ? this.host.husks
+                          .list()
+                          .filter((h) => isChaser(h.slot))
+                          .map((h) => h.slot)
+                    : [slot!];
+            const usual = FIGHT_SECONDS[kind];
+            this.host.emit({ type: 'incoming', slots: all, kind: 'attacking', seconds: (usual.coming + usual.open) * fight.quickness });
             // a block's deed names the way it stands in
             const thing = kind === 'block' ? this.ran! : HUSKS.name;
             this.host.emit({ type: 'acted', deed: { verb: COMES[kind], thing, detail: slot } });
@@ -308,6 +332,7 @@ export class Chase implements ChaseFightWorld {
         if (to === 'open') return;
         const was = from === 'coming' || from === 'open';
         if (was) {
+            this.host.emit({ type: 'incoming', slots: [], kind: 'attacking', seconds: 0 });
             this.host.emit({ type: 'acted', deed: { verb: 'over', thing: kind, detail: slot } });
             const other = this.fights.find((f) => f !== fight && f.live);
             this.host.set({ quick: undefined, command: other?.word });
@@ -346,16 +371,75 @@ export class Chase implements ChaseFightWorld {
         else if (this.host.snapshot().choices) this.host.pace(PACE.choosing);
     };
 
+    /**
+     * A new shot for a leg, quicker later in the chase. Each part of it is told (the visor draws the
+     * charge, the arm and the street follow), and where it lands is where the kill takes effect.
+     */
+    private armShot = (id: string) => {
+        const leg = LEGS.findIndex((l) => l.id === id);
+        const quickness = quicknessOf(leg < 0 ? 0 : leg / (LEGS.length - 1));
+        this.shot = new Shot({ quickness });
+        this.landing = undefined;
+        this.afterward = undefined;
+        const shot = this.shot;
+        shot.machine.onChange(({ to }) => this.shotMoved(shot, to));
+    };
+
+    private shotMoved = (shot: Shot, phase: ShotPhase) => {
+        const seconds = phase === 'idle' ? 0 : shot.seconds(phase);
+        const slots = shot.target?.slots ?? [];
+        const punch = !!shot.target?.punch;
+        if (phase === 'charging') this.host.pace(Math.min(this.host.rate(), shot.pace));
+        // the deck arm pulls back and gathers the shot, and comes back to ready after it; a blow is the right arm's, from the start
+        if (phase === 'charging') this.host.emit({ type: 'acted', deed: { verb: punch ? 'wind' : 'charge', thing: HUSKS.name, detail: slots[0] } });
+        if (phase === 'recharging' && !punch) this.host.emit({ type: 'acted', deed: { verb: 'recharge', thing: HUSKS.name, detail: slots[0] } });
+        this.host.emit({ type: 'shot', phase, seconds, slots, punch });
+        // it lands as it fires: the beam leaves, the body is taken
+        if (phase === 'firing') {
+            const land = this.landing;
+            this.landing = undefined;
+            land?.();
+        }
+        if (phase === 'idle') this.landing = undefined;
+        // the body is gone: now what was typed meanwhile may go
+        if (phase === 'recoiling' || phase === 'idle') {
+            const go = this.afterward;
+            this.afterward = undefined;
+            go?.();
+        }
+        if (phase === 'idle' || phase === 'firing') this.paceFights();
+    };
+
+    /** Whether the deck is on a lone target, from the charge to the end of its dissolve: the head stays on it (a way typed meanwhile does not turn it). */
+    get onTarget() {
+        const target = this.shot.target;
+        return !!target && !target.punch && target.slots.length === 1 && this.shot.machine.is('charging', 'holding', 'firing', 'dissolving');
+    }
+
+    /** Set a shot going at `slots`; what it does on landing is `land`. A kill typed while it is busy is lost. */
+    private fire = (target: ShotTarget, land: () => void): boolean => {
+        if (!this.shot.idle) {
+            this.shot.send({ type: 'kill', target });
+            this.host.say(['the deck is still charging.']);
+            return false;
+        }
+        this.landing = land;
+        this.shot.send({ type: 'kill', target });
+        return true;
+    };
+
     /** `strike`: the right hand, at one in your reach. */
     striking = (beat: Beat) => {
         const fight = this.fights.find((f) => ['strike', 'block'].includes(f.spec.kind) && f.window && f.fighter);
         if (!fight?.fighter) return this.host.say([], 'strike: nothing in reach.');
         const { slot, pid } = fight.fighter;
-        this.host.husks.kill(pid);
-        this.host.emit({ type: 'acted', deed: { verb: 'punch', thing: HUSKS.name, detail: slot } });
-        fight.send({ type: 'smote', slot });
-        if (beat.ways && !this.struck) this.host.setElapsed(Math.max(legOf(beat.id)!.waits ?? 0, this.host.elapsed() - BOUGHT));
-        this.host.tell();
+        this.fire({ slots: [slot], pid, punch: true }, () => {
+            this.host.husks.kill(pid);
+            this.host.emit({ type: 'acted', deed: { verb: 'punch', thing: HUSKS.name, detail: slot } });
+            fight.send({ type: 'smote', slot });
+            if (beat.ways && !this.struck) this.host.setElapsed(Math.max(legOf(beat.id)!.waits ?? 0, this.host.elapsed() - BOUGHT));
+            this.host.tell();
+        });
     };
 
     /** The window of whatever is coming for you, for the screen: the word, and the time left to type it. */
@@ -403,37 +487,51 @@ export class Chase implements ChaseFightWorld {
      * sees it.
      */
     killing = (beat: Beat, name: string, args: string[]) => {
-        const target = args.filter((a) => !a.startsWith('-')).join(' ');
-        const many = name !== 'kill';
-        if (!target) return this.host.say([`usage: sudo ${name} ${many ? HUSKS.name : '<pid>'}   (see sudo ps aux)`]);
-        let slots: number[];
-        /** The PID killed, for one. */
-        let killed: number | undefined;
+        const typed = args.filter((a) => !a.startsWith('-')).join(' ');
+        const threats = this.fights.filter((f) => f.live && f.fighter);
+        // a bare `kill` takes what is coming for you (all of them, in a swarm), else the first behind you
+        const swarm = !typed && name === 'kill' && threats.some((f) => f.spec.kind === 'swarm');
+        const many = name !== 'kill' || swarm;
+        const target = typed || HUSKS.name;
+        if (!typed && name !== 'kill') return this.host.say([`usage: sudo ${name} ${HUSKS.name}   (see sudo ps aux)`]);
+        let pid: number | undefined;
         if (many) {
             if (target !== HUSKS.name) return this.host.say([], `${name}: ${target}: no process found`);
-            const all = this.host.husks.killAll();
-            if (!all) {
+            if (this.host.husks.cooling > 0) {
                 this.host.say([], reauth(this.host.husks.cooling));
                 return this.host.say(['sudo kill <pid> still works, one at a time.']);
             }
-            slots = all;
         } else {
-            const pid = target === HUSKS.name ? this.host.husks.list().find((h) => h.state === 'running')?.pid : +target;
+            const first = threats.find((f) => f.spec.kind !== 'swarm')?.fighter?.pid;
+            pid = target === HUSKS.name ? (first ?? this.firstRunning()) : +target;
             // one sliding in the car is shot only in reach (one shot puts it down)
             const sliding = this.fights.find((f) => f.spec.kind === 'slide' && f.live && f.fighter?.pid === pid);
-            const shot = sliding?.shoot();
-            if (shot === 'miss') return this.host.say(['the shot goes wide: it is out of reach. wait for it to slide in.']);
-            const slot = pid === undefined ? undefined : this.host.husks.kill(pid);
-            if (slot === undefined) return this.host.say([], `kill: ${target}: no such process (see sudo ps aux)`);
-            slots = [slot];
-            killed = pid;
+            if (sliding?.shoot() === 'miss') return this.host.say(['the shot goes wide: it is out of reach. wait for it to slide in.']);
+            if (!this.host.husks.list().some((h) => h.pid === pid && (h.state === 'running' || h.state === 'spawning')))
+                return this.host.say([], `kill: ${target}: no such process (see sudo ps aux)`);
         }
+        const slots = many ? this.host.husks.list().map((h) => h.slot) : this.host.husks.list().flatMap((h) => (h.pid === pid ? [h.slot] : []));
+        this.fire({ slots, pid: pid ?? swarmPid(this.host.husks.list()) }, () => this.land(beat, name, many, pid));
+    };
+
+    /** A bare `kill` with nothing coming: one of the pack after you before anyone else, and only one already running (one still spawning is not there to lock on). */
+    private firstRunning = () => {
+        const running = this.host.husks.list().filter((h) => h.state === 'running');
+        return (running.find((h) => isChaser(h.slot)) ?? running[0])?.pid;
+    };
+
+    /** The shot lands: the glove's beam takes them, and each of the pack put down buys time before they can catch you. */
+    private land = (beat: Beat, name: string, many: boolean, pid: number | undefined) => {
+        const slots = many ? this.host.husks.killAll() : [pid === undefined ? undefined : this.host.husks.kill(pid)].filter((s) => s !== undefined);
+        if (!slots?.length) return;
+        // one is a beam locked on it; more are a single pulse from the glove
+        const pulse = slots.length > 1;
         for (const slot of slots)
             this.host.emit({
                 type: 'acted',
-                deed: { verb: 'zap', thing: HUSKS.name, detail: slot }
+                deed: { verb: 'zap', thing: HUSKS.name, detail: slot, pulse }
             });
-        this.host.say([many ? `${name}: ${slots.length} husks terminated.` : `${HUSKS.name} (${killed}) terminated.`]);
+        this.host.say([many ? `${name}: ${slots.length} husks terminated.` : `${HUSKS.name} (${pid}) terminated.`]);
         // the one coming for you, if it was among them, is over
         for (const slot of slots) for (const fight of this.fights) fight.send({ type: 'killed', slot, many });
         const bought = slots.filter(isChaser).length * BOUGHT;
@@ -454,6 +552,11 @@ export class Chase implements ChaseFightWorld {
         if (!ways) return this.host.say(['not yet.']);
         const way = ways.find((w) => w === typed);
         if (!way) return this.host.say([`from here: ${ways.map((w) => `cd ${w}`).join(' · ')}`], typed ? `no way to ${typed} from here.` : 'cd where?');
+        // let it cook: the deck stays on its target till it is gone, and only then do you go
+        if (this.shot.machine.is('firing', 'dissolving') && !this.shot.target?.punch) {
+            this.afterward = () => this.run(beat, typed);
+            return this.host.say(['the deck is still on it. wait for it to go.']);
+        }
         // off before whatever was coming lands
         for (const fight of this.fights) fight.send({ type: 'left' });
         const tool = legOf(beat.id)?.tools?.[way];
@@ -480,3 +583,6 @@ export class Chase implements ChaseFightWorld {
         this.host.emit({ type: 'regarded', place: 'hub', thing: undefined });
     };
 }
+
+/** A swarm is aimed at the first of them (the visor locks on it); `0` when there are none. */
+const swarmPid = (list: readonly { pid: number; state: string }[]) => list.find((h) => h.state !== 'dying')?.pid ?? 0;
