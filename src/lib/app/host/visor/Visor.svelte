@@ -16,6 +16,7 @@
     let {
         sees,
         slowed = false,
+        reduced = false,
         signal = 100,
         max = 100,
         ghost = false,
@@ -26,6 +27,8 @@
         onkill
     }: {
         sees: Visor;
+        /** Less motion is asked for: nothing flashes in turn. */
+        reduced?: boolean;
         slowed?: boolean;
         signal?: number;
         /** What full signal is. */
@@ -90,9 +93,13 @@
     /** How far into its range the zoom is (0 to 1), for its bar. */
     const zoomed = $derived(Math.max(0, Math.min(1, (sees.zoom - 1) / (MAX_ZOOM - 1))));
     /** What the visitor is in, which the whole visor morphs to: it draws in and its radar grows as things come at you. */
-    const mode = $derived(sees.shot || sees.threats.length || sees.alerts.some((a) => a.kind !== 'glitch') ? 'combat' : sees.tracking ? 'scan' : watched >= 2 ? 'wary' : 'calm');
-    /** What alarm the whole visor is in (owner, 2026-12-24): it changes its colour, amber for a warning, red for danger or a hit. */
-    const alarm = $derived(sees.alerts.some((a) => a.kind === 'hit') || sees.tracking ? 'danger' : sees.alerts.some((a) => a.kind === 'warning') ? 'warning' : undefined);
+    const mode = $derived(
+        sees.chased || sees.shot || sees.threats.length || sees.alerts.some((a) => a.kind !== 'glitch') ? 'combat' : sees.tracking ? 'scan' : watched >= 2 ? 'wary' : 'calm'
+    );
+    /** What alarm the whole visor is in (owner, 2026-12-24): it changes its colour, amber for a warning, red for danger or a hit; red all through the chase (owner, 2026-12-28). */
+    const alarm = $derived(
+        sees.chased || sees.alerts.some((a) => a.kind === 'hit') || sees.tracking ? 'danger' : sees.alerts.some((a) => a.kind === 'warning') ? 'warning' : undefined
+    );
     /** Whether one of the ways on offer is being typed: the others fall back. */
     const choosing = $derived(sees.aims.some((aim) => aim.held > 0));
 </script>
@@ -151,7 +158,7 @@
     <!-- what is coming at you: an arrow at the edge to turn to, a bracket on it as it lands -->
     <VisorThreats {sees} />
     <!-- what is wrong around you: flashes, arrows to it, the glass glitching, a lock it cannot take -->
-    <VisorAlerts {sees} />
+    <VisorAlerts {sees} {reduced} />
 </div>
 
 <!-- the deck's shot: out of the emitter on your left arm to what it takes -->

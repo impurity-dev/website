@@ -98,6 +98,8 @@ export type Visor = {
     alerts: AlertView[];
     /** How wrong the visor is, 0 to 1: it rattles, tears and flickers. */
     glitch: number;
+    /** Whether the run is on (owner, 2026-12-28): the whole visor is red through the chase, danger and warning flashing. */
+    chased: boolean;
     /** Where the cursor is on the view, in percent: it goes to what is aimed at. */
     cursor: { x: number; y: number };
     /** What is near, on the radar: right and ahead of you, each -1 to 1 across the radar's reach, and what it is. */
@@ -107,8 +109,8 @@ export type Visor = {
 };
 
 /** What the radar shows of what is about you. */
-/** `npc`: someone about their business (white). `enemy`: a process after you (red). `threat`: one coming for you now. `scan`: what the visor scans (orange). `way`: a way to run. `glitch`: something flickering badly (red, flickering). */
-export type BlipKind = 'npc' | 'enemy' | 'threat' | 'scan' | 'way' | 'glitch';
+/** `npc`: someone about their business (white). `enemy`: a process after you (red). `threat`: one coming for you now. `scan`: what the visor scans (orange). `way`: a way to run. `glitch`: something flickering badly (red, flickering). `maw`: the mouth that pursues you (a big red ring). */
+export type BlipKind = 'npc' | 'enemy' | 'threat' | 'scan' | 'way' | 'glitch' | 'maw';
 export type Blip = { x: number; y: number; kind: BlipKind; /** Out past the radar's reach, held at its edge. */ far: boolean };
 
 /** How fast the cursor goes to what it is aimed at (a share of the way a second, as an exponential: quick, then easing in). */
@@ -265,6 +267,7 @@ export class Hud {
         locked = [],
         threats = [],
         alerts = NO_ALERTS,
+        chased = false,
         blips = [],
         wall = 0,
         reduced = false
@@ -295,6 +298,8 @@ export class Hud {
         blips?: readonly { at: Vec3Tuple; kind: BlipKind }[];
         /** The alerts now raised (`alerts.ts`), what the visor is trying to lock on, and how wrong it is. */
         alerts?: { active: readonly ActiveAlert[]; glitch: number; tracking: Vec3Tuple | undefined; status?: 'null'; pid?: number };
+        /** The chase is on. */
+        chased?: boolean;
         /** What the shot is aimed at. */
         locked?: readonly { pid: number; at: Vec3Tuple }[];
         /** What is coming at you, and the seconds until it lands. */
@@ -370,6 +375,7 @@ export class Hud {
             locks,
             alerts: alerts.active.map(({ id, kind, at, left, total }) => ({ id, kind, level: Math.round((left / total) * 20) / 20, at: at && whereOn(view, at) })),
             glitch: alerts.glitch,
+            chased,
             radar: blips.map(({ at, kind }) => blipOf(view.pose.position, yaw, at, kind)),
             tracking,
             cursor: this.cursorOf(goal, wall, reduced),

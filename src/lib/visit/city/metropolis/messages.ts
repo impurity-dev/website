@@ -66,6 +66,8 @@ export type CityEvents = {
     'city.trainPassed': { from: number };
     /** What is in the dark alley makes itself heard, as you come by. */
     'city.lurked': None;
+    /** The mouth that follows you roars (the street's chase, every few seconds, oftener the nearer it is). */
+    'city.roared': None;
     /** The body begins a move on a way of the chase (a vault, a leap, a drop), taking so long. */
     'city.moved': { move: string; seconds?: number; way?: string };
     /** What a move landed on gave way under it (the falling car's roof): the street answers. */

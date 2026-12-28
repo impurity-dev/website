@@ -91,9 +91,9 @@ messages (`waves.ts`, pure `game.ts`; its own small model).
 ## Overrun creatures (the chase)
 
 - **Look.** Tentacles and eyes vary per creature (`variety(seed)` in `visit/street/folk/turned.ts`:
-  count, thickness, curl, pale tips, up to `EYES_MOST` extra eyes). Overrun cubes show slow
-  ripples and a heartbeat in dim flesh (`town.fragment.wgsl`, `RIPPLE`), never above 3 Hz
-  (`FLICKER_MOST`); the banded red and white tear is gone, `GLITCH.rate` is 3.
+  count, thickness, curl, pale tips, up to `EYES_MOST` extra eyes). Overrun cubes are
+  climbed by one slow red pulse from the ground (`chunks/wave.wgsl`, `town.fragment.wgsl`);
+  the banded tear, the stutter and the blinking are gone.
 - **Mouths** shove the city out in a staggered wave (`BURST`), the roof buckling with it.
 - **Fights:** `slide` (the wrecked car) is in `machines/watcher-and-fight.md`.
 - **Not measured yet:** the frame cost of the eyes and creatures; set the caps after a timing run.

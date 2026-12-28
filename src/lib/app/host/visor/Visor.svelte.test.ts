@@ -16,6 +16,7 @@ const sees = (over: Partial<Sees> = {}): Sees => ({
     threats: [],
     alerts: [],
     glitch: 0,
+    chased: false,
     radar: [],
     cursor: { x: 50, y: 50 },
     tracking: undefined,
@@ -349,5 +350,27 @@ describe('Visor', () => {
         // once locked the scan becomes a turning crosshair
         expect(glitching.querySelectorAll('.lockon.scan .cross i')).toHaveLength(3);
         expect(glitching.querySelector('.lockon.attack')).toBeNull();
+    });
+
+    it('is red through the chase, danger and warning flashing in turn (owner, 2026-12-28)', () => {
+        vi.useFakeTimers();
+        const { target } = show({ sees: sees({ chased: true }) });
+
+        expect(target.querySelector('.visor')?.getAttribute('data-alarm')).toBe('danger');
+        expect(target.querySelector('.visor')?.getAttribute('data-mode')).toBe('combat');
+        expect(target.querySelector('.alert.danger b')?.textContent).toContain('DANGER');
+        vi.advanceTimersByTime(750);
+        flushSync();
+        expect(target.querySelector('.alert.warning b')?.textContent).toContain('WARNING');
+        vi.advanceTimersByTime(700);
+        flushSync();
+        expect(target.querySelector('.alert.danger b')?.textContent).toContain('DANGER');
+    });
+
+    it('is not red or alarmed when no chase is on', () => {
+        const { target } = show({ sees: sees({ chased: false }) });
+
+        expect(target.querySelector('.visor')?.getAttribute('data-alarm')).toBeNull();
+        expect(target.querySelector('.alert')).toBeNull();
     });
 });

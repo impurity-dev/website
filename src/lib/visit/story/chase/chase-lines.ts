@@ -19,14 +19,14 @@ export const FIGHTS: Record<(typeof LEGS)[number]['id'], readonly ChaseFightSpec
     chase1: [
         {
             kind: 'pounce',
-            at: 1.6,
+            at: 1,
             coming: 'one of them drops low behind you, its tag flaring, and leaps.'
         }
     ],
     chase2: [
         {
             kind: 'strike',
-            at: 1.8,
+            at: 0.6,
             coming: 'one is through the crowd at the stall, at your shoulder.'
         }
     ],
@@ -43,11 +43,11 @@ export const FIGHTS: Record<(typeof LEGS)[number]['id'], readonly ChaseFightSpec
     chase4: [
         {
             kind: 'strike',
-            at: 1.6,
+            at: 0.8,
             coming: 'one comes up the wall after you, hand over hand, reaching.'
         }
     ],
-    chase5: [{ kind: 'swarm', at: 1.8, coming: 'they pour over the edge of the roof, all of them.' }],
+    chase5: [{ kind: 'swarm', at: 1, coming: 'they pour over the edge of the roof, all of them.' }],
     // the car's own fight begins once its roof gives way (`story.ts` `slide`)
     chase6: [],
     // the last: waiting at the gates, then the platform floods

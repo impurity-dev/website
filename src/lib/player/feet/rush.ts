@@ -21,9 +21,13 @@ const FLUNG: ReadonlySet<MoveKind> = new Set(['leap', 'drop', 'swing', 'vault'])
 export const LENS_CAP = { wide: 0.35, narrow: 0.05, rate: 1.2 } as const;
 
 /** The lens wanted for `base`, going as `rush` says, with `room` round a close target: all of it held to `LENS_CAP`. */
-export const fovFor = (base: number, rush: { running: boolean; move: MoveKind | undefined }, recoil = 0, room = 0) => {
+export const fovFor = (base: number, rush: { running: boolean; move: MoveKind | undefined }, recoil = 0, room = 0, cinema = 0) => {
     const share =
-        (rush.running ? RUSH_FOV.run : 0) + (rush.move && FLUNG.has(rush.move) ? RUSH_FOV.flung : 0) + Math.max(0, room) - RECOIL_DIP.most * Math.min(1, Math.max(0, recoil));
+        (rush.running ? RUSH_FOV.run : 0) +
+        (rush.move && FLUNG.has(rush.move) ? RUSH_FOV.flung : 0) +
+        Math.max(0, room) +
+        cinema -
+        RECOIL_DIP.most * Math.min(1, Math.max(0, recoil));
     return base * (1 + Math.max(-LENS_CAP.narrow, Math.min(LENS_CAP.wide, share)));
 };
 

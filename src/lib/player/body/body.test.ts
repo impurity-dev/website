@@ -123,3 +123,19 @@ describe('ViewModel, the body in motion', () => {
         expect(view).toBeDefined();
     });
 });
+
+describe('ViewModel, the hands trail a turn of the head', () => {
+    const moved = (a: number[][], b: number[][]) => Math.hypot(...a.flatMap((c, i) => c.map((v, j) => v - b[i][j])));
+
+    it('lag behind it, then settle as if it had never turned', () => {
+        const [turned, steady] = [make(), make()];
+        settle(turned, 3);
+        settle(steady, 3);
+        const lagging = moved(turned.update(1 / 30, frame({ yaw: 0.4 }))!.corners, steady.update(1 / 30, frame())!.corners);
+        // the head stays turned; the arms are in the view, so they come back to where they were
+        const settled = moved(settle(turned, 3, { yaw: 0.4 })!.corners, settle(steady, 3)!.corners);
+
+        expect(lagging).toBeGreaterThan(5);
+        expect(settled).toBeLessThan(lagging / 10);
+    });
+});

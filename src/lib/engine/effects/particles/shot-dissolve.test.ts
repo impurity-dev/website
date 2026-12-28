@@ -34,7 +34,7 @@ describe('what the shot takes', () => {
         expect(dissolvedAt(-1)).toBe(0);
     });
 
-    it('draws every cube whole at first, then shrinks and rains down those the front passes, and none once it is done', () => {
+    it('draws every cube whole at first, then shrinks, in place, those the front passes, and none once it is done', () => {
         const cubes = bodyCubes(1);
         const whole = dissolveChunks([0, 0, 0], cubes, 0);
         expect(whole).toHaveLength(cubes.length);
@@ -43,8 +43,9 @@ describe('what the shot takes', () => {
         expect(mid.length).toBeLessThan(cubes.length);
         const sparks = mid.filter((c) => c.size < DISSOLVE.cube);
         expect(sparks.length).toBeGreaterThan(0);
-        // code has rained down below where its cube stood: some are under the feet
-        expect(Math.min(...sparks.map((c) => c.at[1]))).toBeLessThan(0);
+        // none falls: nothing is lower than the body's feet, and no cube turns as it goes
+        expect(Math.min(...mid.map((c) => c.at[1]))).toBeGreaterThanOrEqual(0);
+        expect(mid.every((c) => c.spin === 0)).toBe(true);
         expect(dissolveChunks([0, 0, 0], cubes, 1)).toEqual([]);
     });
 

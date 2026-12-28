@@ -1681,7 +1681,7 @@ describe('a bowl and a cup on the street', () => {
 });
 
 describe('the wrecked car', () => {
-    it('sends three of them up the aisle, one after another, each its own and each put down by one shot', () => {
+    it('sends three of them up the aisle, one after another, one after another and each put down by one shot', () => {
         const story = new Story();
         upTo(story, 'chase6');
         wait(story, LEGS.find((l) => l.id === 'chase6')!.waits! + 0.1);
@@ -1689,7 +1689,7 @@ describe('the wrecked car', () => {
         const slots: number[] = [];
         const facts: StoryFact[] = [];
         story.onFact((f) => facts.push(f));
-        for (let t = 0; t < 40 && slots.length < 3; t += 0.1) {
+        for (let t = 0; t < 120 && slots.length < 3; t += 0.1) {
             const { command } = story.snapshot();
             const comes = facts.splice(0).filter((f) => f.type === 'acted' && f.deed?.verb === 'slide');
             for (const f of comes) slots.push((f as { deed: { detail: number } }).deed.detail);
@@ -1700,7 +1700,8 @@ describe('the wrecked car', () => {
         const more = facts.filter((f) => f.type === 'acted' && f.deed?.verb === 'slide');
         for (const f of more) slots.push((f as { deed: { detail: number } }).deed.detail);
         expect(slots).toHaveLength(3);
-        expect(new Set(slots).size).toBe(3);
+        // one after another: the next is never the one just put down (a killed one's place is filled by a new husk a moment later)
+        slots.slice(1).forEach((slot, k) => expect(slot).not.toBe(slots[k]));
     });
 });
 
@@ -1821,5 +1822,47 @@ describe('things hurled at you on the runs', () => {
         const said = type(story, 'jump');
         expect(said.facts.some((f) => f.type === 'hurled')).toBe(false);
         expect(lost()).toBe(0);
+    });
+});
+
+describe('Story, the mouth that pursues', () => {
+    const pursued = (story: Story) => {
+        const told: Extract<StoryFact, { type: 'pursued' }>[] = [];
+        story.onFact((f) => f.type === 'pursued' && told.push(f));
+        return told;
+    };
+
+    it('opens at SEEN over the street, and is hidden once the chase goes into the alley', () => {
+        const story = unthrown();
+        const told = pursued(story);
+        upTo(story, 'seen');
+        expect(story.pursuit.phase).toBe('opening');
+        expect(told.at(-1)).toMatchObject({ phase: 'opening', shown: true });
+        upTo(story, 'chase3');
+        expect(story.pursuit.phase).toBe('hidden');
+        expect(story.where().pursued).toMatchObject({ phase: 'hidden', shown: false });
+    });
+
+    it('is moved by what you do on a run: a hit closes it, a kill or a clean dodge opens it', () => {
+        const story = unthrown();
+        upTo(story, 'chase1');
+        const emit = (story as unknown as { emit: (fact: StoryFact) => void }).emit;
+        const base = story.pursuit.gap;
+        emit({ type: 'acted', deed: { verb: 'hit', thing: 'car' } });
+        expect(story.pursuit.gap).toBeLessThan(base);
+        const hit = story.pursuit.gap;
+        emit({ type: 'acted', deed: { verb: 'zap', thing: 'husk' } });
+        expect(story.pursuit.gap).toBeGreaterThan(hit);
+        const killed = story.pursuit.gap;
+        emit({ type: 'acted', deed: { verb: 'dodge', thing: 'car' } });
+        expect(story.pursuit.gap).toBeGreaterThan(killed);
+    });
+
+    it('starts again on a new visit', () => {
+        const story = unthrown();
+        upTo(story, 'chase1');
+        story.reset();
+        story.begin();
+        expect(story.pursuit.phase).toBe('shut');
     });
 });

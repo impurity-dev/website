@@ -15,6 +15,15 @@ const setup = ({ reduced = false } = {}) => {
     ]);
     const held = new Set<number>();
     let maw: Vec3Tuple | undefined;
+    const pursuer = {
+        phase: 'shut',
+        closeness: 0,
+        shown: false,
+        looking: false,
+        tracked: () => (pursuer.shown && (pursuer.phase === 'gnashing' || pursuer.phase === 'gaining' || pursuer.phase === 'lookback') ? ([0, 22, 120] as Vec3Tuple) : undefined),
+        world: () => (pursuer.shown ? ([0, 22, 120] as Vec3Tuple) : undefined),
+        lookedAt: () => (pursuer.looking ? ([0, 22, 120] as Vec3Tuple) : undefined)
+    };
     let thrown: { at: Vec3Tuple; left: number; slot: number; from: Vec3Tuple } | undefined;
     const hub = {};
     const alerts = new Alerts();
@@ -28,6 +37,7 @@ const setup = ({ reduced = false } = {}) => {
         street: {
             eye: [0, 2, 0] as Vec3Tuple,
             sight: () => maw && { at: maw, left: 1, t: 0, maw: true },
+            parts: { pursuer },
             thrown: { at: () => thrown },
             fightFx: {
                 holds: (slot: number) => held.has(slot),
@@ -35,7 +45,8 @@ const setup = ({ reduced = false } = {}) => {
             }
         },
         alerts,
-        tracked: vi.fn((at: Vec3Tuple | undefined, status?: 'null', pid?: number) => alerts.track(at, status, pid)),
+        alerted: vi.fn(),
+        tracked: vi.fn((at: Vec3Tuple | undefined, status?: 'null', pid?: number, fritz = false) => alerts.track(at, status, pid, fritz)),
         player: { parallax: { swinging: false } }
     };
     const frames = new FrameSystems({ host: host as unknown as WorldHost, events: {} as never, settings: new Settings({ matches: () => reduced }), canvas: {} as never });
@@ -43,10 +54,13 @@ const setup = ({ reduced = false } = {}) => {
         aimedAt: () => Vec3Tuple | undefined;
         onTarget: () => readonly number[];
         trackIncoming: () => void;
+        glitchByMouth: (wall: number) => void;
+        pursuit: (aim: Vec3Tuple | undefined) => { moment: () => Vec3Tuple | undefined; lookback: () => Vec3Tuple | undefined };
+        blips: (travelling: boolean) => { at: Vec3Tuple; kind: string }[];
         keepPace: (wall: number) => void;
         thrown: () => { pid: number; at: Vec3Tuple; kind: string; seconds: number }[];
     };
-    return { frames, inside, host, held, alerts, setMaw: (at: Vec3Tuple | undefined) => void (maw = at), setThrown: (t: typeof thrown) => void (thrown = t) };
+    return { frames, inside, host, held, alerts, pursuer, setMaw: (at: Vec3Tuple | undefined) => void (maw = at), setThrown: (t: typeof thrown) => void (thrown = t) };
 };
 
 describe('FrameSystems, what the deck is on', () => {
@@ -143,5 +157,57 @@ describe('FrameSystems, a thing thrown at you', () => {
         host.shot = { phase: 'charging', seconds: 1.2, slots: [10_003], punch: false };
 
         expect(inside.thrown()).toEqual([]);
+    });
+});
+
+describe('FrameSystems, the mouth that pursues', () => {
+    it('glitches the visor only while it is gaining on you, pointing at it, and the nearer the more often', () => {
+        const { inside, host, pursuer } = setup();
+        Object.assign(pursuer, { phase: 'gnashing', closeness: 1, shown: true });
+        for (let i = 0; i < 100; i++) inside.glitchByMouth(0.1);
+        expect(host.alerted).not.toHaveBeenCalled();
+        const count = (closeness: number) => {
+            host.alerted.mockClear();
+            Object.assign(pursuer, { phase: 'gaining', closeness });
+            for (let i = 0; i < 300; i++) inside.glitchByMouth(0.1);
+            return host.alerted.mock.calls.length;
+        };
+        const [far, near] = [count(0.2), count(1)];
+        expect(far).toBeGreaterThan(0);
+        expect(near).toBeGreaterThan(far * 2);
+        expect(host.alerted).toHaveBeenLastCalledWith({ kind: 'glitch', at: [0, 22, 120], seconds: expect.any(Number) });
+    });
+
+    it('is scanned as a mouth breaking out is (tried to lock on) whenever it is behind you, and the visor is on the fritz', () => {
+        const { inside, host, pursuer } = setup();
+        Object.assign(pursuer, { phase: 'gaining', closeness: 0.5, shown: true });
+        inside.trackIncoming();
+        expect(host.tracked).toHaveBeenLastCalledWith([0, 22, 120], undefined, undefined, true);
+        Object.assign(pursuer, { phase: 'gnashing' });
+        inside.trackIncoming();
+        expect(host.tracked).toHaveBeenLastCalledWith([0, 22, 120], undefined, undefined, true);
+        Object.assign(pursuer, { phase: 'gone' });
+        inside.trackIncoming();
+        expect(host.tracked).toHaveBeenLastCalledWith(undefined, undefined, undefined, false);
+    });
+});
+
+describe('FrameSystems, the head and the radar at the mouth that pursues', () => {
+    it('turns the head to it only in its look back, never as a moment, and shows it on the radar while it is drawn', () => {
+        const { inside, host, pursuer } = setup();
+        Object.assign(pursuer, { phase: 'gaining', closeness: 0.5, shown: true, looking: false });
+        const behind = inside.pursuit(undefined);
+        expect(behind.moment()).toBeUndefined();
+        expect(behind.lookback()).toBeUndefined();
+        pursuer.looking = true;
+        expect(behind.lookback()).toEqual([0, 22, 120]);
+        Object.assign(host.street, { people: { npcs: () => [], glitchers: () => [] }, targets: () => [], walk: { tear: 0 }, manAt: () => undefined });
+        (host.street.thrown as { at: () => undefined }).at = () => undefined;
+        Object.assign(host, { offered: [], tones: {} });
+        Object.assign(host.player, { pose: () => ({ position: [0, 2, 0] }) });
+        const radar = inside.blips(false);
+        expect(radar).toContainEqual({ at: [0, 22, 120], kind: 'maw' });
+        pursuer.shown = false;
+        expect(inside.blips(false).some((b) => b.kind === 'maw')).toBe(false);
     });
 });

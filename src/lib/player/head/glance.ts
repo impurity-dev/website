@@ -16,6 +16,9 @@ export const POUNCE_HELD = 0.6;
 /** How far round the head turns to what the deck is on: all the way, so the cursor rests on it. */
 export const AIM_HELD = 1;
 
+/** How far round the head turns in the look back at the mouth after you: further than a moment, short of the aim. */
+export const LOOKBACK_HELD = 0.8;
+
 /** How far round the head turns to one of the chase's moments (something bursting, flying past). */
 export const MOMENT_HELD = 0.4;
 

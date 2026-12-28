@@ -114,7 +114,7 @@ flowchart LR
   number, address or email.
 - **Pointing the owner at something to see:** say "☰ menu → State map → group X → button Y"
   (`app/admin/destinations.ts`), never a node id like `beat:flee1`.
-- First person everywhere; your arms and the wrist deck on one are all that is seen of you.
+- First person everywhere; your arms and the wrist deck on one are all that is seen of you. **"Cinematic" is a structured sequence** (owner, 2026-12-26): beats of camera, hands and legs together (`docs/features/cinema.md`), never a lone tween.
 
 **Code**
 

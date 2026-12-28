@@ -19,6 +19,7 @@
     import { Comms } from '#lib/visit/story/ui';
     import { Pocket, Vote } from '#lib/visit/arcade/ui';
     import { STORY } from '#lib/visit/story';
+    import { inChase } from '#lib/content/beats';
     import { Hud } from '#lib/kit/watcher/ui';
     import { WatcherOverlay } from '#lib/kit/watcher/ui';
     import { WATCHER } from '#lib/kit/watcher';
@@ -258,7 +259,7 @@
                 assets={assets!}
             />
             {#if spec}
-                {#if spec.watched}
+                {#if spec.watched && !inChase($story.beat)}
                     <WatcherOverlay {events} />
                 {/if}
                 <!-- after the overlay, so it stays readable while you are being watched -->

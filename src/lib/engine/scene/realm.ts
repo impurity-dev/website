@@ -210,6 +210,8 @@ export interface Skied {
     /** How calm the sky is, 0 to 1 (0 if not said). */
     calm?(): number;
     noSky?(): boolean;
+    /** Whether the street is falling away: the sky stays, but what lies below the horizon is a chasm. */
+    chasm?(): boolean;
 }
 
 /** Name whoever is talking. */

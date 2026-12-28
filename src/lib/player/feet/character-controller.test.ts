@@ -6,7 +6,7 @@ import { bearing, turnBetween } from '#lib/engine/cameras/head';
 import { MAX_TURN, TURN_ACCEL } from '#lib/player/feet/chase';
 import { FALL_START, PART } from '#lib/visit/street/plunge/plunge';
 import { arcadeStandAt } from './arcade-ground';
-import { dodgeLift, dodgeLook } from './dodge-look';
+import type { DodgeMove } from '#lib/player/cinema';
 import { landingDip, LEAN, RUN_FEEL, CharacterController, type Stand } from './character-controller';
 import { CHASE_WAYS } from '#lib/visit/street/ways/street-chase';
 import { Settings } from '#lib/core/runtime/settings';
@@ -436,30 +436,46 @@ describe('the feet on the street: passing, halting and going on', () => {
 
 describe('the feet dodging what is thrown', () => {
     it('lifts the eyes over a thing for a hop and drops them under one for a duck, then back; never under reduced motion', () => {
-        expect(dodgeLift('vault', 0.5)).toBeCloseTo(2.6);
-        // over it the eyes look down at it going under; sliding, the head goes back and the world rolls
-        expect(dodgeLook('vault', 0.5).pitch).toBeLessThan(-8);
-        expect(dodgeLook('slide', 0.4)).toMatchObject({ pitch: expect.any(Number), roll: expect.any(Number) });
-        expect(Math.abs(dodgeLook('slide', 0.4).roll)).toBeGreaterThan(0.1);
-        expect(dodgeLook('vault', 1)).toEqual({ pitch: expect.closeTo(0), roll: 0 });
-        expect(dodgeLift('slide', 0.35)).toBeLessThan(-2.5);
-        for (const kind of ['vault', 'slide'] as const) {
-            expect(dodgeLift(kind, 0)).toBeCloseTo(0);
-            expect(dodgeLift(kind, 1)).toBeCloseTo(0);
-        }
-        const heights = (reduced: boolean, kind: 'vault' | 'slide') => {
+        const heights = (reduced: boolean, kind: DodgeMove) => {
             const { characterController, frames } = setup(reduced);
             characterController.stance.send({ type: 'stand', station: 'out' });
             const still = frames(2)!.position[1];
-            characterController.dodge(kind, 0.55);
+            characterController.dodge(kind, 1.3);
             const seen: number[] = [];
-            for (let i = 0; i < 40; i++) seen.push(frames(0.05)!.position[1] - still);
+            for (let i = 0; i < 60; i++) seen.push(frames(0.05)!.position[1] - still);
             return seen;
         };
         expect(Math.max(...heights(false, 'vault'))).toBeGreaterThan(0.5);
         expect(Math.min(...heights(false, 'slide'))).toBeLessThan(-1);
         expect(heights(false, 'slide').at(-1)).toBeCloseTo(0, 1);
-        for (const kind of ['vault', 'slide'] as const) for (const h of heights(true, kind)) expect(h).toBeCloseTo(0, 5);
+        for (const kind of ['vault', 'slide', 'duck'] as const) for (const h of heights(true, kind)) expect(h).toBeCloseTo(0, 5);
+    });
+
+    it('braces, kicks and settles the eyes through a shot, and not at all under reduced motion', () => {
+        const heights = (reduced: boolean) => {
+            const { characterController, frames } = setup(reduced);
+            characterController.stance.send({ type: 'stand', station: 'out' });
+            const still = frames(2)!.position[1];
+            characterController.aim(3.95);
+            return Array.from({ length: 90 }, () => frames(0.05)!.position[1] - still);
+        };
+        const seen = heights(false);
+        expect(Math.min(...seen)).toBeLessThan(-0.2);
+        expect(seen.at(-1)).toBeCloseTo(0, 1);
+        for (const h of heights(true)) expect(h).toBeCloseTo(0, 5);
+    });
+
+    it('a jump goes straight up: the eyes do not move aside nor the view turn', () => {
+        const { characterController, frames } = setup(false);
+        characterController.stance.send({ type: 'stand', station: 'out' });
+        const still = frames(2)!;
+        characterController.dodge('vault', 1.3);
+        for (let i = 0; i < 40; i++) {
+            const pose = frames(0.05)!;
+            expect(pose.position[0]).toBeCloseTo(still.position[0], 5);
+            expect(pose.position[2]).toBeCloseTo(still.position[2], 5);
+            expect(pose.target[0] - pose.position[0]).toBeCloseTo(still.target[0] - still.position[0], 1);
+        }
     });
 });
 

@@ -99,20 +99,20 @@ const resting = (side: Side, body: Body): ArmParts => {
     const drift: Vec3Tuple = [Math.sin(t * 0.61) * 0.005 + Math.sin(t * 1.37) * 0.002, Math.sin(t * 0.83 + 1) * 0.004 + Math.sin(t * 1.9) * 0.0015, 0];
     const [swayX, swayY] = body.sway;
     const origin: Vec3Tuple = add(drift, [
-        way * wide * (tall ? (side === 'left' ? 0.5 : 0.6) : side === 'left' ? 0.42 : 0.5) + Math.sin(body.phase) * 0.02 * body.pace - swayX * 0.12,
-        -half * (side === 'left' ? 0.56 : 0.62) - drop * 0.028 + breath - swayY * 0.1,
+        way * wide * (tall ? (side === 'left' ? 0.5 : 0.6) : side === 'left' ? 0.42 : 0.5) + Math.sin(body.phase) * 0.02 * body.pace - swayX * 0.3,
+        -half * (side === 'left' ? 0.56 : 0.62) - drop * 0.028 + breath - swayY * 0.24,
         deep + way * swing * 0.055
     ]);
     // the forearms come up from below the frame and point on ahead, barely in
     const forearm = aimed(
         origin,
-        [-way * (tall ? 0.05 : 0.12) - swayX * 0.4, 0.3 + way * swing * 0.09 - swayY * 0.3, 1],
+        [-way * (tall ? 0.05 : 0.12) - swayX * 0.9, 0.3 + way * swing * 0.09 - swayY * 0.7, 1],
         // the right shows the back of its hand, palm in; the left is rolled so its deck is seen
         side === 'left' ? [-0.35, 1, -0.5] : [1, 0.5, -0.1]
     );
     // the hand hangs a little from the wrist, falls behind the step, and breathes
-    const flex = 0.18 + Math.cos(body.phase) * 0.1 * body.pace + Math.sin(t * 0.9) * 0.04 + swayY * 0.3;
-    return bent(forearm, flex, 0.08 + Math.sin(t * 0.7) * 0.03 - swayX * 0.2 * way, way);
+    const flex = 0.18 + Math.cos(body.phase) * 0.1 * body.pace + Math.sin(t * 0.9) * 0.04 + swayY * 0.6;
+    return bent(forearm, flex, 0.08 + Math.sin(t * 0.7) * 0.03 - swayX * 0.4 * way, way);
 };
 
 /** The left arm across the view, its screen square to the eyes where `held` says. */

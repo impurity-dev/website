@@ -101,6 +101,8 @@ export type Effect =
     | 'thunder'
     /** Something in the dark: a long wet breath in, and a run of clicks from its throat. */
     | 'lurk'
+    /** The mouth that follows you: a deep wet growl swelling, then its teeth shutting ring by ring. */
+    | 'roar'
     /** Something looks round at you: a low drone grinding on a half-step, a shriek of high notes over it, a wash of noise. */
     | 'dread'
     /** One beat of something coming nearer: a deep, dull thump. */

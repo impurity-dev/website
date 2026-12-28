@@ -54,6 +54,7 @@ export class WorldRunner extends Lifecycle {
             this.stand(where);
             this.regard({ place: where.place, thing: where.regard });
             host.husks(where.husks);
+            host.pursued(where.pursued);
         }
         for (const release of [
             commands.handle('world.travel', (move) => this.host.goTo(move)),
@@ -77,6 +78,7 @@ export class WorldRunner extends Lifecycle {
             events.on('alert.tracked', ({ at, status }) => this.host.tracked(at, status)),
             events.on('opening.incoming', (incoming) => this.host.comes(incoming)),
             events.on('opening.hurled', (hurled) => this.host.hurled(hurled)),
+            events.on('opening.pursued', (pursued) => this.host.pursued(pursued)),
             events.on('opening.acted', ({ gesture, deed }) => {
                 if (gesture) this.host.gesture(gesture);
                 if (deed) this.host.acted(deed);

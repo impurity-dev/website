@@ -9,7 +9,7 @@ import type { Deed } from '#lib/kit/explore';
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
 import { BUILD, builtAt } from '#lib/engine/effects/build';
-import type { Turn } from '#lib/engine/effects/turn';
+import type { Mood, Turn } from '#lib/engine/effects/turn';
 import type { HungSign } from '#lib/engine/scene/realm';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/math/math';
@@ -17,12 +17,13 @@ import { LatticeSkin } from '#lib/engine/voxels/lattice/lattice-skin';
 import type { VoxelFactory } from '#lib/engine/voxels/lattice/factory';
 import { streetCubes, type StreetCubes } from './cubes';
 import { bendAt } from '#lib/visit/street/ways/line';
+import type { CrewWho } from '#lib/visit/street/crew/crew';
 import { arcadeDoors, paneMatrices, trainPanes } from '#lib/visit/street/fx/street-glass';
 import { passengerStances } from '#lib/visit/street/folk/passengers';
 import { Crowd } from '#lib/visit/street/folk/crowd';
 import { Pack } from '#lib/visit/street/plunge/pack';
 import { StreetPeople } from './street-people';
-import { attacksAt, carriedAlong, fallenAt, trainRoofAt } from './street-motion';
+import { attacksAt, behindGone, carriedAlong, fallenAt, trainRoofAt } from './street-motion';
 import { buildStreetParts, type StreetParts } from './street-parts';
 import { focusOf, SPECTACLES, spectacleAt, spectacleMovers } from '#lib/visit/street/fx/spectacle';
 import { Thrown } from '#lib/visit/street/fx/hurl-flight';
@@ -41,7 +42,7 @@ import { FightFx } from '#lib/visit/street/fx/fight-fx';
 import { RIDE_BANKS, rideAir, rideStaging } from '#lib/visit/street/ways/ride';
 import { RAIL, STREET_FRAME, gridOf } from './layout';
 import { doorsShut, lightOf, marksAt, type Marks } from '#lib/visit/street/ways/marks';
-import { LONG_AGO, hole, since, SHUTTER, SPAN, streetLine, STRETCHES, tearOf } from '#lib/visit/street/town/alive';
+import { LONG_AGO, hole, landedOnSecond, quietAt, since, SHUTTER, SPAN, streetLine, STRETCHES, tearOf } from '#lib/visit/street/town/alive';
 import { type Husk } from '#lib/visit/street/town/processes';
 import { burstAt, mouthSeen } from '#lib/visit/street/plunge/mouth';
 import { QUARTER, shotengaiRoof, inRow, rowRoof } from '#lib/visit/street/town/quarter';
@@ -50,10 +51,10 @@ import { attackCompanions, fallingBodies, fallingDebris, legAt, riftAt, type Out
 import { friendlyAt } from '#lib/visit/street/plunge/plunge';
 import { stages } from '#lib/visit/street/plunge/plunge-stages';
 import { riftForm, riftOpen } from '#lib/visit/street/fx/rift';
-import type { Mood } from '#lib/engine/effects/turn';
 import { standAt } from '#lib/visit/street/buildings/stands';
 import { ARCADE, FLOOR, HALF, SIGNS, LOOK_BACK, STALL_STEAM, CAFE_STEAM, CUP_STEAM, STOP, streetPoint, TRAIN_FLOOR, TrainRun, WRECK } from './street';
 import type { Settings } from '#lib/core/runtime/settings';
+import { Ease } from '#lib/visit/street/entity/timers';
 
 /** The legs of the chase where the head stays on the way ahead, whatever happens beside it. */
 const STEADY_LEGS: readonly string[] = ['chase1', 'chase2'];
@@ -126,8 +127,8 @@ export class StreetSet extends Lifecycle {
     readonly looks: Looks;
     /** What has happened to it in the opening, and how far each has got on screen (0..1). */
     private marks: Marks = marksAt(undefined);
-    private shut = 0;
-    private watched = 0;
+    private readonly shut = new Ease(MARKING);
+    private readonly watched = new Ease(MARKING);
     /** Where the opening is, and how the world looks: what the city coming alive follows. */
     at: string | undefined;
     private turned: Mood = 'angry';
@@ -140,7 +141,10 @@ export class StreetSet extends Lifecycle {
     private shutter: number | undefined;
     /** Seconds since the train came out over the arches behind the street (they give way under it). */
     private span: number | undefined;
-    /** Seconds since the quarter under the roofs began to go into its pit, and since the ledge along the arches did. */
+    /**
+     * Seconds since you landed on the second roof, when the quarter under the roofs begins to go into its pit and the mouths
+     * burst (`ROOF2`: nothing moves because of the mouth before it, owner 2026-12-21), and since the ledge along the arches did.
+     */
     private pit: number | undefined;
     private ledge: number | undefined;
     /** Seconds since everyone stopped to stare at you, and since they began to change. */
@@ -211,11 +215,13 @@ export class StreetSet extends Lifecycle {
             steadyLight: this.steadyLight,
             chaserStances: () => this.people.chaserStances()
         });
+        this.parts.crew.cleared = (slot, who) => this.fightFx.clear(slot, who);
         this.thrown = new Thrown({ movers: this.parts.hurlMovers, swarm: this.parts.hurls, throwing: this.fightFx.throwing, shown: () => this.shown });
     }
 
     /** A body the shot has hit begins to dissolve, as its own cubes were drawn. */
-    private take = (id: number, at: Vec3Tuple, slot: number) => this.parts.dissolve.begin(id, at, this.people.bodiesOf([slot])?.matrices);
+    private take = (id: number, at: Vec3Tuple, slot: number, who?: CrewWho) =>
+        (who ? this.parts.crewDissolve[who] : this.parts.dissolve).begin(id, at, this.people.bodiesOf([slot])?.matrices);
 
     /** The street's cubes as drawn (not the way in, which is drawn only on the way). */
     solids = () => [this.cubes.street];
@@ -270,7 +276,7 @@ export class StreetSet extends Lifecycle {
     private slideDoors = (dt: number) => {
         const built = this.building === undefined ? undefined : { elapsed: this.building, focus: this.builtRound };
         const gone = this.fallen(STREET_FRAME.at([0, FLOOR + ARCADE.door.high / 2, ARCADE.s]));
-        this.parts.doorGlass.place(arcadeDoors(gone ? 0 : this.shut, built, this.doorData));
+        this.parts.doorGlass.place(arcadeDoors(gone ? 0 : this.shut.value, built, this.doorData));
         this.parts.doorGlass.update(dt);
     };
 
@@ -339,9 +345,7 @@ export class StreetSet extends Lifecycle {
         this.parts.neon.setActive(active);
         this.parts.rift.setActive(active);
         this.parts.throat.setActive(active);
-        this.parts.steam.setActive(active);
-        this.parts.crema.setActive(active);
-        for (const cup of this.parts.cups) cup.setActive(active);
+        for (const steam of [this.parts.steam, this.parts.crema, ...this.parts.cups]) steam.setActive(active);
         this.parts.doorGlass.setActive(active);
     };
 
@@ -354,7 +358,7 @@ export class StreetSet extends Lifecycle {
         this.train.beat(beat);
         this.marks = marksAt(beat);
         // a world built late, or a fresh visit: as it is by now, with nothing to watch happen
-        if (!this.marks.watched) this.watched = 0;
+        if (!this.marks.watched) this.watched.value = 0;
         this.wake();
     };
 
@@ -404,8 +408,11 @@ export class StreetSet extends Lifecycle {
 
     /** Which mouths have broken out, `seconds` into this beat (whole at once under reduced motion). */
     private burst = (seconds: number) => {
+        // the climb and the first roof are still: the street's one mouth is behind, nothing else has burst
+        if (quietAt(this.at, this.pit)) return this.parts.skin.setBurst(1, LONG_AGO);
         const [mouth, ago] = burstAt(({ beat, after }) => {
-            if (beat === this.at) return seconds - after;
+            const t = beat === 'chase5' ? this.pit : seconds;
+            if (beat === this.at) return t === undefined ? undefined : t - after;
             return since(beat, this.at, this.turned) === undefined ? undefined : LONG_AGO;
         });
         this.parts.skin.setBurst(mouth, this.steadyLight ? LONG_AGO : ago);
@@ -416,7 +423,7 @@ export class StreetSet extends Lifecycle {
      * where the eyes would go for it, and how long it has left (none: neither is).
      */
     sight = () => {
-        const maw = this.shown ? mouthSeen(this.at, this.momentClock.seconds) : undefined;
+        const maw = this.shown && !quietAt(this.at, this.pit) ? mouthSeen(this.at, this.at === 'chase5' ? this.pit! : this.momentClock.seconds) : undefined;
         if (maw) return { at: streetPoint(maw.at[2], maw.at[0], maw.at[1]), left: maw.left, t: maw.t, maw: true };
         // off the wrecked car's end: look back at it going
         const { left, slid } = this.train;
@@ -470,7 +477,8 @@ export class StreetSet extends Lifecycle {
         this.falls = STRETCHES.map((stretch, i) => clock(this.falls[i], stretch.at));
         this.shutter = clock(this.shutter, 'cliff');
         this.span = clock(this.span, 'chase6');
-        this.pit = clock(this.pit, 'chase5');
+        // the quarter waits for the second roof: it begins once you land on it (`update`), or as the later legs say
+        this.pit = this.at === 'chase5' ? (keep ? this.pit : undefined) : clock(this.pit, 'chase5');
         this.ledge = clock(this.ledge, 'chase7');
         this.turning = clock(this.turning, 'turned');
         this.falling = clock(this.falling, 'fall');
@@ -507,6 +515,9 @@ export class StreetSet extends Lifecycle {
 
     /** No sky in the fall: only the dark behind the maw and what falls with you. */
     noSky = () => this.shown && this.falling !== undefined;
+
+    /** The sky stays once the street begins to fall away, but below the horizon is a chasm (owner, 2026-12-26). */
+    chasm = () => this.shown && this.falling === undefined && behindGone(this.falls);
 
     /** Where the eyes are, in the world. */
     seenFrom = (eye: Vec3Tuple, target?: Vec3Tuple) => {
@@ -546,29 +557,32 @@ export class StreetSet extends Lifecycle {
     private looking = (dt: number) =>
         this.looks.tick({ dt, allowed: this.shown && looksAllowed(this.at, this.walk), options: lookersAt(this.eye, this.gaze), typing: this.typing });
 
+    /** What a skin is told of the city's state: the doors, the watching, the waking, the shutter, and (the first stretch falls on the city's own clock) the rest of the falls. */
+    private tellMarks = (skin: Pick<LatticeSkin, 'setMarks'>) =>
+        skin.setMarks(
+            [this.shut.value, this.watched.value, this.alive ?? -1, this.shutterMark() ?? -1],
+            this.falls.slice(1).map((f) => f ?? -1),
+            this.line
+        );
+
     update = (dt: number) => {
         this.time += dt;
-        const ease = (now: number, on: boolean) => (on ? Math.min(1, now + dt / MARKING) : Math.max(0, now - dt / MARKING));
-        this.shut = ease(this.shut, doorsShut(this.at, this.along));
-        this.watched = ease(this.watched, this.marks.watched);
+        this.shut.toward(doorsShut(this.at, this.along), dt);
+        this.watched.toward(this.marks.watched, dt);
         const tick = (clock: number | undefined) => (clock === undefined ? undefined : clock + dt);
         this.alive = tick(this.alive);
         this.falls = this.falls.map(tick);
         this.shutter = tick(this.shutter);
         this.span = tick(this.span);
         this.pit = tick(this.pit);
+        if (this.at === 'chase5' && this.pit === undefined && landedOnSecond(this.aside, this.along)) this.pit = 0;
         this.ledge = tick(this.ledge);
         this.falling = tick(this.falling);
         this.opened = tick(this.opened);
         this.stared = tick(this.stared);
         this.turning = tick(this.turning);
         this.train.step(dt);
-        this.parts.skin.setMarks(
-            [this.shut, this.watched, this.alive ?? -1, this.shutterMark() ?? -1],
-            // the first stretch falls on the city's own clock; the shader is told the rest
-            this.falls.slice(1).map((f) => f ?? -1),
-            this.line
-        );
+        this.tellMarks(this.parts.skin);
         this.looking(dt);
         this.fallStream();
         this.plunging();
@@ -576,9 +590,7 @@ export class StreetSet extends Lifecycle {
         this.parts.skin.setStrike(lash, hurl, this.train.doors);
         this.slideDoors(dt);
         const open = riftOpen(this.opened);
-        this.parts.skin.setRift(open, riftAt(), riftForm(open) * 1.4);
-        this.parts.regulars.skin.setRift(open, riftAt(), riftForm(open) * 1.4);
-        this.parts.chasers.skin.setRift(open, riftAt(), riftForm(open) * 1.4);
+        for (const { skin } of [this.parts, this.parts.regulars, this.parts.chasers]) skin.setRift(open, riftAt(), riftForm(open) * 1.4);
         this.parts.rift.update(dt, open);
         this.parts.throat.update(this.steadyLight ? 0 : dt, this.shutterMark());
         // carried along `u`; the cube's own x axis (which the shader carries it on) runs the other way
@@ -602,19 +614,17 @@ export class StreetSet extends Lifecycle {
         const tearing = tearOf(!this.steadyLight && this.alive !== undefined, this.strained);
         this.parts.skin.setTear(tearing);
         for (const { skin } of [this.parts.crowd, this.parts.regulars, this.parts.chasers, this.parts.life]) skin.setTear(tearing);
-        for (const { skin } of [this.parts.crowd, this.parts.regulars, this.parts.chasers, this.parts.life])
-            skin.setMarks(
-                [this.shut, this.watched, this.alive ?? -1, this.shutterMark() ?? -1],
-                this.falls.slice(1).map((f) => f ?? -1),
-                this.line
-            );
+        for (const { skin } of [this.parts.crowd, this.parts.regulars, this.parts.chasers, this.parts.life]) this.tellMarks(skin);
         this.folk.watch(WATCHING.includes(this.at ?? '') ? { s: this.along, u: this.aside, lunge: CHASED.includes(this.at!) } : undefined);
         this.folk.step(dt);
         this.parts.regulars.update(dt, this.people.regularStances());
         this.parts.crowd.update(dt, this.people.crowdStances());
         this.people.chase(dt);
         this.fightFx.step(dt);
-        this.parts.dissolve.step(dt);
+        this.parts.crew.step(dt, { eye: this.eye, gaze: this.gaze, shown: this.shown, at: this.at, thrown: this.thrown.at(), bodies: this.fightFx.clearable() });
+        this.parts.rising.step(dt, this.chasm(), this.steadyLight, this.fallen);
+        for (const taken of [this.parts.dissolve, ...Object.values(this.parts.crewDissolve)]) taken.step(dt);
+        this.parts.pursuer.update(dt, this.shown ? gridOf(this.eye)[2] : undefined);
         // what is up in the air stays; what is on the ground goes with the crowd
         this.parts.life.update(dt, (mover, at) => this.rats.hidden(mover, this.walk, this.parts.life.clock) || (at[1] < LOW && this.people.gone(mover.seed)));
         // its adverts of light go out once the city has woken
@@ -630,9 +640,7 @@ export class StreetSet extends Lifecycle {
         this.parts.steam.setActive(this.shown && !this.fallen(STALL_STEAM.at));
         this.parts.crema.setActive(this.shown && !this.fallen(CAFE_STEAM.at));
         this.parts.cups.forEach((cup, i) => cup.setActive(this.shown && !this.fallen(CUP_STEAM[i].at)));
-        this.parts.steam.update(dt);
-        this.parts.crema.update(dt);
-        for (const cup of this.parts.cups) cup.update(dt);
+        for (const steam of [this.parts.steam, this.parts.crema, ...this.parts.cups]) steam.update(dt);
         this.whiff.update(dt);
         this.parts.whiffPlume.setActive(this.shown && this.whiff.live);
         if (this.whiff.live) {

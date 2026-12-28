@@ -7,13 +7,13 @@ import { MAN, PEOPLE } from '#lib/visit/street/folk/people';
 import { type Walker } from '#lib/visit/street/folk/crowd';
 import { personFigure } from '#lib/engine/voxels/figures/person';
 import { personStance } from '#lib/visit/street/folk/folk';
-import { PACK } from '#lib/visit/street/plunge/pack';
+import { CHARGE, ENCOUNTER, PACK } from '#lib/visit/street/plunge/pack';
 import { ALLEY, ALLEY_LEDGE } from '#lib/visit/street/buildings/chase-alley';
 import { chaserLook } from '#lib/visit/street/ways/chasers';
 import { CHASED, turnedAt, turnedFigure, twitch, TWITCHING, watching, WATCHING, writhe } from '#lib/visit/street/folk/turned';
 import { EYES } from '#lib/visit/street/buildings/stands';
 import { figureMatrices, type Figure, type Stance } from '#lib/engine/voxels/figures/jointed-figures';
-import { STREET_FRAME, gridOf } from './layout';
+import { ARCADE, STREET_FRAME, gridOf } from './layout';
 import { HUSKS } from '#lib/visit/street/town/processes';
 import { FLOOR, streetPoint } from './street';
 import type { StreetSet } from './street-set';
@@ -29,7 +29,15 @@ const EMPTIES = 2;
 const STARING = 1.6;
 const OUT_OF_ARCADE = 31;
 
+/** The legs whose fights charge at you out of the way ahead (owner, 2026-12-27: the first three; later legs are roofs and stairs with no open way ahead). */
+const CHARGING: readonly string[] = ['chase2', 'chase3'];
+/** The first leg's fights come from behind, between you and the mouth, and never from under the arcade: no further along the street than this. */
+const FIRST_FROM = ARCADE.s - 20;
+
 /** Who is on the street: the crowd, the regulars and the pack after you, as the city's change has reached them. */
+/** A husk over ground that has fallen drops (`g` units a second squared) and is gone after `gone` seconds. */
+const DROP = { g: 40, gone: 0.9 } as const;
+
 export class StreetPeople {
     constructor(private readonly props: { host: StreetSet }) {}
 
@@ -213,12 +221,20 @@ export class StreetPeople {
         return stances;
     };
 
+    /** When each of the pack found its ground gone (the world's seconds), or none. */
+    private readonly droppedAt: (number | undefined)[] = [];
+
     chaserStances = (): Stance[] =>
         this.host.pack.chasers().map((chaser, i) => {
             if (!chaser) {
                 this.host.fightFx.bodies.delete(i);
                 return { at: [0, 0, 0], facing: [1, 0], hidden: true, turn: 1 };
             }
+            // over ground that has fallen, one drops and is gone, never walking on nothing (owner, 2026-12-26)
+            const over = this.host.fallen(chaser.at);
+            const down = over ? (this.droppedAt[i] ??= this.host.time) : (this.droppedAt[i] = undefined);
+            const fell = down === undefined ? 0 : this.host.time - down;
+            if (fell > DROP.gone) return { at: [0, 0, 0], facing: [1, 0], hidden: true, turn: 1 };
             const look = this.chaserLooks[i];
             const { angles, lift } = personStance(look, {
                 walked: chaser.walked,
@@ -230,8 +246,15 @@ export class StreetPeople {
                 {
                     at: chaser.at,
                     facing: chaser.facing,
-                    lift,
-                    angles: writhe(this.chaserFigures[i], angles, this.host.time, look.seed, 1),
+                    lift: lift - 0.5 * DROP.g * fell * fell,
+                    // a fight coming for you whips its tentacles at you
+                    angles: writhe(
+                        this.chaserFigures[i],
+                        angles,
+                        this.host.time,
+                        look.seed,
+                        1 + (chaser.whip ?? 0) * CHARGE.whip * (0.5 + 0.5 * Math.sin(this.host.time * 11 + look.seed * 9))
+                    ),
                     turn: 1,
                     glitch: this.host.steadyLight ? 0 : chaser.glitch
                 },
@@ -291,6 +314,13 @@ export class StreetPeople {
         return at && [at[0], at[1] + EYES * 0.8, at[2]];
     };
 
+    /** Where fights now set out along your way: ahead on the street's second and third legs, where the way ahead is open; behind on its first (nothing: out of the pack). */
+    private charging = () => {
+        if (CHARGING.includes(this.host.at ?? '')) return CHARGE.from;
+        if (this.host.at !== LEGS[0].id) return undefined;
+        return -Math.max(ENCOUNTER.clear + 6, Math.min(CHARGE.behind, FIRST_FROM - this.host.along));
+    };
+
     /** Something done in the opening: caught in the chase; in the fall, an attack dodged or landed. */
     acted = ({ verb, thing, detail, pulse }: Deed) => {
         if (FIGHT_DEEDS.includes(verb)) this.host.engaged++;
@@ -301,8 +331,8 @@ export class StreetPeople {
         if (verb === 'strike') return thing === 'globe' ? this.host.pack.hold() : this.host.pack.take();
         // a fight: one of them pounces, or rushes into your reach (struck, it is thrown back), or
         // they all come at once; over, any still coming goes back among the rest
-        if (verb === 'pounce' && detail !== undefined) return this.host.pack.pounce(detail);
-        if (verb === 'rush' && detail !== undefined) return this.host.pack.rush(detail);
+        if (verb === 'pounce' && detail !== undefined) return this.host.pack.pounce(detail, this.charging());
+        if (verb === 'rush' && detail !== undefined) return this.host.pack.rush(detail, this.charging());
         if (verb === 'slide' && detail !== undefined) return this.host.pack.slide(detail);
         if (verb === 'punch' && detail !== undefined) return this.host.fightFx.kill(detail, verb);
         if (verb === 'swarm') return this.host.pack.take();

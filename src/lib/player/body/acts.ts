@@ -19,6 +19,7 @@ export const ARM_ACTS = [
     'reel',
     'reach',
     'work',
+    'hop',
     'vault',
     'leap',
     'drop',
@@ -41,6 +42,7 @@ export const ARM_LASTS: Record<ArmActName, number> = {
     reel: 0.9,
     reach: 1.2,
     work: 1,
+    hop: 0.9,
     vault: 0.7,
     leap: 0.9,
     drop: 1,
@@ -51,7 +53,7 @@ export const ARM_LASTS: Record<ArmActName, number> = {
 };
 
 /** The acts the arms do as the legs move (a vault, a leap...), not of anything typed. */
-export const MOVING_ACTS = ['vault', 'leap', 'drop', 'slide', 'climb', 'swing'] as const;
+export const MOVING_ACTS = ['hop', 'vault', 'leap', 'drop', 'slide', 'climb', 'swing'] as const;
 
 /** Where in a `fire` the shot leaves (a share of it), and in a `spray` each of its shots. */
 /** (The street's kills take the same `windup` before the hit lands: `visit/street/kill.ts`.) */
@@ -232,6 +234,17 @@ const raw = (name: ArmActName, u: number): ActMove => {
                 left: arm({ shift: [0.03 * b, 0.03 * b, 0], face: 0.3 * b })
             };
         }
+        // straight up: both arms drive up and forward together, never to one side
+        case 'hop': {
+            const up = held(u, 0.2, 0.7);
+            const each = (way: number) =>
+                arm({
+                    shift: [way * 0.04 * up, 0.14 * up, 0.08 * up],
+                    turn: [way * 0.15 * up, 0.5 * up],
+                    flex: -0.2 * up
+                });
+            return { left: each(-1), right: each(1) };
+        }
         // the right hand planted on what is vaulted, the left out for balance
         case 'vault': {
             const plant = held(u, 0.2, 0.6);
@@ -271,13 +284,11 @@ const raw = (name: ArmActName, u: number): ActMove => {
                 });
             return { left: each(-1), right: each(1) };
         }
-        // the left trails on the ground behind, the right forward for balance
+        // both hands low and back along the ground, together (never one to a side): Mirror's Edge
         case 'slide': {
             const k = held(u, 0.18, 0.75);
-            return {
-                left: arm({ shift: [-0.1 * k, -0.12 * k, -0.15 * k], turn: [-0.3 * k, -0.5 * k] }),
-                right: arm({ shift: [-0.05 * k, 0.1 * k, 0.06 * k], turn: [-0.4 * k, 0.3 * k] })
-            };
+            const each = (way: number) => arm({ shift: [way * 0.1 * k, -0.16 * k, -0.1 * k], turn: [way * 0.35 * k, -0.5 * k] });
+            return { left: each(-1), right: each(1) };
         }
         // a hand up and pulling down, one then the other
         case 'climb': {

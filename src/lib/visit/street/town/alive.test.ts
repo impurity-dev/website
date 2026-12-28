@@ -1,3 +1,4 @@
+import { MOUTHS } from '#lib/visit/street/plunge/mouth';
 import { readFileSync } from 'node:fs';
 import { DUCK } from '#lib/visit/street/plunge/duck';
 import { describe, expect, it } from 'vitest';
@@ -16,8 +17,7 @@ import {
     FATE_SALT,
     fateOf,
     FLICKER_MOST,
-    GLITCH,
-    RIPPLE,
+    WAVE,
     HOLE,
     inPit,
     KEPT,
@@ -45,15 +45,29 @@ import { integration } from '#lib/_test/integration';
 const fragment = readFileSync('src/lib/engine/shaders/wgsl/town.fragment.wgsl', 'utf8');
 const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/alive.wgsl', 'utf8');
 const constant = (name: string) => Number(new RegExp(`const ${name} = (-?[\\d.]+);`).exec(chunk)?.[1]);
-const inFragment = (name: string) => Number(new RegExp(`const ${name}: f32 = (-?[\\d.]+);`).exec(fragment)?.[1]);
 const vector = (name: string) => new RegExp(`const ${name} = vec4<f32>\\(([^)]*)\\);`).exec(chunk)?.[1].split(',').map(Number);
 
 describe('the overrun look', () => {
-    it('ripples and pulses slowly, never strobing, and has no banded red and white tear', () => {
-        // a cycle a second; the beat two bumps a cycle; the jolts of a cube the same or slower
-        expect(Math.max(RIPPLE.hz, RIPPLE.heart * 2, GLITCH.rate)).toBeLessThanOrEqual(FLICKER_MOST);
+    it('runs a slow wave, never strobing, and has no banded red and white tear', () => {
+        // the wave's crests pass a point under once a second
+        expect(1 / WAVE.every).toBeLessThanOrEqual(FLICKER_MOST);
+        expect(WAVE.run).toBeLessThan(WAVE.every);
         expect(fragment).not.toContain('vec3<f32>(0.9, 0.95, 1.0), band');
         expect(fragment).not.toContain('floor(time * 14.0)');
+    });
+});
+
+describe('the red rippling out of the mouth', () => {
+    it('begins at the mouth that bursts over the arcade, not along the street', () => {
+        const [u, y, s] = MOUTHS[1].at;
+        expect(ALIVE.mouth).toEqual([s, u, y]);
+        expect(MOUTHS[1].breaks?.beat).toBe('seen');
+        expect(chunk).toMatch(/let reach = length\(vec3<f32>\(at\.x - ALIVE_MOUTH\.x, at\.y - ALIVE_MOUTH\.y, p\.y - ALIVE_MOUTH\.z\)\)/);
+    });
+
+    it('is seen travelling: a hot rim on the front, none before it or after', () => {
+        expect(chunk).toContain('fn aliveCrest(');
+        expect(fragment).toContain('aliveCrest(input.vWorldPos)');
     });
 });
 
@@ -62,6 +76,7 @@ describe('the street coming alive', () => {
         expect(constant('ALIVE_FROM')).toBe(ALIVE.from);
         expect(constant('ALIVE_SPEED')).toBe(ALIVE.speed);
         expect(constant('ALIVE_RAMP')).toBe(ALIVE.ramp);
+        expect(chunk).toContain(`ALIVE_MOUTH = vec3<f32>(${ALIVE.mouth.map((v) => v.toFixed(1)).join(', ')})`);
         expect(constant('ALIVE_HEAVE')).toBe(ALIVE.heave);
         expect(constant('ALIVE_LOW')).toBe(ALIVE.low);
         expect(constant('ALIVE_LOOSE')).toBe(ALIVE.loose);
@@ -80,11 +95,6 @@ describe('the street coming alive', () => {
         expect(constant('FALL_YANK')).toBe(FALL.yank);
         expect(constant('COLLAPSE_OUT')).toBe(COLLAPSE.out);
         expect(constant('COLLAPSE_LEFT')).toBe(COLLAPSE.left);
-        expect(constant('GLITCH_RATE')).toBe(GLITCH.rate);
-        expect(inFragment('RIPPLE_HZ')).toBe(RIPPLE.hz);
-        expect(inFragment('HEART_HZ')).toBe(RIPPLE.heart);
-        expect(constant('GLITCH_STEP')).toBe(GLITCH.step);
-        expect(constant('GLITCH_REACH')).toBe(GLITCH.reach);
         expect(constant('SPAN_SPEED')).toBe(SPAN.speed);
         expect(constant('SPAN_GONE')).toBe(SPAN.gone);
         // the first on the city's own clock, the rest on theirs
@@ -331,7 +341,32 @@ describe('the picture tearing', () => {
         expect(tearOf(true, 0)).toBe(1);
         expect(tearOf(true, 1)).toBeCloseTo(TEAR.strained);
         expect(tearOf(true, 0.5)).toBeGreaterThan(1);
-        // the shader's chance of a burst scales with it
-        expect(vertex).toMatch(/TEAR_CHANCE \* shaderUniforms\.tear/);
+        // the shader's wave of the city runs as hard as it
+        expect(vertex).toMatch(/waveOf\(centre, shaderUniforms\.tear/);
+    });
+});
+
+describe('the wave of what is overrun', () => {
+    const wave = readFileSync('src/lib/engine/shaders/wgsl/chunks/wave.wgsl', 'utf8');
+    const number = (name: string) => Number(new RegExp(`const ${name} = (-?[\\d.]+);`).exec(wave)?.[1]);
+
+    it('has the numbers of WAVE: one slow pulse every few seconds, resting between', () => {
+        expect(number('WAVE_EVERY')).toBe(WAVE.every);
+        expect(number('WAVE_RUN')).toBe(WAVE.run);
+        expect(number('WAVE_REACH')).toBe(WAVE.reach);
+        expect(WAVE.run).toBeGreaterThanOrEqual(3);
+        expect(WAVE.every).toBeGreaterThan(WAVE.run);
+    });
+
+    it('only ever moves a cube: it never scales, blinks, shears or flattens it', () => {
+        expect(wave.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')).not.toMatch(/scale|blink|shear|size/i);
+        expect(wave).toContain('fn waveOf(centre: vec3<f32>, k: f32, up: f32, span: f32, reach: f32, time: f32) -> Wave');
+    });
+
+    it('is what a figure glitches by, and a figure or a mouth is never sheared across the screen', () => {
+        const folk = vertex.slice(vertex.indexOf('if (fit > 0.0)'), vertex.indexOf('let undone'));
+        expect(folk).toContain('waveOf(centre, fit,');
+        expect(folk).not.toMatch(/glitchOf|\.scale/);
+        expect(vertex).not.toContain('tornBy');
     });
 });

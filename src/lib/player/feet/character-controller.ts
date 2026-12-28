@@ -7,7 +7,7 @@
  * frame it is asked where the eyes are (`guide`); with nowhere to take them it says nothing,
  * and the realm's own view has them.
  */
-import { dodgeLift, dodgeLook, type DodgeKind } from './dodge-look';
+import { Cinema, type DodgeMove, type Hand } from '#lib/player/cinema';
 import { bearing, looking, stride, towards, turnBetween, type Gait } from '#lib/engine/cameras/head';
 import { limitedTurn, MAX_TURN, Ramp, Spring, TURN_ACCEL } from '#lib/player/feet/chase';
 import type { Pose } from '#lib/engine/cameras/director';
@@ -52,7 +52,7 @@ import { ARCADE_GROUND, arcadeStandAt, isArcadeStand, OUTSIDE, type ArcadeStand 
 import type { Settings } from '#lib/core/runtime/settings';
 
 /** What the body does as it goes: a move of a way of the chase, or falling off the edge. */
-export type BodyMove = Exclude<MoveKind, 'run'> | 'fall';
+export type BodyMove = Exclude<MoveKind, 'run'> | 'fall' | 'hop';
 
 /** A stand: a station of the approach, a stand of the street, or a spot in the arcade. */
 export type Stand = number | Wading | ArcadeStand;
@@ -247,10 +247,17 @@ export class CharacterController {
     turnLean = 0;
     /** How far the way turns ahead of the feet on a run, radians (+: toward a rising yaw), where the eyes lead. */
     private ahead = 0;
-    /** A dodge under way (something thrown at you): the move, and how far into it. */
-    private dodged: { kind: DodgeKind; t: number; seconds: number } | undefined;
+    /** Which way the body faces as it runs (a yaw): the legs stay on it as the head turns away. */
+    trunk = 0;
+    /** A dodge under way (something thrown at you) is a cinematic: the eyes' part of it is read here. */
+    private readonly cinema = new Cinema();
     /** How the head points and tilts through it now. */
-    private dodgeShown = { pitch: 0, roll: 0 };
+    private dodgeShown = { pitch: 0, roll: 0, lens: 0 };
+
+    /** The lens share the cinema under way asks of the lens (the shot's push in and kick out). */
+    get lens() {
+        return this.dodgeShown.lens;
+    }
 
     readonly stance: StanceMachine;
 
@@ -383,7 +390,7 @@ export class CharacterController {
         if (Math.floor(steps) !== Math.floor(before / STRIDE)) this.props.body.step();
         const parkour = word && moving && !reduced ? parkourAt(word, feet.at, Math.max(0, this.stretch)) : undefined;
         const dodge = this.dodging(delta);
-        this.rush = { running: !!word && moving, move: parkour?.move?.kind ?? this.dodged?.kind };
+        this.rush = { running: !!word && moving, move: parkour?.move?.kind ?? this.dodgeKind() };
         // up or down stairs and rungs: the eyes rise with each tread, easing in, never snapped
         const rise = (at[1] - this.height) / (delta || 1);
         this.height = at[1];
@@ -400,9 +407,10 @@ export class CharacterController {
         const lift = this.raised.step(reduced ? 0 : (parkour?.lift ?? 0) + dodge, delta);
         const eyes: Vec3Tuple = [at[0], at[1] + over + bob + lift + dip, at[2]];
         // on a run, toward a point a little way on along the way: into a corner before it comes
-        const lead = word && moving && !reduced ? leadOf(word, feet.at, Math.max(0, this.stretch)) : undefined;
+        const lead = word && moving && !reduced && this.cinema.move !== 'vault' ? leadOf(word, feet.at, Math.max(0, this.stretch)) : undefined;
         const toward = lead && Math.hypot(lead[0] - feet.at[0], lead[2] - feet.at[2]);
         const [dx, dz] = lead && toward && toward > 1 ? [(lead[0] - feet.at[0]) / toward, (lead[2] - feet.at[2]) / toward] : [Math.sin(feet.heading), Math.cos(feet.heading)];
+        this.trunk = Math.atan2(dz, dx);
         this.ahead = lead ? turnBetween(Math.atan2(Math.cos(feet.heading), Math.sin(feet.heading)), Math.atan2(dz, dx)) : 0;
         // coming down, the head nods with the knees
         const ahead: Pose = {
@@ -441,24 +449,36 @@ export class CharacterController {
         }
     };
 
-    /** Something thrown cleared by a move: up over it, or down under it (nothing under reduced motion). */
-    dodge = (kind: DodgeKind, seconds: number) => {
-        if (!this.props.settings.reducedMotion) this.dodged = { kind, t: 0, seconds };
+    /** Something thrown cleared by a move: up over it, down under it, or low out of its way (nothing under reduced motion). */
+    dodge = (kind: DodgeMove, seconds: number) => {
+        if (!this.props.settings.reducedMotion) this.cinema.play(kind, seconds);
     };
+
+    /** The shot is charged, fired and recoiled from: the eyes brace, kick and settle over `seconds` (nothing under reduced motion). */
+    aim = (seconds: number) => {
+        if (!this.props.settings.reducedMotion) this.cinema.play('aim', seconds);
+    };
+
+    /** The head is wrenched round to the mouth behind you: the eyes flinch, stare and wrench back over `seconds` (nothing under reduced motion). */
+    lookBack = (seconds: number) => {
+        if (!this.props.settings.reducedMotion) this.cinema.play('look', seconds);
+    };
+
+    /** What the rush's lens sees of a dodge under way: a hop is a vault, any way under it a slide. */
+    private dodgeKind = () => {
+        const on = this.cinema.move;
+        return on === 'vault' ? 'vault' : on === 'slide' || on === 'duck' ? 'slide' : undefined;
+    };
+
+    /** Both hands as the dodge under way has them (none: the arms do what they were doing). */
+    hands: { left: Hand; right: Hand } | undefined;
 
     /** How far the eyes are lifted (or dropped) by the dodge under way, `delta` seconds on. */
     private dodging = (delta: number) => {
-        const on = this.dodged;
-        if (!on) return 0;
-        on.t += delta;
-        const q = on.t / on.seconds;
-        if (q < 1) {
-            this.dodgeShown = dodgeLook(on.kind, q);
-            return dodgeLift(on.kind, q);
-        }
-        this.dodged = undefined;
-        this.dodgeShown = { pitch: 0, roll: 0 };
-        return 0;
+        const frame = this.cinema.step(delta);
+        this.hands = frame.hands ? { left: frame.left, right: frame.right } : undefined;
+        this.dodgeShown = { pitch: frame.pitch, roll: frame.roll, lens: frame.lens };
+        return frame.lift;
     };
 
     /** Going down stairs the head tips down, up them a little up: from how fast the feet rise. */

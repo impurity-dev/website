@@ -15,7 +15,7 @@
             docs: {
                 description: {
                     component:
-                        'Street pieces alone: the portal\u0027s rift and the great mouth\u0027s throat.\n\nEach shader of this part, seen through the class that draws with it. Open a story\u0027s Docs for where its code is and how the game uses it; the Source tab shows the code that builds it.\n\nIn `src/lib/visit/street/_stories`: `rift`, `throat`.'
+                        'Street pieces alone: the portal\u0027s rift, the great mouth\u0027s throat, the mouth that gnashes after you, the tentacle people and the critters.\n\nEach shader of this part, seen through the class that draws with it. Open a story\u0027s Docs for where its code is and how the game uses it; the Source tab shows the code that builds it.\n\nIn `src/lib/visit/street/_stories`: `rift`, `throat`.'
                 }
             }
         },

@@ -46,6 +46,8 @@ export type District = {
     seenFrom?(eye: Vec3Tuple, target?: Vec3Tuple): void;
     /** No sky at all (the street's fall). */
     noSky?(): boolean;
+    /** The sky stays, but a chasm lies under the horizon (the street falling away). */
+    chasm?(): boolean;
     /** Whether the eyes are under its roof: nothing hunts there. */
     indoors?(): boolean;
     /** Where no rain falls. */

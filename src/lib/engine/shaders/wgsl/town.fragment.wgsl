@@ -11,10 +11,6 @@
 
 // Each material's colour, lit by a moon from above and the city's glow from below. The numbers
 // are `Material` in `engine/voxels/town.ts` (a test keeps them equal).
-/** Overrun ripples (a cycle a second) and heartbeat (a cycle a second and a fifth): never above 3 Hz. */
-const RIPPLE_HZ: f32 = 1.0;
-const HEART_HZ: f32 = 1.2;
-
 const CONCRETE: f32 = 0.0;
 const STONE: f32 = 1.0;
 const GLASS: f32 = 2.0;
@@ -70,6 +66,11 @@ const TOOTH: f32 = 52.0;
 const FEELER: f32 = 53.0;
 const EYE: f32 = 54.0;
 const CINDER: f32 = 21.0;
+// a mouth's teeth are bone, bright against its gum (owner, 2026-12-26: so we can tell they are teeth)
+const FANG = vec3<f32>(0.95, 0.9, 0.76);
+const FANG_TIP = vec3<f32>(1.0, 0.97, 0.88);
+const TOOTH_GAIN: f32 = 1.6;
+const GUM_GAIN: f32 = 0.75;
 const WATCHEYES: f32 = 55.0;
 // the lamps beside the line, whose light goes by through the train: how far apart
 const LINE_LAMPS = 44.0;
@@ -80,6 +81,29 @@ const LAMP_COUNT: u32 = 16u;
 
 fn isMaterial(kind: f32, which: f32) -> bool {
     return abs(kind - which) < 0.5;
+}
+
+/**
+ * A scan pulse over a mouth, now and then: a hot line of code running in from the lip toward the
+ * throat (`reach`, 0 at the outer lip to 1 at the throat), broken into bits that flicker as it
+ * passes, with a short bright head and a fading trail. Still while the jaws are held still
+ * (`gnash` 0, reduced motion).
+ */
+const SCAN_EVERY: f32 = 5.0;
+const SCAN_TAKES: f32 = 1.8;
+fn codeScan(p: vec3<f32>, reach: f32, time: f32) -> vec3<f32> {
+    let into = fract(time / SCAN_EVERY) * SCAN_EVERY;
+    let head = mix(-0.2, 1.25, clamp(into / SCAN_TAKES, 0.0, 1.0));
+    let live = step(into, SCAN_TAKES + 0.6) * step(0.5, shaderUniforms.gnash);
+    let behind = head - reach;
+    let line = select(exp(behind * 60.0), exp(-behind * 7.0), behind > 0.0);
+    // bits of code: cells that flip as the scan goes by, and rows through them
+    let cell = floor(p * vec3<f32>(1.3, 1.3, 1.3));
+    let bit = step(0.45, hash3(cell + floor(time * 2.5)));
+    let rows = 0.65 + 0.35 * sin(p.y * 9.0);
+    let glow = line * (0.35 + 0.65 * bit) * rows;
+    let core = smoothstep(0.55, 1.0, line);
+    return mix(vec3<f32>(1.0, 0.1, 0.07), vec3<f32>(1.0, 0.72, 0.55), core) * glow * 1.6 * live;
 }
 
 @fragment
@@ -121,30 +145,48 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // an eye of a mouth: a lit iris ringed in dark with a black slit, closing now and then. Its
     // cube's ring part (see below) says which: 0 the iris, 1 the slit
     if (isMaterial(kind, EYE)) {
-        let slit = floor(fract(input.vSeed * 16.0) * 3.0) > 0.5;
+        let part = floor(fract(input.vSeed * 16.0) * 3.0);
+        let slit = part > 0.5 && part < 1.5;
+        let lid = part > 1.5;
         let edge = edgeMask(input.vLocalPos, 0.1);
         let blink = smoothstep(0.0, 0.03, fract((time + fract(seed * 7.31) * 9.0) / 7.0)) * (1.0 - smoothstep(0.05, 0.08, fract((time + fract(seed * 7.31) * 9.0) / 7.0)));
         let open = 1.0 - blink;
         let molten = EMBER_HOT * (0.5 + 0.5 * noise3(input.vWorldPos * 0.9 + vec3<f32>(0.0, time * 0.5, 0.0))) * (0.6 + edge * 0.9);
-        let iris = molten * open + charBody(input.vWorldPos, n);
-        return vec4<f32>(select(iris, charBody(input.vWorldPos, n) * 0.4 + emberOf(input.vWorldPos, 0.0, seed, time, edge) * 0.25 * open, slit), 1.0);
+        // plainly an eye (owner, 2026-12-27): a pale bone-white ball (`lid`), a blood-red iris inside it, a black upright slit
+        let white = vec3<f32>(0.78, 0.72, 0.62) * (0.8 + 0.2 * edge) * mix(0.15, 1.0, open);
+        let red = vec3<f32>(0.85, 0.07, 0.05) * (0.9 + 0.3 * noise3(input.vWorldPos * 0.9 + vec3<f32>(0.0, time * 0.3, 0.0))) * open;
+        let seen = select(red + charBody(input.vWorldPos, n) * 0.3, vec3<f32>(0.01, 0.0, 0.0), slit);
+        return vec4<f32>(applyFog(select(seen, white, lid), input.fFogDistance * 0.3), 1.0);
     }
     // which ring of a mouth (`seedOf` in `mouth.ts`): each deeper one darker, so they read apart
-    let sunk = 1.0 - 0.28 * floor(fract(input.vSeed * 16.0) * 3.0);
+    let ringOf = floor(fract(input.vSeed * 16.0) * 3.0);
+    let sunk = 1.0 - 0.28 * ringOf;
     // a mouth, as the Watcher's face is drawn: its skin, char and flesh; each ring a little darker
-    // than the one outside it
+    // than the one outside it. The gum is bruise-dark and raw red where it holds a tooth, so the
+    // teeth stand out of it
     if (isMaterial(kind, GUM)) {
         let edge = edgeMask(input.vLocalPos, 0.08);
-        return vec4<f32>(skinOf(input.vWorldPos, n, input.vAlong, seed, time, edge) * sunk, 1.0);
+        let raw = BLOOD * 0.22 * (1.0 - smoothstep(0.0, 0.8, input.vAlong)) * (0.6 + 0.4 * sin(time * 2.4 + seed * 60.0));
+        let gum = skinOf(input.vWorldPos, n, input.vAlong, seed, time, edge) * GUM_GAIN * sunk + raw;
+        let reach = (ringOf + input.vAlong * 0.28) / 3.0;
+        return vec4<f32>(gum + codeScan(input.vWorldPos, reach, time) * 0.5, 1.0);
     }
-    // its teeth, not the gum's colour: char at the root, bone along them, an ember point, each ring
-    // a step darker. Bone is the contrast the face keeps
+    // its teeth, clear against the gum: bone, pale and cold along their length, stained dark red at
+    // the root, a blood point at the tip; each ring a little less bright than the one outside it. A
+    // code scan runs in over them now and then (`codeScan`)
     if (isMaterial(kind, TOOTH)) {
         let edge = edgeMask(input.vLocalPos, 0.1);
-        let bone = vec3<f32>(0.3, 0.21, 0.2) * 0.6 * smoothstep(0.0, 0.35, input.vAlong) * (1.0 - smoothstep(0.7, 1.0, input.vAlong));
-        let point = BLOOD * smoothstep(0.7, 1.0, input.vAlong) * (0.2 + edge * 0.25);
-        let wake = emberOf(input.vWorldPos, input.vAlong, seed, time, edge) * 0.5;
-        return vec4<f32>((charBody(input.vWorldPos, n) + bone + point + wake) * sunk, 1.0);
+        let sun = normalize(vec3<f32>(-0.3, 1.0, -0.2));
+        let lit = 0.45 + 0.55 * max(dot(n, sun), 0.0);
+        let root = 1.0 - smoothstep(0.0, 0.3, input.vAlong);
+        let bone = mix(FANG, FANG_TIP, smoothstep(0.5, 1.0, input.vAlong)) * lit * (1.0 - 0.3 * edge);
+        let stained = mix(bone, vec3<f32>(0.3, 0.035, 0.03) + charBody(input.vWorldPos, n), root * 0.85);
+        let point = BLOOD * smoothstep(0.88, 1.0, input.vAlong) * 0.5;
+        let wake = emberOf(input.vWorldPos, input.vAlong, seed, time, edge) * 0.3;
+        let reach = (ringOf + 0.3 + 0.7 * input.vAlong) / 3.0;
+        let crest = vec3<f32>(1.0, 0.95, 0.85) * pow(max(n.y, 0.0), 3.0) * 0.35;
+        let body = (stained * TOOTH_GAIN + crest + point + wake) * mix(sunk, 1.0, 0.7);
+        return vec4<f32>(body + codeScan(input.vWorldPos, reach, time) * (0.6 + 0.8 * lit), 1.0);
     }
     // the eyes of one who looks at you and glitches back: bright yellow, never red; they take no light
     if (isMaterial(kind, WATCHEYES)) {
@@ -170,6 +212,9 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     var base = concrete;
     var glow = vec3<f32>(0.0);
     if (isMaterial(kind, STONE)) { base = concrete * 1.9 + vec3<f32>(0.02); }
+    // the pavement underfoot (stone, low, facing up): dark, cool and matte, never the warm tint that shone gold under the lamps (owner, 2026-12-26)
+    let walked = isMaterial(kind, STONE) && n.y > 0.5 && input.vWorldPos.y < 8.0;
+    if (walked) { base = vec3<f32>(0.05, 0.055, 0.07) * (0.9 + 0.2 * grain); }
     if (isMaterial(kind, GLASS)) { base = vec3<f32>(0.03, 0.05, 0.08); }
     if (isMaterial(kind, METAL)) { base = vec3<f32>(0.22, 0.24, 0.27); }
     if (isMaterial(kind, TRIM)) { base = vec3<f32>(0.06, 0.06, 0.07); }
@@ -328,7 +373,8 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let block = floor(p / 17.0);
         let spot = (vec2<f32>(hash2(block), hash2(block.yx + 3.1)) * 0.6 + 0.2 + block) * 17.0;
         let which = hash2(block + 9.7);
-        var pool = vec3<f32>(1.0, 0.55, 0.2);
+        // never a gold pool on the ground (owner, 2026-12-27): steel, cyan or magenta
+        var pool = vec3<f32>(0.5, 0.6, 0.78);
         if (which > 0.4) { pool = vec3<f32>(0.15, 0.8, 1.0); }
         if (which > 0.7) { pool = vec3<f32>(1.0, 0.2, 0.75); }
         glow = mix(pool, angry, anger) * exp(-dot(p - spot, p - spot) / 16.0) * 0.55;
@@ -448,6 +494,8 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // a district may give up some of the moon and sky for its mood (never once the change has come)
     let dim = shaderUniforms.dim * (1.0 - anger);
     col *= 1.0 - dim;
+    // the red travels: a hot rim on the ripple from the mouth as it passes
+    col += vec3<f32>(1.0, 0.12, 0.05) * aliveCrest(input.vWorldPos) * 0.7;
     // the ground and an advert's face have no seams: paving, not a board of squares
     let smoothed = isMaterial(kind, GROUND) || isMaterial(kind, BILLBOARD);
     col *= 1.0 - seam * select(select(0.7, 0.15, road), 0.0, smoothed);
@@ -459,8 +507,8 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let way = LAMP * 1.6 * (0.05 + seam * 0.5 + 0.45 * carried);
         col = mix(col, way * 0.8, 0.8 * anger);
     }
-    // wet roofs hold a little of the sky
-    if (n.y > 0.5 && !inTrain) {
+    // wet roofs hold a little of the sky (the pavement stays matte)
+    if (n.y > 0.5 && !inTrain && isMaterial(kind, ROOF)) {
         let view = normalize(shaderSystem.cameraPosition - input.vWorldPos);
         let aslant = pow(1.0 - max(view.y, 0.0), 3.0);
         let wet = noise3(vec3<f32>(input.vWorldPos.xz * 0.12, 8.0));
@@ -509,25 +557,7 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         col += OUR_LIGHT * riftLight.w * facing * (0.35 + base * 4.0) * 220.0 / (far * far + 120.0);
     }
 
-    // the road is wet: the signs' colours smeared across it, brightest at a low angle and in
-    // the puddles, and the seams between its slabs filled in
-    if (road && n.y > 0.5) {
-        let view = normalize(shaderSystem.cameraPosition - input.vWorldPos);
-        let grazing = pow(1.0 - max(view.y, 0.0), 3.0);
-        let p = input.vWorldPos.xz;
-        let puddle = smoothstep(0.55, 0.75, noise3(vec3<f32>(p * 0.09, 1.7)));
-        let wet = 0.35 + 0.65 * puddle;
-        // streaks of colour running toward you, as reflections do
-        let streak = 0.5 + 0.5 * sin(p.x * 0.23 - p.y * 0.31 + noise3(vec3<f32>(p * 0.05, 3.1)) * 6.0);
-        let hue = mix(vec3<f32>(0.2, 0.85, 1.0), vec3<f32>(1.0, 0.25, 0.8), streak);
-        let smear = mix(hue, angry, anger) * (0.01 + 0.09 * grazing) * wet;
-        col = col * (1.0 - 0.5 * puddle) + smear * (1.0 - seam * 0.3);
-        // rain landing in the puddles: rings that come and go
-        let drop = hash2(floor(p * 4.0) + vec2<f32>(floor(time * 3.0)));
-        col += vec3<f32>(0.4, 0.6, 0.7) * puddle * step(0.985, drop) * 0.35;
-    }
-
-    // and its own lights falling on it: on faces turned to them, and smeared in the wet road
+    // and its own lights falling on it: on faces turned to them, and a wet gleam on metal
     if (shaderUniforms.dim > 0.0) {
         for (var i = 0u; i < LAMP_COUNT; i++) {
             let lamp = lampLights[i * 2u];
@@ -536,8 +566,13 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
             if (far >= lamp.w) { continue; }
             let fall = 1.0 - far / lamp.w;
             let facing = max(dot(n, toward / max(far, 0.001)), 0.0) * 0.85 + 0.15;
-            let wet = select(0.0, 0.17, (road || isMaterial(kind, METAL)) && n.y > 0.5);
-            col += lampLights[i * 2u + 1u].rgb * fall * fall * (facing * (0.09 + base * 3.4) + wet) * (1.0 - seam * 0.5) * (1.0 - anger);
+            let wet = select(0.0, 0.17, isMaterial(kind, METAL) && n.y > 0.5);
+            // the pavement and the paved ground take only a little of it, and take the gold out of it (owner, 2026-12-27: no shiny gold ground by the road)
+            var shone = lampLights[i * 2u + 1u].rgb;
+            if (walked || (isMaterial(kind, GROUND) && n.y > 0.5)) {
+                shone = mix(shone, vec3<f32>(dot(shone, vec3<f32>(0.33))) * vec3<f32>(0.7, 0.85, 1.0), 0.8) * 0.3;
+            }
+            col += shone * fall * fall * (facing * (0.09 + base * 3.4) + wet) * (1.0 - seam * 0.5) * (1.0 - anger);
         }
     }
 
@@ -556,15 +591,11 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // the build's front: each cube burns bright along its edges as it comes in, then cools
     col += vec3<f32>(0.45, 0.9, 1.0) * input.vBuilt * (0.3 + seam * 2.4);
 
-    // overrun: slow ripples roll through what is overrun, and a heartbeat swells it, in dim flesh
+    // overrun: a wave climbs, and where its crest is the surface reddens, the Watcher's colour
     let glitch = input.vGlitch;
     if (glitch > 0.0) {
-        let wave = 0.5 + 0.5 * sin(6.28318 * (RIPPLE_HZ * time - dot(input.vWorldPos, vec3<f32>(0.11, 0.17, 0.11))) + seed * 6.28318);
-        // two soft beats a cycle, at most `2 * HEART_HZ` a second
-        let phase = fract(time * HEART_HZ);
-        let heart = pow(0.5 + 0.5 * sin(6.28318 * 2.0 * phase - 1.5708), 6.0) * (1.0 - 0.45 * step(0.5, phase));
-        let flesh = vec3<f32>(0.46, 0.05, 0.07);
-        col = mix(col, flesh * (0.3 + 0.5 * wave + 0.7 * heart) * (0.4 + seam * 1.6), glitch * 0.65);
+        let red = vec3<f32>(0.9, 0.07, 0.1);
+        col = mix(col, col * vec3<f32>(1.1, 0.4, 0.4) + red * (0.12 + seam * 0.9), clamp(glitch, 0.0, 1.0) * 0.75);
     }
 
     // under a roof (the arcade, `clear` 0.5 to 1): the air thins as the eyes come in; 0.5 is outside it

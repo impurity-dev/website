@@ -13,6 +13,13 @@ import { box, COARSE, FINE, FLOOR, putter, STREET_FEET, WIDER } from '#lib/visit
 /** How high a storey of these is. */
 export const STOREY = 9.75;
 
+/**
+ * How much wider the alley is than it was (owner, 2026-12-21): the climbed building and the next
+ * stand this much further south (a whole number of the cubes' grid, `FINE / 2`, so everything shifted keeps the cubes it lined up with),
+ * so the canyon between them and the third is at least 8 across.
+ */
+export const SPREAD = 5.25;
+
 /** A building of the cluster: across (`u`), along (`s`), how many storeys. */
 export type Building = { u0: number; u1: number; s0: number; s1: number; storeys: number };
 
@@ -25,8 +32,8 @@ export const onRoof = (b: Building) => topOf(b) + 0.35 - STREET_FEET;
  * a gap toward the quarter (`next`); the third, along the arches (`edge`).
  */
 export const ROOFS = {
-    climbed: { u0: -88.5 - WIDER, u1: -78.5 - WIDER, s0: 46, s1: 64, storeys: 4 },
-    next: { u0: -75.5 - WIDER, u1: -62 - WIDER, s0: 48, s1: 60, storeys: 3 },
+    climbed: { u0: -88.5 - WIDER, u1: -78.5 - WIDER, s0: 46 + SPREAD, s1: 64 + SPREAD, storeys: 4 },
+    next: { u0: -75.5 - WIDER, u1: -62 - WIDER, s0: 48 + SPREAD, s1: 60 + SPREAD, storeys: 3 },
     edge: { u0: -92 - WIDER, u1: -65.5 - WIDER, s0: 36.5, s1: 42.5, storeys: 3 }
 } as const satisfies Record<string, Building>;
 
@@ -49,23 +56,30 @@ export const ESCAPE = {
     face: ROOFS.climbed.u0,
     out: -1,
     deep: FLIGHT * 2,
-    s0: 48.5,
-    s1: 59.5
+    s0: 48.5 + SPREAD,
+    s1: 59.5 + SPREAD
 } as const;
 export const LANES = {
     inner: ESCAPE.face - FLIGHT * 0.6,
     outer: ESCAPE.face - FLIGHT * 1.4
 } as const;
 
+/**
+ * The ladder from the ground to the first landing (plan 07): in the outer lane, its rungs across the lane (along `u`) at `s`, just short
+ * of the landing's near end, and you `stand` back from them, on the side you come from; the flights go over the inner lane, and
+ * the second not until it is higher than your head.
+ */
+export const LADDER = { u: LANES.outer, s: ESCAPE.s1 - 3 - 0.45, wide: 0.75, stand: -1 } as const;
+
 /** The drainpipe, at the climbed one's corner by the canyon's mouth. */
 export const PIPE = { u: ROOFS.climbed.u0 - FINE / 2, s: ROOFS.climbed.s0 - FINE / 2 } as const;
 
 /** The air-conditioning unit on the climbed one's roof, vaulted on the way to the gap. */
-export const UNIT = { u0: -83 - WIDER, u1: -80.5 - WIDER, s0: 50, s1: 52.5, high: 3 } as const;
+export const UNIT = { u0: -83 - WIDER, u1: -80.5 - WIDER, s0: 50 + SPREAD, s1: 52.5 + SPREAD, high: 3 } as const;
 
 /** The mast on the climbed one's roof, and the cable from it down over the next to the third's east end. */
 export const CABLE = {
-    from: [-86.5 - WIDER, 61, topOf(ROOFS.climbed) + 8] as const,
+    from: [-86.5 - WIDER, 68.25, topOf(ROOFS.climbed) + 8] as const,
     to: [-68 - WIDER, 39.2, topOf(ROOFS.edge) + 10] as const
 };
 
@@ -133,7 +147,7 @@ const building = (blocks: Blocks, b: Building, seed: number, holes: (u: number, 
         for (const u of [b.u0 + FINE / 2, b.u1 - FINE / 2]) if (!holes(u, top + FINE / 2, s)) put(u, top + FINE / 2, s, Material.Trim);
 };
 
-/** The fire escape: a landing at each storey, at alternate ends, and a flight between each. */
+/** The fire escape: a landing at each storey, at alternate ends, a ladder up to the first and a flight of stairs between each after, the last to the roof. */
 const escape = (blocks: Blocks) => {
     const { climbed } = ROOFS;
     const put = putter(blocks, 0.37, topOf(climbed));
@@ -149,11 +163,16 @@ const escape = (blocks: Blocks) => {
         // a rail along its outside
         for (let s = a + FINE / 4; s < b; s += FINE / 2) steel(at(deep - FINE / 4), y + 2.5, s);
     }
-    // the flights: from each landing (or the ground) up to the next, a tread every so often, up
-    // the outer lane, then the inner, then the outer
-    for (let floor = 0; floor < climbed.storeys - 1; floor++) {
-        const [ya, yb] = [FLOOR + floor * STOREY, FLOOR + (floor + 1) * STOREY];
-        const [sa, sb] = floor % 2 ? [s1 - 3, s0 + 3] : [floor ? s0 + 3 : s0 + 0.5, s1 - 3];
+    // the ladder, from the ground to the first landing, up its near end in the outer lane
+    const top1 = FLOOR + STOREY;
+    for (let y = FLOOR + 0.4; y < top1 - 0.2; y += 0.75) for (let u = LADDER.u - LADDER.wide; u <= LADDER.u + LADDER.wide; u += FINE / 2) steel(u, y, LADDER.s);
+    for (let y = FLOOR; y < top1; y += FINE / 2) for (const side of [-1, 1]) steel(LADDER.u + side * LADDER.wide, y, LADDER.s);
+    // the stairs: from each landing up to the next (the last to the roof), a tread every so often,
+    // up the inner lane, then the outer, then the inner
+    for (let floor = 1; floor < climbed.storeys; floor++) {
+        // (the last stops a step short of the roof: the edge is vaulted)
+        const [ya, yb] = [FLOOR + floor * STOREY, FLOOR + (floor + 1) * STOREY - (floor === climbed.storeys - 1 ? 1 : 0)];
+        const [sa, sb] = floor % 2 ? [s1 - 3, s0 + 3] : [s0 + 3, s1 - 3];
         const [da, db] = floor % 2 ? [0, FLIGHT] : [FLIGHT, deep - FINE / 2];
         const steps = Math.ceil((yb - ya) / 0.75);
         for (let k = 0; k < steps; k++) {
@@ -161,14 +180,6 @@ const escape = (blocks: Blocks) => {
             const s = sa + (sb - sa) * t;
             for (let d = da + FINE / 4; d < db; d += FINE / 2) steel(at(d), ya + t * (yb - ya) - FINE / 4, s);
         }
-    }
-    // a ladder from the top landing up the wall to the roof
-    const top = topOf(climbed);
-    const rung = at(FINE / 4);
-    for (let y = FLOOR + 3 * STOREY; y < top + FINE; y += 0.75) steel(rung, y, s1 - 1.5);
-    for (let y = FLOOR + 3 * STOREY; y < top + 1.5; y += FINE / 2) {
-        steel(rung, y, s1 - 2.25);
-        steel(rung, y, s1 - 0.75);
     }
 };
 

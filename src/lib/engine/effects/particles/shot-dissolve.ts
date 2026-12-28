@@ -1,7 +1,7 @@
 /**
  * What the shot takes (docs/features/opening.md): the body is cubes, and a noise front eats them
- * away from the top down, each turning to matrix code in the beam's colour (`BEAM_COLOUR`, the
- * arm's own) and raining away as it shrinks. Under reduced motion nothing shrinks or falls: the
+ * away from the top down. The whole body is matrix code in the beam's colour (`BEAM_COLOUR`, the
+ * arm's own) from the first frame, and each cube wears away where it stands as the front passes, shrinking to nothing; none falls. Under reduced motion nothing shrinks or falls: the
  * body stands and fades to the beam's colour. A handful of bodies at most, so the matrices are rebuilt on the CPU.
  */
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
@@ -23,8 +23,8 @@ import { chunkMatrices, type Chunk } from '#lib/engine/effects/particles/debris'
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 
-/** The dissolve (a person here stands 6.4 tall, `EYES`, and the body is nine cubes high): a cube's edge, how much of the front's travel a cube takes to go, how far a glyph rains down, and how long it all takes. */
-export const DISSOLVE = { cube: 0.72, band: 0.45, fall: 6, seconds: 1.1 } as const;
+/** The dissolve (a person here stands 6.4 tall, `EYES`, and the body is nine cubes high): a cube's edge, how much of the front's travel a cube takes to go, how far a cube lifts as it goes (it never falls: it is code, not rubble), and how long it all takes. */
+export const DISSOLVE = { cube: 0.72, band: 0.45, lift: 0.5, seconds: 1.1 } as const;
 
 /** A cube of the body: where it sits about the feet, and the progress at which the front reaches it. */
 export type Cube = { at: Vec3Tuple; reaches: number; /** Its own edge, if not the body's standard cube (a body of its own cubes). */ size?: number };
@@ -80,7 +80,7 @@ export const dissolvedAt = (age: number): number => {
 
 /**
  * The cubes to draw of a body standing at `at`, `progress` through its dissolve: whole ahead of the
- * front, shrinking and raining down as it passes (code), gone once past. Reduced: whole until gone.
+ * front, shrinking where it stands as it passes (code, never falling), gone once past. Reduced: whole until gone.
  */
 export const dissolveChunks = (at: Vec3Tuple, cubes: readonly Cube[], progress: number, reduced = false): Chunk[] => {
     const front = progress * (1 + DISSOLVE.band);
@@ -92,7 +92,7 @@ export const dissolveChunks = (at: Vec3Tuple, cubes: readonly Cube[], progress: 
         if (past <= 0) return [place(0, edge, 0)];
         if (past >= DISSOLVE.band) return [];
         const gone = past / DISSOLVE.band;
-        return [place(-gone * gone * DISSOLVE.fall, edge * (1 - gone * gone * 0.9), gone * 4 + reaches * 6)];
+        return [place(gone * DISSOLVE.lift, edge * (1 - gone * 0.95), 0)];
     });
 };
 
@@ -103,6 +103,8 @@ export type DissolveProps = {
     capacity: number;
     /** Whether less motion is asked for: a fade, no sparks. */
     reduced?: boolean;
+    /** What it turns to (over-bright, for a shader): the beam's colour unless it is something else's. */
+    colour?: readonly [number, number, number];
 };
 
 export class Dissolve extends Lifecycle {
@@ -116,7 +118,7 @@ export class Dissolve extends Lifecycle {
 
     constructor(props: DissolveProps) {
         super();
-        const { scene, shaders, capacity, reduced = false } = props;
+        const { scene, shaders, capacity, reduced = false, colour = BEAM_COLOUR.hdr } = props;
         this.capacity = capacity;
         this.reduced = reduced;
         this.mesh = createBox(scene.surface.engine, { size: 1 });
@@ -130,7 +132,7 @@ export class Dissolve extends Lifecycle {
                 'view',
                 'viewProjection',
                 'cameraPosition',
-                { name: 'beam', type: 'vec3<f32>', defaultValue: [...BEAM_COLOUR.hdr] },
+                { name: 'beam', type: 'vec3<f32>', defaultValue: [...colour] },
                 // the cube's whole edge; how far the reduced-motion fade has gone; the time, for the code to change by
                 { name: 'look', type: 'vec4<f32>', defaultValue: [DISSOLVE.cube, 0, 0, 0] }
             ],
@@ -148,9 +150,11 @@ export class Dissolve extends Lifecycle {
         return this.bodies.size;
     }
 
-    /** A body begins to dissolve where it stands (`id`: the process, so one is not begun twice). */
-    begin = (id: number, at: Vec3Tuple, body?: Float32Array) => {
-        if (!this.bodies.has(id)) this.bodies.set(id, { at, age: 0, cubes: body ? cubesOfBody(body, at, id) : bodyCubes(id) });
+    /** A body begins to dissolve where it stands (`id`: the process, so one is not begun twice); `body` is its own matrices, or the cubes themselves. */
+    begin = (id: number, at: Vec3Tuple, body?: Float32Array | readonly Cube[]) => {
+        if (this.bodies.has(id)) return;
+        const cubes = !body ? bodyCubes(id) : body instanceof Float32Array ? cubesOfBody(body, at, id) : [...body];
+        this.bodies.set(id, { at, age: 0, cubes });
     };
 
     /** Time passes: each body is eaten further, and the finished ones are gone. */

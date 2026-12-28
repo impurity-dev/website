@@ -88,9 +88,12 @@ export class HuntRig extends Lifecycle {
      * One frame of the hunt in `realm` (`hub`: whether it is the city, whose watched stretches
      * the eye lights).
      */
-    update = (delta: number, { realm, hub, snapshot, view }: { realm: Realm; hub: boolean; snapshot: WatcherSnapshot | undefined; view: View }) => {
+    update = (delta: number, { realm, hub, snapshot, view, chase = false }: { realm: Realm; hub: boolean; snapshot: WatcherSnapshot | undefined; view: View; chase?: boolean }) => {
         if (this.calmed) return;
-        const stare = this.eye.update(delta, { snapshot, view, host: realm.hostEye });
+        // in the chase an eye with no tower to hang on would be perched on the screen: there is none (owner, 2026-12-26)
+        const perched = chase && !realm.hostEye;
+        if (perched) this.eye.hide();
+        const stare = perched ? undefined : this.eye.update(delta, { snapshot, view, host: realm.hostEye });
         const encounter = snapshot?.encounter;
         // over a watched stretch the eye's light is on the stretch; and a drone is not the eye's doing
         const watched = hub && !encounter && realm.hostEye ? sweepBeam(exposure, realm.hostEye.placement.centre) : undefined;

@@ -24,7 +24,8 @@ import { onFallingCar } from '#lib/visit/street';
 import { CameraController } from '#lib/player/camera/world';
 import { ontoCorners, type ArmActName, type DeckPower } from '#lib/player/body';
 import type { ViewModel } from '#lib/player/body/world';
-import { CharacterController, type BodyMove, type DodgeKind, type Stand } from '#lib/player/feet';
+import { BRACE, type DodgeMove } from '#lib/player/cinema';
+import { CharacterController, type BodyMove, type Stand } from '#lib/player/feet';
 import { EASE_OMEGA, EASE_OMEGA_REDUCED, HeadCues, HeadLook, Locator, Parallax, settle, type GestureName, type Pursuit } from '#lib/player/head';
 import type { PlayerEvents } from './messages';
 import { PlayerParts } from './parts';
@@ -254,10 +255,17 @@ export class Player extends Lifecycle {
     };
 
     /** Something thrown at you cleared: the body goes over it or under it, the eyes with it. */
-    dodge = (move: DodgeKind, seconds: number) => {
+    dodge = (move: DodgeMove, seconds: number) => {
         this.feet.dodge(move, seconds);
-        this.moved(move, seconds, 'dodge');
+        // a duck has no legs of its own: they slide; a jump is straight up, the legs kicking (`hop`)
+        this.moved(move === 'duck' ? 'slide' : move === 'vault' ? 'hop' : move, seconds, 'dodge');
     };
+
+    /** The look back at the mouth begins and lasts `seconds`: the eyes flinch, stare and wrench back with it. */
+    lookBack = (seconds: number) => this.feet.lookBack(seconds);
+
+    /** A shot begins, its charge taking `charging` seconds: the eyes brace with it, kick as it fires and settle. */
+    aim = (charging: number) => this.feet.aim(charging / BRACE);
 
     private moved = (move: BodyMove, seconds?: number, way?: string) => {
         this.body?.move(move, seconds);
@@ -364,9 +372,11 @@ export class Player extends Lifecycle {
             height: canvas.clientHeight,
             walked: this.feet.walked + avatar.walked,
             yaw,
+            trunk: this.feet.trunk,
             pitch,
             still: settings.reducedMotion,
-            hidden: !!hidden
+            hidden: !!hidden,
+            hands: this.feet.hands
         });
         this.firing = 0;
         if (view) {

@@ -12,7 +12,8 @@
 import { tableOf } from '#lib/core/data/table';
 import { FLOOR, GATE, RAIL, STANDS, STREET_FEET, WIDER } from '#lib/visit/street/layout';
 import { GANTRY, GIRDER } from '#lib/visit/street/town/quarter';
-import { CABLE, ESCAPE, HATCH, LANES, onRoof, PIPE, ROOFS, SHED, STOREY, UNIT } from '#lib/visit/street/buildings/roofs';
+import { ALLEY } from '#lib/visit/street/buildings/chase-alley';
+import { CABLE, ESCAPE, HATCH, LADDER, LANES, onRoof, PIPE, ROOFS, SHED, SPREAD, STOREY, UNIT } from '#lib/visit/street/buildings/roofs';
 import { between, CONCOURSE, FENCE, GATE_TOP, GATES, STATION_FEET } from '#lib/visit/street/rail/station';
 import { OFF_CAR, TRAIN, TRAIN_DECK, TRAIN_FLOOR, WRECK } from './train';
 
@@ -90,16 +91,16 @@ export const CHASE_EDGE: Mark = [0, GATE.s + 7];
  * Where leg 3 comes out, in the quarter behind the street: across the yard and round into the
  * canyon between the city's wall and the tallest of the roofs, at the foot of the climb.
  */
-export const CLIMB_FOOT: Mark = [-90.3 - WIDER, 47.5];
+export const CLIMB_FOOT: Mark = [-90.3 - WIDER, 47.5 + SPREAD];
 
 /** Across the yard behind the shops to the canyon: between the third roof and the other two. */
-const YARD = 44.3;
+const YARD = ALLEY.s;
 
 /** The lift of the feet on the roof of the one climbed, and of the other two. */
 const [HIGH, LOW] = [onRoof(ROOFS.climbed), onRoof(ROOFS.edge)];
 
 /** Where leg 4 comes out, on the roof of the one climbed, facing back across the quarter. */
-const ROOF_TOP: Mark = [-85.5 - WIDER, 57, HIGH];
+const ROOF_TOP: Mark = [-85.5 - WIDER, 57 + SPREAD, HIGH];
 
 /** Where leg 5 comes out: the edge of the third's roof, over the arches, the line below. */
 const ROOF_EDGE: Mark = [-70 - WIDER, 37.7, LOW];
@@ -253,18 +254,19 @@ export const LEGS: readonly Leg[] = [
         from: CLIMB_FOOT,
         to: ROOF_TOP,
         ways: {
-            // up the fire escape in the canyon, a flight a storey, the ladder from the top landing,
-            // and over the roof's edge, the quarter opening out ahead
+            // up the fire escape in the canyon: the ladder to its first landing, then the stairs, a
+            // flight a storey, the last of them to the roof, and over its edge, the quarter opening out ahead
             escape: [
-                [LANES.outer, ESCAPE.s0 + 0.5, 0],
+                [LADDER.u, LADDER.s + LADDER.stand, 0],
+                [LADDER.u, LADDER.s + LADDER.stand, landing(1)],
                 [LANES.outer, ESCAPE.s1 - 3, landing(1)],
                 [LANES.inner, ESCAPE.s1 - 2.6, landing(1)],
                 [LANES.inner, ESCAPE.s0 + 3, landing(2)],
                 [LANES.outer, ESCAPE.s0 + 2.6, landing(2)],
                 [LANES.outer, ESCAPE.s1 - 3, landing(3)],
-                [ESCAPE.face - 0.9, ESCAPE.s1 - 1.5, landing(3)],
-                [ESCAPE.face - 1, ESCAPE.s1 - 1.5, HIGH - 1],
-                [ROOFS.climbed.u0 + 0.9, ESCAPE.s1 - 1.5, HIGH]
+                [LANES.inner, ESCAPE.s1 - 2.6, landing(3)],
+                [ESCAPE.face - 1, ESCAPE.s0 + 3, HIGH - 1],
+                [ROOFS.climbed.u0 + 0.9, ESCAPE.s0 + 3, HIGH]
             ],
             // to the corner at the canyon's mouth, hand over hand up the drainpipe, and over the edge
             pipe: [
@@ -284,7 +286,7 @@ export const LEGS: readonly Leg[] = [
             gap: [
                 [UNIT.u0 - 0.9, (UNIT.s0 + UNIT.s1) / 2, HIGH],
                 [(UNIT.u0 + UNIT.u1) / 2, (UNIT.s0 + UNIT.s1) / 2, HIGH + UNIT.high],
-                [ROOFS.next.u0 + 2.5, 51, LOW],
+                [ROOFS.next.u0 + 2.5, 51 + SPREAD, LOW],
                 [ROOFS.next.u0 + 4, ROOFS.next.s0 + 1.2, LOW],
                 [ROOFS.next.u0 + 4, ROOFS.edge.s1 - 1.2, LOW]
             ],

@@ -33,7 +33,7 @@ export const Material = {
     Tendril: 11,
     /** A vending machine's lit face. */
     Screen: 12,
-    /** The road: dark, wet, the signs' light smeared across it. */
+    /** The road: dark and matte. */
     Asphalt: 13,
     /** Paint on the road: a lane line, a crossing, a hazard stripe. */
     Paint: 14,

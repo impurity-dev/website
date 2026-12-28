@@ -100,3 +100,14 @@ flowchart LR
 - `VisorLock` draws the scanned process and the shot's locks in one list keyed by pid, so a kill at a scanned one turns the same icon into `attack`. The alleys' man (no pid) stays in `VisorAlerts`.
 - The lock, the head and the cursor's goal end together (`FrameSystems.onTarget`). The outlines (the 3D box, the visor's flat outline) show only while it charges and holds: once it fires the dissolve is the erasing, nothing round it.
 - A mouth breaking out (`StreetSet.sight` with `maw`) is scanned with no pid, as the man is: it never locks, it glitches.
+- The mouth that pursues (plan 06) is scanned the same way while it gains on you or you look back at it (`Pursuer.tracked`): `glitch` alerts come every `MAW_GLITCH.far` s, faster to `.near` s as it closes, and the radar shows it as a red ring (`BlipKind` `maw`).
+
+## The crew in the world (owner, 2026-12-26)
+
+In the chase VESPER and ORIN hover above (`visit/street/crew/`, `docs/features/cinema.md`). The visor still calls them unmet. Whoever advises a way (`Beat.way`, the crosshair's tones)
+points down it in the world too: a faint line in their colour from the hand to the way's aim (`crewPoints`, `POINTER`). Their lasers at a thing thrown at you are not a visor alert;
+the visor's own warning, arrow and lock for it are unchanged. A hit or a miss is still yours.
+
+## Red through the chase (owner, 2026-12-28)
+
+- While a beat `chase1` to `chase7` is on (`WorldHost.chasing` → `Visor.chased`) the whole visor is red (`data-alarm='danger'`, `combat` mode) and `VisorAlerts` shows a plate that never rests: `⚠ DANGER` / `PURSUIT · RUN`, then `⚠ WARNING` / `IT IS CLOSING · BRACE`, flashing in turn every `FLASH` 0.7 s. A hit, a lock or an incoming warning still take the plate first. Reduced motion: red and still on danger.

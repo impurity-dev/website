@@ -31,9 +31,9 @@ const MAW_WIDE: f32 = 0.35;
 const MAW_THROAT: f32 = 0.34;
 const MAW_IRIS: f32 = 0.2;
 fn mawRing(i: i32) -> vec3<f32> {
-    if (i == 0) { return vec3<f32>(1.0, 0.72, 24.0); }
-    if (i == 1) { return vec3<f32>(0.72, 0.5, 18.0); }
-    return vec3<f32>(0.5, 0.34, 14.0);
+    if (i == 0) { return vec3<f32>(1.0, 0.72, 12.0); }
+    if (i == 1) { return vec3<f32>(0.72, 0.5, 9.0); }
+    return vec3<f32>(0.5, 0.34, 7.0);
 }
 
 /** How far in a ring's tooth reaches at `turns` round (0..1), with the jaws `shut` (0 wide .. 1 shut). */

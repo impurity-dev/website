@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { figureMatrices, swapAt, type Stance } from '#lib/engine/voxels/figures/jointed-figures';
 import { dressed, J, personFigure } from '#lib/engine/voxels/figures/person';
 import { FOLK, Material } from '#lib/engine/voxels/town';
-import { EYES_MOST, turnedAt, turnedFigure, TURNING, variety, watching, writhe } from './turned';
+import { EYES_MOST, FORMS, SEGMENTS, formOf, turnedAt, turnedFigure, TURNING, variety, watching, writhe } from './turned';
+import { chaserLook } from '#lib/visit/street/ways/chasers';
 import { PEOPLE } from './people';
 
 const look = dressed(0.4);
@@ -51,7 +52,9 @@ describe('the people turning', () => {
     });
 
     it('lays a tentacle’s cubes end to end, none sunk into the last (else they read as flat slabs)', () => {
-        const chain = figure.parts.filter((p) => p.form === 'monster' && (p.material === Material.Gloom || p.material === Material.Skin) && p.joint !== J.neck);
+        const chain = figure.parts.filter(
+            (p) => p.form === 'monster' && (p.material === Material.Gloom || p.material === Material.Skin) && p.joint !== J.neck && p.joint !== undefined
+        );
         expect(chain.length).toBeGreaterThanOrEqual(4 * 16);
         for (let i = 1; i < chain.length; i++) {
             const [a, b] = [chain[i - 1], chain[i]];
@@ -127,8 +130,46 @@ describe('no two of them alike', () => {
             return { f, eyes: f.parts.filter((p) => p.material === Material.Watching).length };
         });
         expect(new Set(made.map((m) => m.f.parts.length)).size).toBeGreaterThan(5);
-        expect(new Set(made.map((m) => m.f.joints.length)).size).toBe(1);
-        // the head's two, and no more than its own few
-        for (const m of made) expect(m.eyes).toBeLessThanOrEqual(2 + EYES_MOST);
+        // the same joints for those of one form (the halo and the arms have more)
+        expect(new Set(made.map((m) => m.f.joints.length)).size).toBeLessThanOrEqual(3);
+        // the head's two, and no more than its own few, and a form's own
+        for (const m of made) expect(m.eyes).toBeLessThanOrEqual(2 + EYES_MOST + 12);
+    });
+});
+
+describe('the four forms of the pack', () => {
+    const seeds = { halo: 0.1, maw: 0.3, arms: 0.55, hump: 0.8 } as const;
+    const made = (seed: number) => {
+        const own = dressed(seed);
+        return { own, figure: turnedFigure(personFigure(own), own) };
+    };
+
+    it('are told apart by the person’s seed, four of them, and a pack of twelve has all four', () => {
+        for (const [form, seed] of Object.entries(seeds)) expect(formOf(seed)).toBe(form);
+        expect(new Set(Array.from({ length: 12 }, (_, i) => formOf(chaserLook(i).seed)))).toEqual(new Set(FORMS));
+    });
+
+    it('differ in what they have: a halo and arms have more tentacles, a mouth and a hump more cubes of flesh and eyes', () => {
+        const base = made(0.99);
+        expect(formOf(0.99)).toBe('hump');
+        const [halo, maw, arms] = [made(seeds.halo), made(seeds.maw), made(seeds.arms)];
+        expect(halo.figure.joints.length).toBeGreaterThan(personFigure(halo.own).joints.length + 6 * SEGMENTS);
+        expect(arms.figure.joints.length).toBeGreaterThan(personFigure(arms.own).joints.length + 6 * SEGMENTS);
+        expect(halo.figure.joints.length).toBeGreaterThan(arms.figure.joints.length);
+        expect(maw.figure.joints.length).toBe(personFigure(maw.own).joints.length + 6 * SEGMENTS);
+        const eyes = (f: typeof base.figure) => f.parts.filter((p) => p.material === Material.Watching).length;
+        expect(eyes(maw.figure)).toBeGreaterThan(5);
+        expect(eyes(base.figure)).toBeGreaterThan(5);
+        // a halo's every tentacle looks at you
+        expect(eyes(halo.figure)).toBeGreaterThanOrEqual(eyes(made(0.1 + 0.0001).figure));
+    });
+
+    it('writhe in every joint they have, whatever the form', () => {
+        for (const seed of Object.values(seeds)) {
+            const { own, figure: f } = made(seed);
+            const angles = writhe(f, [], 1.3, own.seed);
+            expect(angles).toHaveLength(f.joints.length);
+            expect(angles.every(Number.isFinite)).toBe(true);
+        }
     });
 });

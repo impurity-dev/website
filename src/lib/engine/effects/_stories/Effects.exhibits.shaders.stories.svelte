@@ -149,7 +149,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/engine/effects/_stories/Effects.exhibits.ts` (id `dissolve`).\n\n**`Dissolve`**: What the shot takes (docs/features/opening.md): the body is cubes, and a noise front eats them away from the top down, each turning to matrix code in the beam\u0027s colour (`BEAM_COLOUR`, the arm\u0027s own) and raining away as it shrinks. Under reduced motion nothing shrinks or falls: the body stands and fades to the beam\u0027s colour. A handful of bodies at most, so the matrices are rebuilt on the CPU.\n\n- Where: `src/lib/engine/effects/particles/shot-dissolve.ts:86`\n- Used by: `src/lib/visit/street/street-parts.ts`'
+                story: 'Made in `src/lib/engine/effects/_stories/Effects.exhibits.ts` (id `dissolve`).\n\n**`Dissolve`**: What the shot takes (docs/features/opening.md): the body is cubes, and a noise front eats them away from the top down. The whole body is matrix code in the beam\u0027s colour (`BEAM_COLOUR`, the arm\u0027s own) from the first frame, and each cube wears away where it stands as the front passes, shrinking to nothing; none falls. Under reduced motion nothing shrinks or falls: the body stands and fades to the beam\u0027s colour. A handful of bodies at most, so the matrices are rebuilt on the CPU.\n\n- Where: `src/lib/engine/effects/particles/shot-dissolve.ts:110`\n- Used by: `src/lib/visit/street/street-parts.ts`'
             },
             source: {
                 type: 'code',
@@ -166,7 +166,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/engine/effects/_stories/Effects.exhibits.ts` (id `target`).\n\n**`TargetField`**: What the visor has hold of, picked out in the world (owner, 2026-12-23): a volume of light round each, outlined along its edges. Scanned (cyan): bands of light sweep up and down it. Attacked (red): the outline is hard and pulses. Added over whatever is behind; light, not blocks. A handful at most.\n\n- Where: `src/lib/engine/effects/surface/target-field.ts:70`\n- Used by: `src/lib/visit/street/street-parts.ts`'
+                story: 'Made in `src/lib/engine/effects/_stories/Effects.exhibits.ts` (id `target`).\n\n**`TargetField`**: What the visor has hold of, picked out in the world (owner, 2026-12-23): a volume of light round each, outlined along its edges. Scanned (cyan): bands of light sweep up and down it. Attacked: the outline is hard and pulses (a shot\u0027s own bodies are scanned instead, in green). Added over whatever is behind; light, not blocks. A handful at most.\n\n- Where: `src/lib/engine/effects/surface/target-field.ts:70`\n- Used by: `src/lib/visit/street/street-parts.ts`'
             },
             source: {
                 type: 'code',

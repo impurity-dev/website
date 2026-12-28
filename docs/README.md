@@ -52,6 +52,7 @@ plural file holds the table, the singular the one thing; a file name means one t
 | [hexfield](features/hexfield.md)                       | Honeycomb background and its ripples       |
 | [landing](features/landing.md)                         | The chooser page: cards, terminal, leaving |
 | [opening](features/opening.md)                         | Break-in to the harbour                    |
+| [cinema](features/cinema.md)                           | Moves as sequences; the crew above         |
 | [arcade](features/arcade.md)                           | FOUR NINES: lessons, tells, secrets        |
 | [city](features/city.md)                               | City realm, wards, journey, places         |
 | [city-system](features/city-system.md)                 | The distributed system the city runs       |

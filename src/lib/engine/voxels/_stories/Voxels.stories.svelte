@@ -47,7 +47,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/engine/voxels/_stories/Voxels.exhibits.ts` (id `drift`).\n\n**`eye`**: An eye of the Watcher\u0027s, flat to the way it looks: a ring of iris round a black slit. The skin turns its slit toward whoever looks, so the angle it faces (as a part of a turn) rides in the cells\u0027 `seed`.\n\n- Where: `src/lib/engine/voxels/lattice/lattice.ts:276`\n- Used by: `src/lib/visit/city/metropolis/skyline/spires.ts`\n\n**`floating`**: A mass adrift above nothing: a flattened hollow shell that tapers to a drip below, with a gap under it. Held up by nothing, as in a space that need not be real.\n\n- Where: `src/lib/engine/voxels/lattice/lattice.ts:154`\n- Used by: `src/lib/environment/complex/district/surroundings.ts`, `src/lib/visit/city/metropolis/skyline/spires.ts`\n\n**`tendril`**: A strand that leaves one structure and reaches for another, thinning to its tip.\n\n- Where: `src/lib/engine/voxels/lattice/lattice.ts:205`\n- Used by: `src/lib/environment/complex/district/surroundings.ts`, `src/lib/visit/city/metropolis/skyline/spires.ts`, `src/lib/visit/street/buildings/furniture.ts`, `src/lib/visit/street/buildings/side-alleys.ts`, `src/lib/visit/street/fx/lash.ts`, `src/lib/visit/street/plunge/duck.ts`\n\n**`dressed`**: A usual look, with whatever is said of it.\n\n- Where: `src/lib/engine/voxels/figures/person.ts:30`\n- Used by: `src/lib/visit/arcade/cabinets/karts.ts`, `src/lib/visit/arcade/room/interior-people.ts`, `src/lib/visit/street/folk/passengers.ts`, `src/lib/visit/street/folk/people.ts`'
+                story: 'Made in `src/lib/engine/voxels/_stories/Voxels.exhibits.ts` (id `drift`).\n\n**`eye`**: An eye of the Watcher\u0027s, flat to the way it looks: a ring of iris round a black slit. The skin turns its slit toward whoever looks, so the angle it faces (as a part of a turn) rides in the cells\u0027 `seed`.\n\n- Where: `src/lib/engine/voxels/lattice/lattice.ts:276`\n- Used by: `src/lib/visit/city/metropolis/skyline/spires.ts`\n\n**`floating`**: A mass adrift above nothing: a flattened hollow shell that tapers to a drip below, with a gap under it. Held up by nothing, as in a space that need not be real.\n\n- Where: `src/lib/engine/voxels/lattice/lattice.ts:154`\n- Used by: `src/lib/environment/complex/district/surroundings.ts`, `src/lib/visit/city/metropolis/skyline/spires.ts`\n\n**`tendril`**: A strand that leaves one structure and reaches for another, thinning to its tip.\n\n- Where: `src/lib/engine/voxels/lattice/lattice.ts:205`\n- Used by: `src/lib/environment/complex/district/surroundings.ts`, `src/lib/visit/city/metropolis/skyline/spires.ts`, `src/lib/visit/street/buildings/furniture.ts`, `src/lib/visit/street/buildings/side-alleys.ts`, `src/lib/visit/street/fx/lash.ts`, `src/lib/visit/street/plunge/duck.ts`\n\n**`dressed`**: A usual look, with whatever is said of it.\n\n- Where: `src/lib/engine/voxels/figures/person.ts:30`\n- Used by: `src/lib/visit/arcade/cabinets/karts.ts`, `src/lib/visit/arcade/room/interior-people.ts`, `src/lib/visit/street/crew/crew.ts`, `src/lib/visit/street/folk/passengers.ts`, `src/lib/visit/street/folk/people.ts`'
             },
             source: {
                 type: 'code',
@@ -64,7 +64,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/engine/voxels/_stories/Voxels.exhibits.ts` (id `tendril`).\n\n**`eye`**: An eye of the Watcher\u0027s, flat to the way it looks: a ring of iris round a black slit. The skin turns its slit toward whoever looks, so the angle it faces (as a part of a turn) rides in the cells\u0027 `seed`.\n\n- Where: `src/lib/engine/voxels/lattice/lattice.ts:276`\n- Used by: `src/lib/visit/city/metropolis/skyline/spires.ts`\n\n**`tendril`**: A strand that leaves one structure and reaches for another, thinning to its tip.\n\n- Where: `src/lib/engine/voxels/lattice/lattice.ts:205`\n- Used by: `src/lib/environment/complex/district/surroundings.ts`, `src/lib/visit/city/metropolis/skyline/spires.ts`, `src/lib/visit/street/buildings/furniture.ts`, `src/lib/visit/street/buildings/side-alleys.ts`, `src/lib/visit/street/fx/lash.ts`, `src/lib/visit/street/plunge/duck.ts`\n\n**`dressed`**: A usual look, with whatever is said of it.\n\n- Where: `src/lib/engine/voxels/figures/person.ts:30`\n- Used by: `src/lib/visit/arcade/cabinets/karts.ts`, `src/lib/visit/arcade/room/interior-people.ts`, `src/lib/visit/street/folk/passengers.ts`, `src/lib/visit/street/folk/people.ts`'
+                story: 'Made in `src/lib/engine/voxels/_stories/Voxels.exhibits.ts` (id `tendril`).\n\n**`eye`**: An eye of the Watcher\u0027s, flat to the way it looks: a ring of iris round a black slit. The skin turns its slit toward whoever looks, so the angle it faces (as a part of a turn) rides in the cells\u0027 `seed`.\n\n- Where: `src/lib/engine/voxels/lattice/lattice.ts:276`\n- Used by: `src/lib/visit/city/metropolis/skyline/spires.ts`\n\n**`tendril`**: A strand that leaves one structure and reaches for another, thinning to its tip.\n\n- Where: `src/lib/engine/voxels/lattice/lattice.ts:205`\n- Used by: `src/lib/environment/complex/district/surroundings.ts`, `src/lib/visit/city/metropolis/skyline/spires.ts`, `src/lib/visit/street/buildings/furniture.ts`, `src/lib/visit/street/buildings/side-alleys.ts`, `src/lib/visit/street/fx/lash.ts`, `src/lib/visit/street/plunge/duck.ts`\n\n**`dressed`**: A usual look, with whatever is said of it.\n\n- Where: `src/lib/engine/voxels/figures/person.ts:30`\n- Used by: `src/lib/visit/arcade/cabinets/karts.ts`, `src/lib/visit/arcade/room/interior-people.ts`, `src/lib/visit/street/crew/crew.ts`, `src/lib/visit/street/folk/passengers.ts`, `src/lib/visit/street/folk/people.ts`'
             },
             source: {
                 type: 'code',
@@ -81,7 +81,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/engine/voxels/_stories/Voxels.exhibits.ts` (id `lattice-eye`).\n\n**`eye`**: An eye of the Watcher\u0027s, flat to the way it looks: a ring of iris round a black slit. The skin turns its slit toward whoever looks, so the angle it faces (as a part of a turn) rides in the cells\u0027 `seed`.\n\n- Where: `src/lib/engine/voxels/lattice/lattice.ts:276`\n- Used by: `src/lib/visit/city/metropolis/skyline/spires.ts`\n\n**`dressed`**: A usual look, with whatever is said of it.\n\n- Where: `src/lib/engine/voxels/figures/person.ts:30`\n- Used by: `src/lib/visit/arcade/cabinets/karts.ts`, `src/lib/visit/arcade/room/interior-people.ts`, `src/lib/visit/street/folk/passengers.ts`, `src/lib/visit/street/folk/people.ts`'
+                story: 'Made in `src/lib/engine/voxels/_stories/Voxels.exhibits.ts` (id `lattice-eye`).\n\n**`eye`**: An eye of the Watcher\u0027s, flat to the way it looks: a ring of iris round a black slit. The skin turns its slit toward whoever looks, so the angle it faces (as a part of a turn) rides in the cells\u0027 `seed`.\n\n- Where: `src/lib/engine/voxels/lattice/lattice.ts:276`\n- Used by: `src/lib/visit/city/metropolis/skyline/spires.ts`\n\n**`dressed`**: A usual look, with whatever is said of it.\n\n- Where: `src/lib/engine/voxels/figures/person.ts:30`\n- Used by: `src/lib/visit/arcade/cabinets/karts.ts`, `src/lib/visit/arcade/room/interior-people.ts`, `src/lib/visit/street/crew/crew.ts`, `src/lib/visit/street/folk/passengers.ts`, `src/lib/visit/street/folk/people.ts`'
             },
             source: {
                 type: 'code',
@@ -98,7 +98,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/engine/voxels/_stories/Voxels.exhibits.ts` (id `people-wears`).\n\n**`dressed`**: A usual look, with whatever is said of it.\n\n- Where: `src/lib/engine/voxels/figures/person.ts:30`\n- Used by: `src/lib/visit/arcade/cabinets/karts.ts`, `src/lib/visit/arcade/room/interior-people.ts`, `src/lib/visit/street/folk/passengers.ts`, `src/lib/visit/street/folk/people.ts`'
+                story: 'Made in `src/lib/engine/voxels/_stories/Voxels.exhibits.ts` (id `people-wears`).\n\n**`dressed`**: A usual look, with whatever is said of it.\n\n- Where: `src/lib/engine/voxels/figures/person.ts:30`\n- Used by: `src/lib/visit/arcade/cabinets/karts.ts`, `src/lib/visit/arcade/room/interior-people.ts`, `src/lib/visit/street/crew/crew.ts`, `src/lib/visit/street/folk/passengers.ts`, `src/lib/visit/street/folk/people.ts`'
             },
             source: {
                 type: 'code',
@@ -115,7 +115,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/engine/voxels/_stories/Voxels.exhibits.ts` (id `people-heads`).\n\n**`dressed`**: A usual look, with whatever is said of it.\n\n- Where: `src/lib/engine/voxels/figures/person.ts:30`\n- Used by: `src/lib/visit/arcade/cabinets/karts.ts`, `src/lib/visit/arcade/room/interior-people.ts`, `src/lib/visit/street/folk/passengers.ts`, `src/lib/visit/street/folk/people.ts`'
+                story: 'Made in `src/lib/engine/voxels/_stories/Voxels.exhibits.ts` (id `people-heads`).\n\n**`dressed`**: A usual look, with whatever is said of it.\n\n- Where: `src/lib/engine/voxels/figures/person.ts:30`\n- Used by: `src/lib/visit/arcade/cabinets/karts.ts`, `src/lib/visit/arcade/room/interior-people.ts`, `src/lib/visit/street/crew/crew.ts`, `src/lib/visit/street/folk/passengers.ts`, `src/lib/visit/street/folk/people.ts`'
             },
             source: {
                 type: 'code',
@@ -132,7 +132,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/engine/voxels/_stories/Voxels.exhibits.ts` (id `people-carrying`).\n\n**`dressed`**: A usual look, with whatever is said of it.\n\n- Where: `src/lib/engine/voxels/figures/person.ts:30`\n- Used by: `src/lib/visit/arcade/cabinets/karts.ts`, `src/lib/visit/arcade/room/interior-people.ts`, `src/lib/visit/street/folk/passengers.ts`, `src/lib/visit/street/folk/people.ts`'
+                story: 'Made in `src/lib/engine/voxels/_stories/Voxels.exhibits.ts` (id `people-carrying`).\n\n**`dressed`**: A usual look, with whatever is said of it.\n\n- Where: `src/lib/engine/voxels/figures/person.ts:30`\n- Used by: `src/lib/visit/arcade/cabinets/karts.ts`, `src/lib/visit/arcade/room/interior-people.ts`, `src/lib/visit/street/crew/crew.ts`, `src/lib/visit/street/folk/passengers.ts`, `src/lib/visit/street/folk/people.ts`'
             },
             source: {
                 type: 'code',

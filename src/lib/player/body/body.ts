@@ -24,8 +24,8 @@ import {
 import { BUILT } from '#lib/engine/effects/build';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { FORM } from './form';
-import { ArmActor, MOVING_ACTS, type ArmActName } from './acts';
-import { LegActor, legPose, legShown, type LegMoveName, type LegParts } from './legs';
+import { ArmActor, MOVING_ACTS, type ActMove, type ArmActName } from './acts';
+import { LegActor, legPose, legShown, turnedAway, type LegMoveName, type LegParts } from './legs';
 import { armVoxels, DETAIL, EMITTER, legVoxels, type ArmVoxel, type Side } from './model';
 import { ArmsPresence, type DeckPower } from './presence';
 import { ARM_VOXEL, armPose, onPage, pointing, armsLens, RUNNING, screenCorners, type ArmPose, type Body } from './pose';
@@ -34,9 +34,9 @@ import { ARM_VOXEL, armPose, onPage, pointing, armsLens, RUNNING, screenCorners,
 const STEP = 6;
 /** The scene's units a second at a walk. */
 const WALK = 20;
-/** Seconds for the swing to take up and die away, and the trail of a turn to settle. */
+/** Seconds for the swing to take up and die away, and the trail of a turn to settle (owner, 2026-12-28: the hands lag the camera). */
 const TAKE_UP = 0.12;
-const TRAIL = 0.11;
+const TRAIL = 0.3;
 /** The spring that lifts the deck: how quick (radians a second), and how little it overshoots. */
 const SPRING = 9;
 const DAMPING = 0.72;
@@ -49,6 +49,8 @@ export type ArmsFrame = {
     walked: number;
     /** Which way the head faces. */
     yaw: number;
+    /** Which way the body faces, running (the legs stay there when the head turns away); none: with the head. */
+    trunk?: number;
     pitch: number;
     /** How high the eyes are, in the world. */
     eye: number;
@@ -56,6 +58,8 @@ export type ArmsFrame = {
     still: boolean;
     /** Nothing of you is drawn on the way between places. */
     hidden: boolean;
+    /** Both hands as a cinematic has them (a dodge): they go where it says, over what the arms were doing. */
+    hands?: ActMove;
 };
 
 export type ArmsView = {
@@ -345,7 +349,8 @@ export class ViewModel extends Lifecycle {
         }
         const aspect = width / height;
         const fov = armsLens(aspect);
-        const move = this.actor.step(dt, still);
+        const acted = this.actor.step(dt, still);
+        const move = frame.hands && !still ? { left: { ...frame.hands.left }, right: { ...frame.hands.right } } : acted;
         const shot = this.actor.shot(dt);
         this.flare = shot ? 1 : Math.max(0, this.flare - dt / FLASH);
         this.left.flash(this.flare);
@@ -367,7 +372,8 @@ export class ViewModel extends Lifecycle {
         this.right.place(armPose('right', body), lens);
         for (const side of ['left', 'right'] as const) {
             const legBody = { move: still ? undefined : going };
-            const pose = legPose(side, legBody, still);
+            const away = frame.trunk === undefined ? 0 : Math.atan2(Math.sin(frame.yaw - frame.trunk), Math.cos(frame.yaw - frame.trunk));
+            const pose = turnedAway(legPose(side, legBody, still), away);
             const seen = legShown(pose, legBody, fov, aspect);
             this.legs[side].show(seen);
             if (seen) this.legs[side].place(pose, lens);
@@ -399,7 +405,7 @@ export class ViewModel extends Lifecycle {
         this.heading = [yaw, pitch];
         const turned = Math.atan2(Math.sin(yaw - wasYaw), Math.cos(yaw - wasYaw));
         const keep = Math.exp(-dt / TRAIL);
-        const hold = (v: number) => Math.max(-0.35, Math.min(0.35, v));
+        const hold = (v: number) => Math.max(-0.6, Math.min(0.6, v));
         // the yaw grows turning left in this world: the arms are left behind the other way
         this.sway = [hold((this.sway[0] - turned) * keep), hold((this.sway[1] + pitch - wasPitch) * keep)];
 

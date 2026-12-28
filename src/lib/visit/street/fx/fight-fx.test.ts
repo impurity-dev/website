@@ -326,3 +326,48 @@ describe('FightFx, a thing thrown at you', () => {
         expect(pack.push).not.toHaveBeenCalled();
     });
 });
+
+describe('FightFx, a person the crew clears', () => {
+    it('offers the people of the street, turned or not, never the pack; the one taken dissolves, is hidden and offered no more', () => {
+        const begin = vi.fn();
+        const { fx } = make(false, { begin });
+        fx.husks([husk(WALKER), husk(CHASER)]);
+        draw(fx, WALKER);
+        draw(fx, CHASER);
+        expect(fx.clearable().map((c) => c.slot)).toEqual([WALKER]);
+        fx.clear(CHASER);
+        expect(begin).not.toHaveBeenCalled();
+        const calm = make(false, { begin });
+        calm.fx.husks([]);
+        draw(calm.fx, WALKER + 1);
+        expect(calm.fx.clearable().map((c) => c.slot)).toEqual([WALKER + 1]);
+        return clears(calm.fx, begin);
+    });
+
+    const clears = (fx: FightFx, begin: ReturnType<typeof vi.fn>) => {
+        fx.clear(WALKER + 1);
+        expect(begin).toHaveBeenCalledTimes(1);
+        expect(fx.process(stance(), WALKER + 1).hidden).toBe(true);
+        expect(fx.clearable()).toEqual([]);
+        fx.clear(WALKER + 1);
+        expect(begin).toHaveBeenCalledTimes(1);
+    };
+
+    it('dissolves in the colour of the helper whose laser took it (VESPER orange, ORIN blue)', () => {
+        const begin = vi.fn();
+        const { fx } = make(false, { begin });
+        draw(fx, WALKER + 1);
+        draw(fx, WALKER + 2);
+        fx.clear(WALKER + 1, 'vesper');
+        fx.clear(WALKER + 2, 'orin');
+        expect(begin.mock.calls.map((c) => c[3])).toEqual(['vesper', 'orin']);
+    });
+
+    it('comes back long after, in a street that is still there', () => {
+        const { fx } = make(false, { begin: vi.fn() });
+        draw(fx, WALKER + 1);
+        fx.clear(WALKER + 1);
+        fx.step(200);
+        expect(fx.process(stance(), WALKER + 1).hidden).toBeFalsy();
+    });
+});

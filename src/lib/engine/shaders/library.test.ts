@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MAW } from '#lib/engine/voxels/figures/maw';
 import { SHADERS, ShaderLibrary } from './library';
@@ -183,13 +184,34 @@ describe('the Watcher’s teeth are not the gum’s colour', () => {
         expect(body).not.toMatch(/\bEMBER\b/);
         // the teeth in the shader are the ones `MAW` defines
         for (const { teeth } of MAW.rings) expect(fragmentSource).toContain(`${teeth}.0)`);
-        expect(MAW.rings.map((r) => r.teeth)).toEqual([24, 18, 14]);
+        expect(MAW.rings.map((r) => r.teeth)).toEqual([12, 9, 7]);
     });
 
-    it('town makes its teeth char, a dull pink bone and a blood point, with embers waking in them', () => {
+    it('town makes its teeth pale bone stained at the root, with a blood point, with embers waking in them', () => {
         const body = teeth('town', 'if (isMaterial(kind, TOOTH))');
         for (const c of ['charBody', 'bone', 'BLOOD', 'emberOf']) expect(body, c).toContain(c);
         expect(body).not.toContain('WARM_WHITE');
+    });
+
+    it('lights the teeth well above the gum, so they read as teeth', () => {
+        const wgsl = readFileSync('src/lib/engine/shaders/wgsl/town.fragment.wgsl', 'utf8');
+        const vec = (name: string) =>
+            /vec3<f32>\(([^)]*)\)/
+                .exec(new RegExp(`const ${name} = vec3<f32>\\([^)]*\\);`).exec(wgsl)![0])![1]
+                .split(',')
+                .map(Number);
+        const luma = ([r, g, b]: number[]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const gain = (name: string) => Number(new RegExp(`const ${name}: f32 = ([\\d.]+);`).exec(wgsl)![1]);
+        expect(luma(vec('FANG')) * gain('TOOTH_GAIN')).toBeGreaterThan(0.85);
+        expect(gain('TOOTH_GAIN') / gain('GUM_GAIN')).toBeGreaterThanOrEqual(2);
+    });
+
+    it('runs a code scan over the gum and teeth, still when the jaws are held still', () => {
+        const wgsl = readFileSync('src/lib/engine/shaders/wgsl/town.fragment.wgsl', 'utf8');
+        const scan = wgsl.slice(wgsl.indexOf('fn codeScan'), wgsl.indexOf('@fragment'));
+        expect(scan).toContain('shaderUniforms.gnash');
+        expect(teeth('town', 'if (isMaterial(kind, TOOTH))')).toContain('codeScan');
+        expect(teeth('town', 'if (isMaterial(kind, GUM))')).toContain('codeScan');
     });
 
     it('keeps the gum in the Watcher’s skin, not bone', () => {
@@ -240,6 +262,34 @@ describe('what the Watcher grows wears one skin', () => {
         // the one warm white left is the crown, the controller
         expect(body.match(/WARM_WHITE/g)).toBeNull();
         expect(body).toContain('vec3<f32>(1.0, 0.92, 0.6)');
+    });
+
+    it('lays the pavement dark, cool and matte: stone underfoot takes no warm tint', () => {
+        const { fragmentSource } = manager.get('town');
+        const line = fragmentSource.split('\n').find((l) => l.includes('if (walked)'))!;
+        expect(fragmentSource).toContain('let walked = isMaterial(kind, STONE) && n.y > 0.5');
+        const [r, , b] = /vec3<f32>\(([\d.]+), ([\d.]+), ([\d.]+)\)/.exec(line)!.slice(1).map(Number);
+        expect(b).toBeGreaterThan(r);
+        expect(Math.max(r, b)).toBeLessThan(0.1);
+    });
+
+    it('takes the gold out of the lamplight on the pavement and the paved ground, and out of the ground’s pools', () => {
+        const { fragmentSource } = manager.get('town');
+        expect(fragmentSource).toContain('if (walked || (isMaterial(kind, GROUND) && n.y > 0.5))');
+        expect(fragmentSource).toContain('col += shone * fall * fall');
+        expect(fragmentSource).toContain('var pool = vec3<f32>(0.5, 0.6, 0.78);');
+    });
+
+    it('glitches as a smooth wave climbing up, never as beats, blinks or screen tears', () => {
+        const { vertexSource, fragmentSource } = manager.get('town');
+        const wave = vertexSource.slice(vertexSource.indexOf('fn waveOf('));
+        const body = wave.slice(0, wave.indexOf('\n}\n'));
+        // one pulse climbing from the ground, eased: slow while it runs
+        expect(body).toContain('up - front');
+        expect(body).toContain('smoothstep(0.0, 1.0, run)');
+        expect(body).not.toMatch(/round\(|\bstep\(|blink/);
+        expect(vertexSource).not.toMatch(/fn tornBy|fn stutterOf|fn glitchOf|fn blinkOf/);
+        expect(fragmentSource).toMatch(/red \* /);
     });
 
     it.each(['lattice', 'town', 'pods', 'monolith', 'watcher', 'throat'] as const)('%s wears it: char, embers and flesh, with no thin outline lines', (name) => {
@@ -317,5 +367,25 @@ describe('the Watcher’s skin is dim, fleshy and alive', () => {
         expect(Number(crown[1]) + Number(crown[2])).toBeLessThan(1.3);
         // a new leader's crown flashes, and the flash is its own term, gone as the leadership settles
         expect(fragmentSource).toMatch(/crown \+= [^;]*\* flash/);
+    });
+});
+
+describe('the sky over a falling street', () => {
+    const sky = readFileSync('src/lib/engine/shaders/wgsl/sky.fragment.wgsl', 'utf8');
+
+    it('keeps the sky and draws a voxel chasm with lightning and static only below the horizon', () => {
+        expect(sky).toContain('fn chasmOf');
+        expect(sky).toContain('if (dir.y < 0.0 && shaderUniforms.chasm > 0.001)');
+        expect(sky).toContain('shaderUniforms.jitter');
+        expect(sky).not.toMatch(/floor\(time \* (?:[4-9]|\d\d)/);
+    });
+
+    it('is a canyon: terraces stepping a hundred and fifty metres down to a gorge, with lightning crawling its walls', () => {
+        expect(sky).toMatch(/const CANYON_DEEP: f32 = 1[5-9]\d\.0;/);
+        expect(sky).toContain('fn canyonLevel');
+        expect(sky).toContain('canyonLevel(p.xz)');
+        expect(sky).toContain('wallArc(');
+        // the arcs step a couple of times a second, never strobe
+        expect(sky).toMatch(/let tick = floor\(time \* 2\.0 \* jitter\)/);
     });
 });

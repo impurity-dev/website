@@ -121,6 +121,36 @@ stateDiagram-v2
 - Words `jump`, `duck`, `slide` (`DODGES`): never a way, never a shell verb (tested). The old `jump` lure is `fence`.
 - `opening.hurled` carries each move on; it is a `hurled` visor threat and a `hit` raises the visor's `hit`.
 
+### The mouth that pursues (`MOUTH-*`, `visit/story/chase/chase-mouth.ts`, plan 06)
+
+One `MouthMachine` (a `Pursuit`) in the story, a state per node, a layer under every node from `SEEN` to the fall.
+It owns `gap`, how far behind you the mouth is; the world draws it from `opening.pursued` and never moves it.
+
+```mermaid
+stateDiagram-v2
+  [*] --> shut
+  shut --> opening : SEEN
+  opening --> gnashing : jaws apart (2.6 s)
+  gnashing --> gaining : a hit
+  gaining --> gnashing : a kill or a clean dodge
+  gnashing --> lookback : the turn into the alley (RUN-3 begins)
+  gaining --> lookback : the turn into the alley
+  lookback --> hidden : it has eaten past you down the street (4.5 s)
+  gnashing --> hidden : RUN-4 (the climb), if jumped to
+  hidden --> returning : RUN-5 (the roofs)
+  returning --> gnashing : the first bite (2.5 s)
+  gnashing --> gone : SHUTTER-DOWN, the fall
+```
+
+- A run closes the gap (`GAP.closing` a second; `GAP.rush` times that while gaining); a hit takes `GAP.hit`, a kill `GAP.kill`, a clean dodge
+  `GAP.clean` (`opening.acted` deeds `hit`, `zap`, `dodge`). Bounded by `GAP.near` and `GAP.far`: it never catches you, a missed word never ends the visit.
+- Drawn over the street in `seen`, `turned`, `chase1`, `chase2` and, for its look back, `chase3` (`SEEN_IN`); the later legs keep their own `MOUTHS`. `hidden` and
+  `returning` stand on legs 3 to 5 until plan 07 names the second roof.
+- **The turn (owner, 2026-12-26):** it chases the whole of the main street, then at the turn into the alley (`chase3`) the head looks back and the
+  mouth is seen eating past you along the road (`Pursuer`, `PASS`, `passAt`: from where it was down to the junction's far side, blasting and
+  dissolving what it passes), then it is out of sight, and returns on the roofs.
+- No clocks under reduced motion: no closing, no look back (at the turn it is simply out of sight), and the mouth stays still over the arcade's doors.
+
 ## story: skipping
 
 Every beat may also go to `over` (`skip tutorial`). A bare `skip` goes here:
@@ -279,7 +309,7 @@ stateDiagram-v2
 ```
 
 (`leave`, from any other state too, goes to `done`.) The looks are a layer under it (`Looks`, a
-`LookMachine` of `LookState`s), seeded, one person of those by the arcade at a time, only in `roam`
+`LookBackMachine` of `LookState`s), seeded, one person of those by the arcade at a time, only in `roam`
 once the walk is under way and never at one of its stops (any look in hand ends where it is):
 
 ```mermaid
@@ -358,4 +388,33 @@ stateDiagram-v2
   spawning --> running : time
   running --> dying : kill
   dying --> dead : time
+```
+
+## cinema: a move of the chase as beats (`player/cinema/`)
+
+One machine per move; `play(seconds)` enters the first beat, time carries it through the rest and back to `idle` (any beat may be cut off to `idle`). Beats: `docs/features/cinema.md`.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  state "slide" as slide {
+    [*] --> plant : play
+    plant --> drop --> skid --> rise --> settle --> [*]
+  }
+  state "vault (jump)" as vault {
+    [*] --> crouch : play
+    crouch --> launch --> apex --> land --> settle2 --> [*]
+  }
+  state "duck" as duck {
+    [*] --> flinch : play
+    flinch --> fold --> pass --> rise2 --> settle3 --> [*]
+  }
+  state "aim (the shot)" as aim {
+    [*] --> brace : play
+    brace --> hold --> kick --> stay --> recoil --> settle4 --> [*]
+  }
+  state "look (the look back)" as look {
+    [*] --> flinch2 : play
+    flinch2 --> stare --> wrench --> settle5 --> [*]
+  }
 ```

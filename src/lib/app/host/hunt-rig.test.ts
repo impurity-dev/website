@@ -38,6 +38,17 @@ describe('HuntRig', () => {
         expect(flock.update).toHaveBeenCalled();
     });
 
+    it('keeps no eye perched on the screen in the chase, but a tower’s eye still hangs in the world', () => {
+        const { rig, eye, flock } = make();
+        rig.update(0.1, { realm: realm(), hub: true, snapshot: snapshot(), view, chase: true });
+        expect(eye.hide).toHaveBeenCalled();
+        expect(eye.update).not.toHaveBeenCalled();
+        expect(flock.update).toHaveBeenCalled();
+
+        rig.update(0.1, { realm: realm({ hostEye: { placement: { centre: [0, 0, 0] } } as never }), hub: true, snapshot: snapshot(), view, chase: true });
+        expect(eye.update).toHaveBeenCalledTimes(1);
+    });
+
     it('lights nothing with no beam, and a drone’s dive puts out the eye’s beam', () => {
         const { rig, eye, beam, flock } = make();
         eye.update.mockReturnValue({ tip: [1, 2, 3], radius: 4, power: 0.5, apex: [0, 9, 0] });

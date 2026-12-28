@@ -5,6 +5,7 @@ describe('speed felt in the lens', () => {
     it('widens at a run, and more through the air, never for a climb or a slide', () => {
         expect(fovFor(1, { running: false, move: undefined })).toBe(1);
         expect(fovFor(1, { running: true, move: undefined })).toBeCloseTo(1 + RUSH_FOV.run);
+        expect(fovFor(1, { running: false, move: undefined }, 0, 0, -0.04)).toBeCloseTo(0.96);
         expect(fovFor(1, { running: true, move: 'leap' })).toBeCloseTo(1 + RUSH_FOV.run + RUSH_FOV.flung);
         expect(fovFor(1, { running: true, move: 'climb' })).toBeCloseTo(1 + RUSH_FOV.run);
     });

@@ -379,6 +379,9 @@ export class CityRealm
     /** No sky while any part of it says so: the fall into the dark. */
     noSky = () => this.districts.some((d) => d.noSky?.());
 
+    /** A chasm under the horizon while any part of it says so. */
+    chasm = () => this.districts.some((d) => d.chasm?.());
+
     /** The sky is as calm as the air is, where the air is judged. */
     calm = () => {
         const [x, , z] = this.districts[0]?.airAt ?? HARBOUR_AIR;

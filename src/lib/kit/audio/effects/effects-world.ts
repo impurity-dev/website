@@ -304,5 +304,13 @@ export const WORLD_EFFECTS = {
                 level: 0.3,
                 wet: 0.7
             });
+    },
+    // the mouth that follows you: a deep wet growl that swells, then the snap of its teeth, a gnash and a hiss of breath
+    roar: (p, at) => {
+        p.tone({ at, type: 'sawtooth', from: 62, to: 38, length: 1.6, attack: 0.5, level: 0.16, wet: 0.5 });
+        p.tone({ at, type: 'sine', from: 46, to: 30, length: 1.8, attack: 0.4, level: 0.24 });
+        p.burst({ at, band: 'bandpass', from: 160, to: 380, q: 2.5, length: 1.4, attack: 0.7, level: 0.2, wet: 0.7 });
+        // the teeth shutting, one ring after the next
+        for (const after of [1.05, 1.28, 1.5]) p.burst({ at: at + after, band: 'bandpass', from: 2400 - after * 500, q: 7, length: 0.05, level: 0.3, wet: 0.5 });
     }
 } satisfies Record<string, EffectFn>;

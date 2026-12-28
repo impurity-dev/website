@@ -180,7 +180,10 @@ export class Renderer extends Lifecycle {
                 { name: 'calm', type: 'f32', defaultValue: 0 },
                 { name: 'time', type: 'f32', defaultValue: 0 },
                 // lightning now: which way (x, z), how bright, and what shapes its fork
-                { name: 'strike', type: 'vec4<f32>', defaultValue: [1, 0, 0, 0] }
+                { name: 'strike', type: 'vec4<f32>', defaultValue: [1, 0, 0, 0] },
+                // the chasm under the horizon: how much of it shows (0 none), and 1 if it may flicker
+                { name: 'chasm', type: 'f32', defaultValue: 0 },
+                { name: 'jitter', type: 'f32', defaultValue: 1 }
             ],
             backFaceCulling: false,
             depthWrite: false
@@ -205,6 +208,9 @@ export class Renderer extends Lifecycle {
         else removeFromScene(this.scene, this.skybox);
     };
 
+    /** How much of the chasm shows under the horizon, eased. */
+    private chasmShown = 0;
+
     /** How long the sky has been drifting. */
     private skyTime = 0;
 
@@ -212,11 +218,14 @@ export class Renderer extends Lifecycle {
      * How calm the sky is (0 the angry smog, 1 the rainy overcast), `dt` seconds on. `still`:
      * no lightning (reduced motion). True as a strike begins in a rainy sky.
      */
-    setCalm = (calm: number, dt = 0, still = false): boolean => {
+    setCalm = (calm: number, dt = 0, still = false, chasm = false): boolean => {
         const before = this.skyTime;
         this.skyTime += dt;
         const { bearing, bright, seed } = strikeAt(this.skyTime);
         setShaderUniform(this.skyMaterial, 'strike', [Math.cos(bearing), Math.sin(bearing), still ? 0 : bright, seed]);
+        this.chasmShown += (Number(chasm) - this.chasmShown) * Math.min(1, dt * 1.5);
+        setShaderFloat(this.skyMaterial, 'chasm', this.chasmShown);
+        setShaderFloat(this.skyMaterial, 'jitter', still ? 0 : 1);
         setShaderFloat(this.skyMaterial, 'calm', calm);
         setShaderFloat(this.skyMaterial, 'time', this.skyTime);
         this.roll(still ? 0 : dt);

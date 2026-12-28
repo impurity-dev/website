@@ -17,7 +17,7 @@ const make = (over: { reduced?: boolean; standing?: boolean; moving?: boolean; s
     const street = 'street' in over ? over.street : { ...behind };
     const parallax = new Parallax({
         settings: new Settings({ matches: () => over.reduced ?? false }),
-        feet: { rush: { running: false, move: over.moving ? 'vault' : undefined }, standing: over.standing ?? true },
+        feet: { rush: { running: false, move: over.moving ? 'vault' : undefined }, standing: over.standing ?? true, lens: 0 },
         world: { behind: () => street }
     });
     return { parallax, street };
@@ -205,5 +205,44 @@ describe('Parallax, the lens', () => {
         const first = running.parallax.stretch(1, 0.1);
 
         expect(first).toBeGreaterThanOrEqual(1);
+    });
+});
+
+describe('Parallax, the look back at the mouth', () => {
+    const looks = (over: Parameters<typeof make>[0] = {}, set: (street: typeof behind & { lookback?: () => [number, number, number] | undefined }) => void = () => {}) => {
+        const { parallax, street } = make(over);
+        const wide = street as typeof behind & { lookback?: () => [number, number, number] | undefined };
+        wide.lookback = () => [0, 8, -20];
+        set(wide);
+        let view = rest;
+        for (let i = 0; i < 90; i++) view = parallax.lookingBack(rest, 1 / 30);
+        return view;
+    };
+
+    it('turns the head round to the mouth after you, coming round by the long turn, never a snap', () => {
+        const view = looks();
+        expect(view.target[2]).toBeLessThan(rest.target[2]);
+        expect(turned(view, rest)).toBeGreaterThan(5);
+    });
+
+    it('is held while a dodge is made, never done under reduced motion, and gives way to a shot or a pounce', () => {
+        expect(turned(looks({ moving: true }), rest)).toBeLessThan(0.01);
+        expect(turned(looks({ reduced: true }), rest)).toBeLessThan(0.01);
+        const shot = looks({}, (street) => (street.aimed = () => [10, 0, 0]));
+        expect(shot.target[0]).toBeGreaterThan(rest.target[0]);
+        const pounce = looks({}, (street) => (street.pouncer = () => [10, 0, 0]));
+        expect(pounce.target[0]).toBeGreaterThan(rest.target[0]);
+    });
+});
+
+describe('Parallax, over something jumped', () => {
+    it('is not turned aside by a thing the deck is on or one pouncing: the head goes straight up and down', () => {
+        const { parallax, street } = make({ moving: true });
+        street!.aimed = () => [10, 0, 0];
+        street!.pouncer = () => [-10, 0, 0];
+        let view = rest;
+        for (let i = 0; i < 30; i++) view = parallax.lookingBack(rest, 0.1);
+
+        expect(turned(view, rest)).toBeCloseTo(0);
     });
 });

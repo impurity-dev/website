@@ -29,6 +29,25 @@ export {
     type Parkour
 } from '#lib/visit/street/ways/moves';
 export { FALL_LEGS, FALL_SECONDS, fallingAt, fallingRoll, QUICK, RIFT, type Quick } from '#lib/visit/street/fx/fall';
+export {
+    BITE,
+    bitesAt,
+    blastChunks,
+    clampGap,
+    eatenCubes,
+    GAP,
+    gapAfter,
+    gapClosed,
+    mouthAt,
+    mouthShift,
+    MOUTH_TIMES,
+    PASS,
+    passAt,
+    PURSUER,
+    SEEN_IN,
+    type Bite
+} from '#lib/visit/street/fx/pursuit';
+export { Pursuer, type Pursued } from '#lib/visit/street/fx/pursuer';
 export { FALL_START, PART, plungeMove } from '#lib/visit/street/plunge/plunge';
 export { isChaseWay, LEGS, LEG_SECONDS, legOf, waysOf, wordsOf, type ChaseWay, PACE, RUN_PACE, WRECK_WAY, STRUCK_SECONDS, type Prize } from '#lib/visit/street/ways/street-chase';
 export {
@@ -72,3 +91,4 @@ export {
     type HurlPhase,
     type HurlPath
 } from '#lib/visit/street/ways/hurl';
+export { crewPoints } from './crew/crew';

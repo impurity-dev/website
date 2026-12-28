@@ -17,7 +17,7 @@ import { SHIN, THIGH, type Side } from './model';
 import { ARM_VOXEL, onArm, type ArmPose } from './pose';
 import { clamp01, smooth } from '#lib/engine/math/ease';
 
-export const LEG_MOVES = ['vault', 'leap', 'drop', 'slide', 'climb', 'swing', 'fall'] as const;
+export const LEG_MOVES = ['hop', 'vault', 'leap', 'drop', 'slide', 'climb', 'swing', 'fall'] as const;
 export type LegMoveName = (typeof LEG_MOVES)[number];
 
 /**
@@ -25,6 +25,7 @@ export type LegMoveName = (typeof LEG_MOVES)[number];
  * faster or slower to fit); falling lasts until the fall is over (and the legs are hidden).
  */
 export const LEG_LASTS: Record<LegMoveName, number> = {
+    hop: 0.9,
     vault: 0.7,
     leap: 0.9,
     drop: 1,
@@ -131,8 +132,17 @@ const through = (u: number, keys: readonly (readonly [number, Stance])[]): Stanc
 
 /** What each leg does, a right leg's way, `u` of the way into a move (and `t` seconds in). */
 const stances = (name: LegMoveName, u: number, t: number): { left: Stance; right: Stance } => {
-    const { rest, tuck, trail, reaching, crouch, slide, fold, step, fore, dangle, tumbling } = STANCES;
+    const { rest, tuck, trail, reaching, crouch, slide, step, fore, dangle, tumbling } = STANCES;
     switch (name) {
+        // up off both feet and on, both knees tucked together, then both boots down ahead to land (never one leg to a side)
+        case 'hop': {
+            const keys = [
+                [0.22, tuck],
+                [0.55, tuck],
+                [0.8, reaching]
+            ] as const;
+            return { right: through(u, keys), left: through(u, keys) };
+        }
         // the right knee tucks up over it, the left trails
         case 'vault':
             return {
@@ -164,10 +174,10 @@ const stances = (name: LegMoveName, u: number, t: number): { left: Stance; right
             ] as const;
             return { right: through(u, keys), left: through(u, keys) };
         }
-        // the right out ahead, the left folded under
+        // both out ahead along the ground together, toes up, Mirror's Edge
         case 'slide': {
             const k = held(u, 0.18, 0.75);
-            return { right: blendStance(rest, slide, k), left: blendStance(rest, fold, k) };
+            return { right: blendStance(rest, slide, k), left: blendStance(rest, slide, k) };
         }
         // a knee up and a boot down, one then the other
         case 'climb':
@@ -251,6 +261,19 @@ export const legPose = (side: Side, body: LegBody, reduced = false): LegParts =>
         stance = stances(name, u, t)[side];
     }
     return parts(side === 'left' ? mirrored(stance) : stance);
+};
+
+/**
+ * The legs as seen with the head turned `away` radians off the way the body faces (positive: to the left): they stay
+ * where the body is, so they swing round to the right of the view, and out of it as you look back (owner, 2026-12-28:
+ * the slide must not turn the feet with the head). Turned about the eyes' upright; the lengths are kept.
+ */
+export const turnedAway = (leg: LegParts, away: number): LegParts => {
+    if (!away) return leg;
+    const [sin, cos] = [Math.sin(away), Math.cos(away)];
+    const turn = ([x, y, z]: Vec3Tuple): Vec3Tuple => [x * cos + z * sin, y, -x * sin + z * cos];
+    const part = (p: ArmPose): ArmPose => ({ origin: turn(p.origin), x: turn(p.x), y: turn(p.y), z: turn(p.z) });
+    return { thigh: part(leg.thigh), shin: part(leg.shin), boot: part(leg.boot) };
 };
 
 /**

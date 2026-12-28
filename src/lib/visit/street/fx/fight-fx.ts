@@ -5,6 +5,7 @@
  */
 import { DISSOLVE } from '#lib/engine/effects/particles/shot-dissolve';
 import type { Vec3Tuple } from '#lib/engine/math/math';
+import type { CrewWho } from '#lib/visit/street/crew/crew';
 import type { Stance } from '#lib/engine/voxels/figures/jointed-figures';
 import { EYES } from '#lib/visit/street/buildings/stands';
 import { digitalAt, KILL, KILL_SECONDS } from '#lib/visit/street/fx/kill';
@@ -18,9 +19,11 @@ const VOLLEY = 0.07;
 /** Seconds the glove's pulse shows. */
 const PULSE = 1;
 const VOLLEY_MOST = 6;
+/** Seconds a person taken by the crew stays gone. */
+const CLEARED_FOR = 90;
 
 /** What takes a body the shot has hit, and eats it away in the beam's colour (`Dissolve`). */
-type Takes = { begin: (id: number, at: Vec3Tuple, slot: number) => void };
+type Takes = { begin: (id: number, at: Vec3Tuple, slot: number, who?: CrewWho) => void };
 
 export type FightFxProps = {
     pack: Pack;
@@ -53,6 +56,8 @@ export class FightFx {
     private readonly frozen = new Map<number, Stance>();
     /** What is thrown at you now, where it is (by its slot): the deck may lock on it and take it. */
     private readonly thrown = new Map<number, Vec3Tuple>();
+    /** People the crew's lasers have taken, each with the seconds left before it may be drawn again (never in a chase this long). */
+    private readonly cleared = new Map<number, number>();
     /** What is yet to land: the hit at the end of a windup. */
     private landing: { wait: number; run: () => void }[] = [];
 
@@ -125,6 +130,18 @@ export class FightFx {
         });
     };
 
+    /** A person of the street (turned or not) taken by a laser of `who` of the crew: it dissolves where it stands, in their colour, and is not drawn again. */
+    clear = (slot: number, who?: CrewWho) => {
+        const at = this.bodies.get(slot);
+        if (!at || isChaser(slot) || isHurlSlot(slot) || this.cleared.has(slot)) return;
+        this.cleared.set(slot, CLEARED_FOR);
+        this.props.takes?.begin(slot, [at[0], at[1] - EYES * 0.7, at[2]], slot, who);
+    };
+
+    /** Those of the street the crew may take (owner, 2026-12-27: it is the turned people ahead that they must be seen shooting; in the chase the crowd is all turned): never the pack after you, nor a thing thrown, nor one already taken. */
+    clearable = (): { slot: number; at: Vec3Tuple }[] =>
+        [...this.bodies].filter(([slot]) => !isChaser(slot) && !isHurlSlot(slot) && !this.cleared.has(slot)).map(([slot, at]) => ({ slot, at }));
+
     /** The deck's shots while they last: where each lands, and which it is (for the visor). */
     shot = (): { at: Vec3Tuple; id: number; pulse: boolean }[] => this.beams.filter((b) => b.wait <= 0).map((b) => ({ at: b.to, id: b.id, pulse: b.pulse }));
 
@@ -161,6 +178,10 @@ export class FightFx {
 
     /** A person's stance as its process has it: gone while dead, torn as it comes and goes. */
     process = (drawn: Stance, slot: number): Stance => {
+        if (this.cleared.has(slot)) {
+            this.bodies.delete(slot);
+            return { ...drawn, hidden: true };
+        }
         const husk = this.husked.get(slot);
         const frozen = husk && this.frozen.get(slot);
         const stance = frozen ? { ...frozen, hidden: drawn.hidden } : drawn;
@@ -189,6 +210,9 @@ export class FightFx {
     /** A frame passes: kills age, hits land, shots wear off. */
     step = (dt: number) => {
         this.volley = 0;
+        for (const [slot, left] of this.cleared)
+            if (left - dt <= 0) this.cleared.delete(slot);
+            else this.cleared.set(slot, left - dt);
         for (const [slot, hold] of this.held) if ((hold.left -= dt) <= 0) this.held.delete(slot);
         for (const kill of this.kills.values()) kill.age += dt;
         for (const hit of this.landing) if ((hit.wait -= dt) <= 0) hit.run();

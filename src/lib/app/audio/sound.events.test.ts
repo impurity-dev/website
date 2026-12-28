@@ -97,12 +97,13 @@ describe('what the world sounds like, event by event', () => {
         emit('world.lightning');
         emit('city.trainPassed', { from: 'left' });
         emit('city.lurked');
+        emit('city.roared');
         emit('city.blast');
         emit('city.rose', { distance: 3, rise: 1, pan: 0 });
         emit('stage.changed', { to: 'blackout' });
         emit('stage.changed', { to: 'explore' });
 
-        expect(played()).toEqual(['step', 'thunder', 'lurk', 'blast', 'glitch']);
+        expect(played()).toEqual(['step', 'thunder', 'lurk', 'roar', 'blast', 'glitch']);
         expect(audio.passing).toHaveBeenCalledWith('left');
         expect(audio.rose).toHaveBeenCalledWith(3, 1, 0);
     });

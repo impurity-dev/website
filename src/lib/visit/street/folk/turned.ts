@@ -40,9 +40,43 @@ const TENTACLES = [
     { root: [-1.6, 11, -1.5], up: -1, rest: [-1.4, -0.35, -0.4, -0.35] },
     { root: [-1.6, 11, 1.5], up: -1, rest: [-1.1, -0.45, -0.35, -0.4] }
 ] as const;
-/** Segments to a tentacle, and cubes to a segment. */
-const SEGMENTS = 4;
-const CUBES = 4;
+type Tentacle = (typeof TENTACLES)[number] | { readonly root: readonly number[]; readonly up: number; readonly rest: readonly number[] };
+
+/**
+ * No two of the pack are alike (owner, 2026-12-26: they should look better): four forms, by the
+ * person's seed. A halo of thin tentacles risen from the head; a slit mouth down the chest with
+ * teeth and eyes; two more pairs of long arms; a hump of eyes on the back.
+ */
+export const FORMS = ['halo', 'maw', 'arms', 'hump'] as const;
+export type Form = (typeof FORMS)[number];
+export const formOf = (seed: number): Form => FORMS[Math.floor((seed * 4) % 4)];
+
+const EXTRA: Readonly<Partial<Record<Form, readonly Tentacle[]>>> = {
+    halo: [
+        { root: [-0.5, 16.8, -1.2], up: 1, rest: [0.6, 0.45, 0.4, 0.35] },
+        { root: [-0.5, 16.8, 1.2], up: 1, rest: [0.5, 0.4, 0.45, 0.4] },
+        { root: [0.7, 17, 0], up: 1, rest: [-0.4, 0.35, 0.4, 0.45] },
+        { root: [-1.3, 17, -0.4], up: 1, rest: [0.9, 0.5, 0.35, 0.3] },
+        { root: [-1.3, 17, 0.4], up: 1, rest: [0.8, 0.45, 0.4, 0.35] }
+    ],
+    arms: [
+        { root: [0, 12, -2.9], up: -1, rest: [0.5, 0.3, 0.35, 0.3] },
+        { root: [0, 12, 2.9], up: -1, rest: [0.6, 0.35, 0.3, 0.3] },
+        { root: [-1, 13.6, -2.4], up: 1, rest: [-0.9, 0.2, 0.45, 0.35] },
+        { root: [-1, 13.6, 2.4], up: 1, rest: [-1, 0.25, 0.4, 0.3] }
+    ]
+};
+
+/** All the tentacles of the person of `seed`: the six they all have, and their form's own. */
+const tentaclesOf = (seed: number): readonly Tentacle[] => [...TENTACLES, ...(EXTRA[formOf(seed)] ?? [])];
+
+/**
+ * Joints to a tentacle, and cubes to a joint (owner, 2026-12-28: "too many rigid voxels"): a joint bends two cubes, not four, so a
+ * tentacle curls and whips along its whole length. A `rest` bend is written for four stretches; each is shared by `SEGMENTS / 4` joints.
+ */
+export const SEGMENTS = 8;
+const CUBES = 2;
+const STRETCHES = 4;
 /** How thick one is at its root, in cubes, and how much it thins with each. */
 const FAT = 1.5;
 const THINNING = 0.05;
@@ -61,8 +95,8 @@ export const variety = (seed: number) => {
         fat: 1.1 + b * 0.8,
         thinning: 0.03 + c * 0.05,
         curl: 0.6 + d * 1.0,
-        /** The segment (of four) from which the tentacle runs pale; 4: none. */
-        pale: 2 + Math.floor(e * 3),
+        /** The joint (of `SEGMENTS`) from which the tentacle runs pale; `SEGMENTS`: none. */
+        pale: (2 + Math.floor(e * 3)) * (SEGMENTS / STRETCHES),
         /** Eyes on the tips and shoulders, besides those of the head. */
         eyes: Math.min(EYES_MOST, 1 + Math.floor(((a + c) % 1) * EYES_MOST))
     };
@@ -104,10 +138,12 @@ export const turnedFigure = (figure: Figure, look: Look): Figure => {
     for (const u of [13.5, 14.5]) cube([0, u, 0], Material.Gloom, J.neck, 1.4);
     const v = variety(look.seed);
     let eyes = 0;
-    TENTACLES.forEach(({ root, up }, t) => {
+    const form = formOf(look.seed);
+    const tentacles = tentaclesOf(look.seed);
+    tentacles.forEach(({ root, up }, t) => {
         const [a, u, r] = root;
         // a tentacle left out still has its joints (the writhe is the same), only no cubes
-        const shown = t < v.count;
+        const shown = t < v.count || t >= TENTACLES.length;
         let parent: number | undefined;
         // each cube sits against the last, never inside it: a thick one beside a thin one reads as a slab
         let reach = 0;
@@ -126,11 +162,33 @@ export const turnedFigure = (figure: Figure, look: Look): Figure => {
             parent = joint;
         }
         // an eye at the tip of some of them, looking at you
-        if (shown && eyes < v.eyes && t % 2 === v.eyes % 2) {
+        // (a halo's every tentacle has its eye, looking at you)
+        const own = t >= TENTACLES.length && form === 'halo';
+        if (own || (shown && eyes < v.eyes && t % 2 === v.eyes % 2)) {
             eyes++;
             cube([a, u + up * (reach + 0.4), r], Material.Watching, parent, 0.9);
         }
     });
+    // the form's own flesh: a slit mouth with teeth down the chest, or a hump of eyes on the back
+    if (form === 'maw') {
+        for (const u of [8.6, 9.6, 10.6, 11.6, 12.4]) {
+            cube([1.9, u, 0], Material.Gloom, undefined, 1.2);
+            // its teeth, a jagged row each side
+            for (const side of [-1, 1]) cube([2, u + (side > 0 ? 0.5 : 0), side * 0.9], Material.Watching, undefined, 0.35);
+        }
+        for (const side of [-1, 1]) cube([1.9, 12.8, side * 1.6], Material.Watching, undefined, 0.8);
+    }
+    if (form === 'hump') {
+        for (const r of [-1.2, 0, 1.2]) for (const u of [11.4, 12.6]) cube([-2, u, r], Material.Gloom, undefined, 1.4);
+        for (const [u, r] of [
+            [12.8, -1.2],
+            [13.2, 0],
+            [12.8, 1.2],
+            [11.4, -0.6],
+            [11.4, 0.6]
+        ])
+            cube([-2.9, u, r], Material.Watching, undefined, 0.7);
+    }
     // the rest of its eyes on the shoulders
     for (let e = eyes; e < v.eyes; e++) cube([1.4, 12.2 + (e % 2) * 0.9, (e % 2 ? -1 : 1) * (2.4 + (e >> 1) * 0.5)], Material.Watching, J.neck, 0.7);
     return { ...figure, parts, joints };
@@ -138,12 +196,18 @@ export const turnedFigure = (figure: Figure, look: Look): Figure => {
 
 /** `angles` with the tentacles writhing at `time`; `reach` (0..1) throws them forward. */
 export const writhe = (figure: Figure, angles: readonly number[] = [], time: number, seed: number, reach = 0) => {
-    const first = figure.joints.length - TENTACLES.length * SEGMENTS;
+    const tentacles = tentaclesOf(seed);
+    const first = figure.joints.length - tentacles.length * SEGMENTS;
     const out = Array.from({ length: first }, (_, i) => angles[i] ?? 0);
     const v = variety(seed);
-    TENTACLES.forEach(({ rest, up }, t) => {
+    tentacles.forEach(({ rest, up }, t) => {
         for (let s = 0; s < SEGMENTS; s++)
-            out.push(rest[s] * v.curl + v.curl * 0.35 * Math.sin(time * 3.4 - s * 1.2 + t * 1.9 + seed * 20) + (s === 0 ? reach * 0.8 * (up < 0 ? 1 : -1) : 0));
+            // each of the `SEGMENTS` joints takes its share of the stretch's bend, and the wave runs down the whole length
+            out.push(
+                (rest[Math.floor((s * STRETCHES) / SEGMENTS)] * v.curl + v.curl * 0.35 * Math.sin(time * 3.4 - s * 0.6 + t * 1.9 + seed * 20) * (STRETCHES / SEGMENTS) * 2) /
+                    (SEGMENTS / STRETCHES) +
+                    (s === 0 ? reach * 0.8 * (up < 0 ? 1 : -1) : 0)
+            );
     });
     return out;
 };

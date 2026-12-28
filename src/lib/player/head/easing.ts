@@ -78,7 +78,10 @@ export class Follow {
             // from the last, and nearly overhead or underfoot, where which way round it is means little, the head keeps its turn
             const level = 1 - smoother((Math.abs(t.pitch) - STEEP.from) / (STEEP.to - STEEP.from));
             this.full = this.full === undefined ? raw : this.full + turnBetween(this.full, raw) * level;
-            [want.yaw, want.pitch] = [this.full * amount, (t.pitch - a.pitch) * amount];
+            // never round by more than the head can turn to look back (owner, 2026-12-28: a 360): something that crosses behind you and
+            // goes on forward would otherwise be followed the long way round
+            const most = amount >= 1 ? Math.PI : LOOK_MOST;
+            [want.yaw, want.pitch] = [Math.max(-most, Math.min(most, this.full * amount)), (t.pitch - a.pitch) * amount];
         } else this.full = undefined;
         const omega = reduced ? EASE_OMEGA_REDUCED : FOLLOW_OMEGA;
         this.yaw = capped(this.yaw, settle(this.yaw.value, this.yaw.speed, want.yaw, delta, omega), delta, reduced);
@@ -104,6 +107,9 @@ export class Follow {
         this.want = { yaw: 0, pitch: 0 };
     };
 }
+
+/** The furthest round (radians) the head is turned to look at what it follows short of an aim: back over the shoulder, never a whole turn. */
+export const LOOK_MOST = 2.6;
 
 /** A new look is one that is this far (radians) from the last: a nearer one is the same look, followed. */
 const NEW_LOOK = 0.35;

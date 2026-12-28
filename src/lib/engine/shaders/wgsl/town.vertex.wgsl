@@ -4,35 +4,19 @@
 #include<build>
 #include<turn>
 #include<alive>
+#include<wave>
 #include<rail>
 #include<ahead>
 
-const TEAR_RATE = 2.0;
-const TEAR_CHANCE = 0.4;
-const TEAR_LONG = 0.22;
-const TEAR_BANDS = 11.0;
-const TEAR_SHIFT = 0.09;
+/** How tall a person is for the pulse to climb, and how far it leans them (little: they must not wobble). */
+const PERSON_SPAN = 3.5;
+const PERSON_LEAN = 0.1;
+/** How tall the city is for the pulse to climb. */
+const CITY_SPAN = 80.0;
 
 /** How high (world `y`) things start to sway, and where they sway fully: the wards' floors stand at 5.6. */
 const SWAY_FROM = 14.0;
 const SWAY_FULL = 40.0;
-
-/**
- * How far aside the picture is thrown where `centre` is drawn: in bursts, whole bands of the
- * screen at once, each cube moving with its band (so nothing is moved through anything).
- */
-fn tornBy(centre: vec3<f32>, time: f32) -> f32 {
-    let slot = time * TEAR_RATE;
-    let beat = floor(slot);
-    // torn more often the harder it tears (`tear`: 0 not; 1 as the city breaks; more as your signal goes)
-    if (shaderUniforms.tear <= 0.0 || shaderUniforms.marks.z < 0.0 || fract(slot) > TEAR_LONG || hash2(vec2<f32>(beat, 3.7)) > TEAR_CHANCE * shaderUniforms.tear) {
-        return 0.0;
-    }
-    let clip = shaderSystem.viewProjection * vec4<f32>(centre, 1.0);
-    let band = floor(clip.y / max(clip.w, 0.001) * TEAR_BANDS);
-    let r = hash2(vec2<f32>(band, beat * 1.9));
-    return select(0.0, (hash2(vec2<f32>(band * 3.1, beat)) - 0.5) * TEAR_SHIFT, r > 0.6);
-}
 
 /** `v` turned in the upright plane along `across` by the angle whose cosine and sine are `turn`. */
 fn tipped(v: vec3<f32>, across: vec3<f32>, turn: vec2<f32>) -> vec3<f32> {
@@ -49,21 +33,17 @@ const BREAK_SEED = 0.97;
 
 // the Watcher's mouths (`visit/street/mouth.ts`, whose numbers these are): each `u, y, s` and
 // radius, and the way it faces on the street's grid
-const MOUTHS = array<vec4<f32>, 8>(
+const MOUTHS = array<vec4<f32>, 6>(
     vec4<f32>(0.0, -300.0, -105.0, 125.0),
-    vec4<f32>(0.0, 22.0, 286.0, 5.0),
-    vec4<f32>(-3.0, 23.0, 60.0, 5.5),
-    vec4<f32>(-12.0, 16.0, 41.0, 5.0),
-    vec4<f32>(-96.0, 45.0, 81.0, 7.5),
+    vec4<f32>(0.0, 22.0, 286.0, 7.0),
+    vec4<f32>(-96.0, 56.0, 82.0, 7.5),
     vec4<f32>(-67.0, 55.0, 46.0, 6.5),
     vec4<f32>(-41.0, 48.0, 30.0, 7.0),
     vec4<f32>(-1.0, 34.0, -7.0, 6.5)
 );
-const FACING = array<vec3<f32>, 8>(
+const FACING = array<vec3<f32>, 6>(
     vec3<f32>(0.0, 1.0, 0.0),
-    vec3<f32>(0.0, -0.4, -0.9),
-    vec3<f32>(-0.1, -0.6, 0.8),
-    vec3<f32>(0.4, -0.3, 0.9),
+    vec3<f32>(0.0, -0.2, -0.97),
     vec3<f32>(0.0, -0.7, -0.7),
     vec3<f32>(-0.9, -0.3, 0.4),
     vec3<f32>(-0.9, -0.3, 0.2),
@@ -88,6 +68,19 @@ const BURST_STAGGER = 0.5;
 const BURST_PULL = 0.3;
 const GNASH_OPENS = 2.5;
 
+/** How far along the street mouth `i` is moved: the one over the arcade's doors pursues you (`burst.z`); the rest stay. */
+fn pursuedBy(i: u32) -> f32 {
+    return select(0.0, shaderUniforms.burst.z, i == 1u);
+}
+
+/** How far lower than over the arcade's doors the pursuing mouth hangs once it is moved along the street (`DESCENT` in `visit/street/fx/pursuit.ts`). */
+const DESCENT_DROP = 6.0;
+const DESCENT_ALONG = 50.0;
+fn droppedBy(i: u32) -> f32 {
+    let k = smoothstep(0.0, DESCENT_ALONG, -shaderUniforms.burst.z);
+    return select(0.0, -DESCENT_DROP * k, i == 1u);
+}
+
 /** The way mouth `i` faces, in the world. */
 fn facingOf(i: u32) -> vec3<f32> {
     let line = shaderUniforms.streetLine;
@@ -103,7 +96,7 @@ fn shoved(at: vec3<f32>) -> vec3<f32> {
     }
     let mouth = MOUTHS[i];
     let n = facingOf(i);
-    let p = at - streetPlace(mouth.z, mouth.x, mouth.y);
+    let p = at - streetPlace(mouth.z + pursuedBy(i), mouth.x, mouth.y + droppedBy(i));
     let ahead = dot(p, n);
     let reach = mouth.w * BURST_REACH;
     if (ahead < -mouth.w * 0.6 || ahead > reach) {
@@ -305,8 +298,10 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
         let ring = floor(fract(k) * MOUTH_RINGS);
         let mouth = MOUTHS[i];
         let n = facingOf(i);
-        let middle = streetPlace(mouth.z, mouth.x, mouth.y);
-        let rel = m[3].xyz - middle;
+        let home = streetPlace(mouth.z, mouth.x, mouth.y);
+        let middle = streetPlace(mouth.z + pursuedBy(i), mouth.x, mouth.y + droppedBy(i));
+        // (what was built over the arcade's doors is carried to where it pursues you from)
+        let rel = m[3].xyz - home;
         let flat = rel - n * dot(rel, n);
         let inward = -flat / max(length(flat), 0.001);
         let chomp = select(0.0, chompOf(shaderUniforms.marks.w), i == 0u);
@@ -336,7 +331,8 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
         // one bursting out comes from its middle, back inside what it breaks through
         let spread = select(1.0, 0.2 + 0.8 * out, i > 0u);
         centre = middle + (rel + moved) * spread;
-        struck = out;
+        // the pursuer is gone once it is hidden (`burst.w`): the alley, the climb, the fall
+        struck = out * select(1.0, 0.0, i == 1u && shaderUniforms.burst.w > 0.5);
     }
     // the shutter's strips tip back about their own middles as they fall
     if (alive.tip > 0.0) {
@@ -369,11 +365,15 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     var size = alive.scale;
     var glitch = alive.glitch;
     if (fit > 0.0) {
-        // a person turning: jolted, torn and blinking, but never shrinking away
-        let torn = glitchOf(fit * 0.45, cubeHash(vec3<f32>(seed * 91.0, input.position.y, material)), time);
-        centre += torn.shift;
-        size *= torn.scale;
-        glitch = max(glitch, fit);
+        // a person turning: a wave climbs them, leaning whole cubes aside and reddening them
+        let rise = waveOf(centre, fit, centre.y - FLOOR_Y, PERSON_SPAN, PERSON_LEAN, time);
+        centre += rise.shift;
+        glitch = max(glitch, rise.glow);
+    } else if (shaderUniforms.tear > 0.0 && shaderUniforms.marks.z >= 0.0 && !ground && !train) {
+        // the city coming apart: the same wave, wide, climbing the towers
+        let rise = waveOf(centre, shaderUniforms.tear, centre.y - FLOOR_Y, CITY_SPAN, WAVE_REACH, time);
+        centre += rise.shift;
+        glitch = max(glitch, rise.glow);
     }
 
     let undone = undoneOf(centre, shaderUniforms.chaosFocus, shaderUniforms.chaos, shaderUniforms.chaosPush, time, seed);
@@ -410,8 +410,6 @@ fn mainVertex(input: VertexInput) -> VertexOutput {
     out.vBuilt = built.glow;
     out.fFogDistance = (shaderSystem.view * finalPos).z;
     out.position = shaderSystem.viewProjection * finalPos;
-    let torn = tornBy(centre, time);
-    out.position.x += torn * out.position.w;
-    out.vGlitch = max(glitch, select(0.0, 0.7, torn != 0.0));
+    out.vGlitch = glitch;
     return out;
 }

@@ -6,6 +6,7 @@ import { ArcadeFloor, ticketLine, type LessonId, type Taught } from '#lib/visit/
 import { DODGES, isChaseWay, LEGS, HUSKS, Processes, type ChaseWay, legOf, STREET, TEACHES, type Prize, waysOf } from '#lib/visit/street';
 import { BEATS, TUTORIAL } from '#lib/visit/story/script/story-script';
 import { Chase, Chases } from '#lib/visit/story/chase/story-chase';
+import { Pursuit } from '#lib/visit/story/chase/chase-mouth';
 import { Tips } from '#lib/visit/story/script/tips';
 import { nodeAt } from '#lib/visit/story/script/nodes';
 import { BARE_KILL, BLOCKED, HARMLESS, HUSKED } from '#lib/visit/story/script/lines';
@@ -79,8 +80,12 @@ export class Story {
     /** The commands the street's stall and bar have taught (or a skip handed over). */
     private readonly learned = new Set<Learnable>();
 
+    /** The mouth that pursues you, and how far behind it is (`MOUTH-*`). */
+    readonly pursuit: Pursuit;
+
     constructor(props: StoryProps = {}) {
         this.husks = new Processes();
+        this.pursuit = new Pursuit({ emit: this.emit, clocked: () => this.isClocked });
         const explorers = props.explorers ?? createExplorer;
         this.street = explorers({
             def: STREET,
@@ -165,7 +170,8 @@ export class Story {
         station: this.station(),
         regard: this.regard,
         beat: this.active ? this.state.beat : undefined,
-        husks: this.husks.list()
+        husks: this.husks.list(),
+        pursued: this.pursuit.told
     });
 
     /** The chase's node now (`script/nodes.ts`): a beat of the turn, a leg's run or its intersection, a leg of the fall; none outside them. */
@@ -198,6 +204,7 @@ export class Story {
         this.hurried = false;
         this.bareKilled = false;
         this.chase.begin();
+        this.pursuit.begin();
         this.steps.start();
     };
 
@@ -210,6 +217,7 @@ export class Story {
         this.hurried = false;
         this.bareKilled = false;
         this.chase.begin();
+        this.pursuit.begin();
         const run = LEGS.findIndex((leg) => leg.id === to);
         const last = to === 'cliff' ? LEGS.at(-1) : LEGS[run - 1];
         this.chase.ran = last && waysOf(last)[0];
@@ -276,6 +284,7 @@ export class Story {
     /** Time passes: for the beat being played, or else for the crew's tips. */
     tick = (dt: number) => {
         this.sinceJeer += dt;
+        this.pursuit.tick(dt);
         if (!this.steps.send({ type: 'tick', dt })) this.tips.tick(dt);
     };
 
@@ -337,6 +346,7 @@ export class Story {
     arrive = (beat: Beat) => {
         const { id } = beat;
         this.chase.arrive(beat);
+        this.pursuit.enter(id);
         this.countered = 0;
         this.announced = 0;
         this.pace(1);
@@ -643,7 +653,15 @@ export class Story {
             });
     };
 
-    private emit = (fact: StoryFact) => this.listeners.forEach((listener) => listener(fact));
+    private emit = (fact: StoryFact) => {
+        this.listeners.forEach((listener) => listener(fact));
+        // what you do on a run moves the mouth behind you: a hit closes it, a kill or a clean dodge opens it
+        if (fact.type !== 'acted') return;
+        const verb = fact.deed?.verb;
+        if (verb === 'hit') this.pursuit.hit();
+        else if (verb === 'zap') this.pursuit.win('kill');
+        else if (verb === 'dodge') this.pursuit.win('clean');
+    };
 }
 
 export const STORY = token<Story>('story');

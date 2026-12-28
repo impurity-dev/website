@@ -20,7 +20,7 @@ import { ROOFS } from './roofs';
 export const ALLEY = {
     u0: ROOFS.climbed.u0,
     u1: -59 - WIDER,
-    s: 44.3,
+    s: (ROOFS.edge.s1 + ROOFS.climbed.s0) / 2,
     north: ROOFS.edge.s1,
     south: ROOFS.climbed.s0,
     clear: 1.1,
@@ -38,7 +38,7 @@ export const ALLEY_SHADE = {
     s0: ALLEY.north - 1,
     s1: ROOFS.next.s0 + 0.5,
     top: FLOOR + 26,
-    dark: 0.22,
+    dark: 0.14,
     soft: 2.5
 } as const;
 
@@ -136,6 +136,32 @@ export const alley = (blocks: Blocks) => {
         const m = random() < 0.5 ? Material.Billboard : Material.Paint;
         box(put, [u, u + 0.75 + random() * 1.5], [y, y + 0.75 + random() * 1.5], [s - FINE / 4, s + FINE / 4], m, FINE / 2);
     }
+
+    // more of it (plan 07): drainpipes down the walls with a bracket each storey, stacked crates
+    // and a puddle with the lamp's light in it, all kept to the walls, clear of the way
+    for (let u = u0 + 4; u < u1 - 3; u += 7 + random() * 5) {
+        const wall = random() < 0.5 ? north : southAt(u);
+        if (wall === undefined) continue;
+        const out = wall === north ? 1 : -1;
+        for (let y = FLOOR; y < over + 8; y += FINE) put(u, y + FINE / 2, wall + out * (FINE / 2), Material.Metal, FINE / 2);
+        for (let y = FLOOR + 3; y < over + 8; y += 5) box(put, [u - 0.3, u + 0.3], [y, y + FINE / 2], [wall, wall + out * FINE], Material.Trim, FINE / 2);
+    }
+    for (let u = u0 + 8; u < u1 - 6; u += 9 + random() * 6) {
+        const fromNorth = random() < 0.5;
+        const wall = fromNorth ? north : southAt(u);
+        if (wall === undefined) continue;
+        const out = fromNorth ? 1 : -1;
+        const deep = Math.min(1.3, Math.abs(ALLEY.s - wall) - ALLEY.clear - 0.5);
+        if (deep <= 0.5) continue;
+        for (let k = 0; k < 3; k++) box(put, [u + k * 1.0, u + k * 1.0 + 0.9], [FLOOR, FLOOR + 0.9 + (k === 1 ? 0.9 : 0)], [wall, wall + out * deep], Material.Paint, FINE);
+    }
+    for (const [u, w] of [
+        [u0 + 1.5, 2.5],
+        [u0 + 5.5, 3]
+    ] as const)
+        for (let k = 0; k < w; k += FINE / 2)
+            for (let s = ALLEY.s + ALLEY.clear + 0.4; s < ALLEY.s + ALLEY.clear + 1.9; s += FINE / 2)
+                if (southAt(u + k) === south) put(u + k, FLOOR + FINE / 8, s, (k * 7 + s * 3) % 2 < 1 ? Material.Cool : Material.Glass, FINE / 2);
 
     // the ledge a husk waits on
     box(put, [ALLEY_LEDGE.u - 1.5, ALLEY_LEDGE.u + 1.5], [ALLEY_LEDGE.y - FINE, ALLEY_LEDGE.y], [ALLEY.north, ALLEY_LEDGE.s + 0.75], Material.Concrete);

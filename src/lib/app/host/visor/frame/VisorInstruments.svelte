@@ -208,6 +208,15 @@
         box-shadow: 0 0 11px #ff2e2e;
         animation: blink 0.18s steps(1) infinite;
     }
+    /* the mouth after you: a big red ring that breathes */
+    .radar b.maw {
+        width: 0.95rem;
+        height: 0.95rem;
+        background: transparent;
+        border: 0.12rem solid #ff2e2e;
+        box-shadow: 0 0 12px #ff2e2e;
+        animation: blink 0.9s steps(1) infinite;
+    }
     .radar b.scan {
         width: 0.55rem;
         height: 0.55rem;
@@ -289,6 +298,7 @@
         .sweep,
         .radar b.threat,
         .radar b.glitch,
+        .radar b.maw,
         .stack i,
         .band span {
             animation: none;

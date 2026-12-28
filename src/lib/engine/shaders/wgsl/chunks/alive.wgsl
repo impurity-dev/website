@@ -10,6 +10,8 @@
 const ALIVE_FROM = 300.0;
 const ALIVE_SPEED = 12.0;
 const ALIVE_RAMP = 3.0;
+/** Where the red begins: the mouth that bursts out over the arcade's doors, as (along, across, up). */
+const ALIVE_MOUTH = vec3<f32>(286.0, 0.0, 22.0);
 const ALIVE_HEAVE = 0.9;
 const ALIVE_LOW = 9.5;
 const ALIVE_LOOSE = 0.35;
@@ -33,9 +35,7 @@ const FALL_GONE = 1.6;
 const DISSOLVE = 1.6;
 const COLLAPSE_OUT = 35.75;
 const COLLAPSE_LEFT = 80.0;
-const GLITCH_RATE = 3.0;
 const GLITCH_STEP = 0.375;
-const GLITCH_REACH = 1.4;
 const FIRST_FOOT = 274.0;
 const FIRST_TOP = 298.5;
 const FALL_FOOT = vec4<f32>(90.0, 70.0, 47.0, -6.0);
@@ -82,7 +82,7 @@ const PIT_S0 = 5.0;
 const PIT_S1 = 78.5;
 const PIT_HIGH = 22.5;
 const PIT_U = -62.5;
-const PIT_S = 56.0;
+const PIT_S = 58.625;
 const PIT_SPEED = 16.0;
 const PIT_WARN = 0.3;
 const PIT_YANK = 8.0;
@@ -91,11 +91,11 @@ const PIT_GONE = 1.8;
 const PIT_RISE = 0.02;
 const PIT_JITTER = 0.4;
 const PIT_WIND = 3.0;
-const KEPT = array<vec4<f32>, 5>(vec4<f32>(-99.3, -82.0, 44.5, 65.0), vec4<f32>(-81.0, -65.5, 47.0, 61.0), vec4<f32>(-97.5, -69.0, 35.5, 43.5), vec4<f32>(-71.0, -65.0, 35.5, 40.5), vec4<f32>(-51.0, -36.0, 16.0, 24.6));
+const KEPT = array<vec4<f32>, 5>(vec4<f32>(-99.3, -82.0, 49.75, 70.25), vec4<f32>(-81.0, -65.5, 52.25, 66.25), vec4<f32>(-97.5, -69.0, 35.5, 43.5), vec4<f32>(-71.0, -65.0, 35.5, 40.5), vec4<f32>(-51.0, -36.0, 16.0, 24.6));
 const LEDGE = vec4<f32>(-70.0, -36.5, 35.6, 41.5);
-const ALLEY_SHADE = vec4<f32>(-97.0, -63.5, 41.5, 48.5);
+const ALLEY_SHADE = vec4<f32>(-97.0, -63.5, 41.5, 53.75);
 const ALLEY_TOP = 26.5;
-const ALLEY_DARK = 0.22;
+const ALLEY_DARK = 0.14;
 const ALLEY_SOFT = 2.5;
 const HOLE_HALF = 3.0;
 const HOLE_AFTER = 0.8;
@@ -132,7 +132,16 @@ fn aliveFor(p: vec3<f32>) -> f32 {
     if (alive < 0.0) {
         return -1.0;
     }
-    return alive - max(ALIVE_FROM - streetAt(p).x, 0.0) / ALIVE_SPEED;
+    // a ripple out from the mouth, in every direction (up the walls too), not a sheet down the street
+    let at = streetAt(p);
+    let reach = length(vec3<f32>(at.x - ALIVE_MOUTH.x, at.y - ALIVE_MOUTH.y, p.y - ALIVE_MOUTH.z));
+    return alive - reach / ALIVE_SPEED;
+}
+
+/** The hot rim of the ripple, 0 to 1: brightest as the red takes a cube, gone once it has (the front is seen travelling). */
+fn aliveCrest(p: vec3<f32>) -> f32 {
+    let k = aliveFor(p) / ALIVE_RAMP;
+    return smoothstep(0.0, 0.15, k) * (1.0 - smoothstep(0.15, 0.85, k));
 }
 
 /** How turned `p` is: by the world's own front, or by the city coming alive round you. */
@@ -167,52 +176,11 @@ struct Alive {
     suck: f32,
 };
 
-struct Glitch {
-    shift: vec3<f32>,
-    scale: f32,
-};
-
-/**
- * A cube trying to hold its form as it is overrun, `k` of the way (0 to 1) to gone: on a stutter
- * of its own (`GLITCH_RATE` jolts a second) it is thrown out of place by whole steps, more often
- * and further as it goes; it blinks out more and more; and at the end it shrinks away in steps.
- */
-fn glitchOf(k: f32, h: f32, time: f32) -> Glitch {
-    var g: Glitch;
-    g.shift = vec3<f32>(0.0);
-    g.scale = 1.0;
-    if (k <= 0.0) {
-        return g;
-    }
-    let c = clamp(k, 0.0, 1.0);
-    let beat = floor(time * GLITCH_RATE + h * 7.0);
-    let r = vec3<f32>(
-        hash2(vec2<f32>(beat, h * 31.7)),
-        hash2(vec2<f32>(beat + 3.1, h * 17.3)),
-        hash2(vec2<f32>(beat + 7.7, h * 5.1))
-    ) - vec3<f32>(0.5);
-    // most jolts it holds, a little off; more and more it is thrown clear out of place
-    let thrown = step(1.0 - c * 0.85, hash2(vec2<f32>(beat * 1.7, h * 91.3)));
-    let reach = GLITCH_REACH * mix(0.15, 1.0, c) * mix(0.25, 1.0, thrown);
-    g.shift = round(r * 2.0 * reach / GLITCH_STEP) * GLITCH_STEP;
-    // blinking out, more as it goes; then shrinking away a step at a time
-    let blink = step(c * c * 0.7, hash2(vec2<f32>(beat * 2.3 + 1.0, h * 57.1)));
-    g.scale = (1.0 - floor(smoothstep(0.5, 1.0, c) * 4.0) / 4.0) * mix(1.0, blink, step(0.2, c));
-    return g;
-}
-
-/** Blinking out in place, `k` of the way (0 to 1) to gone: on a stutter of its own. */
-fn blinkOf(k: f32, h: f32, time: f32) -> f32 {
-    let c = clamp(k, 0.0, 1.0);
-    let beat = floor(time * GLITCH_RATE + h * 7.0);
-    return step(c * c * 0.7, hash2(vec2<f32>(beat * 2.3 + 1.0, h * 57.1)));
-}
-
-/** `a` dissolving where it stands, `k` of the way to gone: blinking, then shrinking in steps. */
+/** `a` dissolving where it stands, `k` of the way to gone: shrinking in steps (no blinking: owner, 2026-12-26). */
 fn dissolved(a: Alive, k: f32, h: f32, time: f32) -> Alive {
     var out = a;
     let c = clamp(k, 0.0, 1.0);
-    out.scale *= (1.0 - floor(smoothstep(0.5, 1.0, c) * 4.0) / 4.0) * mix(1.0, blinkOf(c, h, time), step(0.2, c));
+    out.scale *= 1.0 - floor(smoothstep(0.5, 1.0, c) * 4.0) / 4.0;
     out.glitch = max(out.glitch, c);
     return out;
 }
@@ -230,7 +198,6 @@ fn collapsed(a: Alive, t: f32, h: f32, time: f32) -> Alive {
     let fallen = t - FALL_WARN;
     if (fallen <= 0.0) {
         let k = t / FALL_WARN;
-        out.scale *= mix(1.0, blinkOf(k * 0.6, h, time), step(0.3, k));
         out.glitch = max(out.glitch, k);
         return out;
     }
@@ -324,7 +291,6 @@ fn sucked(a: Alive, t: f32, h: f32, time: f32) -> Alive {
     }
     if (t <= PIT_WARN) {
         let k = t / PIT_WARN;
-        out.scale *= blinkOf(k * 0.8, h, time);
         out.glitch = max(out.glitch, k);
         return out;
     }

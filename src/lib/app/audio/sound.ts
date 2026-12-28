@@ -202,6 +202,7 @@ class SoundDirector extends Lifecycle {
             events.on('world.lightning', () => audio.play('thunder', thunderAfter())),
             events.on('city.trainPassed', ({ from }) => void audio.passing(from)),
             events.on('city.lurked', () => audio.play('lurk')),
+            events.on('city.roared', () => audio.play('roar')),
             events.on('city.blast', () => audio.play('blast')),
             // the first walk: he looks round (horror), something draws you off, he is nearer (a beat, more of them the nearer), a glitch seen
             events.on('walk.held', ({ held }) => audio.setStalked(held)),

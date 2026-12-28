@@ -78,3 +78,6 @@ export const attacksAt = (falling: number | undefined, outcomes: readonly (Outco
     });
     return { lash, hurl };
 };
+
+/** Whether any stretch of the street has begun to fall away behind you (`falls`: each stretch's clock, none before it goes). */
+export const behindGone = (falls: readonly (number | undefined)[]) => falls.some((f) => f !== undefined && f > 0);

@@ -140,6 +140,7 @@
         threats: [],
         alerts: [],
         glitch: 0,
+        chased: false,
         radar: [],
         cursor: { x: 50, y: 50 },
         tracking: undefined
@@ -281,6 +282,7 @@
         <Visor
             {sees}
             {slowed}
+            reduced={settings.reducedMotion}
             signal={$watcher.integrity}
             max={RULES.maxIntegrity}
             ghost={$watcher.ghost}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BONES, kneeOf, LEG_HOLD, LEG_LASTS, LEG_MOVES, LegActor, legPose, legSeen, legShown, STANCES, type LegMoveName } from './legs';
+import { BONES, kneeOf, LEG_HOLD, LEG_LASTS, LEG_MOVES, LegActor, legPose, legSeen, legShown, STANCES, turnedAway, type LegMoveName } from './legs';
 import { armsLens } from './pose';
 
 const SIZES = [16 / 9, 390 / 780];
@@ -29,6 +29,22 @@ describe('your legs', () => {
         expect(seen(name, share)).toBe(true);
         // and are gone again once it is over
         expect(at(name, 1)).toEqual(legPose('right', {}));
+    });
+
+    it('show in a hop, both legs together, on either shape of view', () => {
+        expect(seen('hop', 0.35, 'left')).toBe(true);
+        expect(seen('hop', 0.55, 'right')).toBe(true);
+        expect(at('hop', 1)).toEqual(legPose('right', {}));
+    });
+
+    it('go together in a hop and a slide: both knees up as one, both boots out as one, neither wide of the body (Mirror’s Edge, owner 2026-12-28)', () => {
+        for (const name of ['hop', 'slide'] as const)
+            for (const u of [0.2, 0.4, 0.6, 0.8]) {
+                const [left, right] = [at(name, u, 'left'), at(name, u, 'right')];
+                expect(left.shin.origin[1]).toBeCloseTo(right.shin.origin[1], 5);
+                expect(left.boot.origin[2]).toBeCloseTo(right.boot.origin[2], 5);
+                expect(Math.abs(left.boot.origin[0])).toBeLessThan(0.6);
+            }
     });
 
     it('keeps each bone its length, the knee bent forward', () => {
@@ -145,5 +161,28 @@ describe('the boots in the fall', () => {
                 expect(boot.z[2], `${side} toe at ${t}`).toBeGreaterThan(0.5);
                 expect(boot.y[1], `${side} top at ${t}`).toBeGreaterThan(0.3);
             }
+    });
+});
+
+describe('your legs, with the head turned away from the body', () => {
+    const slide = (side: 'left' | 'right' = 'right') => at('slide', 0.5, side);
+
+    it('stay put while the head looks round: they swing to the right of the view, and out of it looking back', () => {
+        const body = slide();
+        expect(turnedAway(body, 0)).toBe(body);
+        const aside = turnedAway(body, 0.5);
+        expect(aside.boot.origin[0]).toBeGreaterThan(body.boot.origin[0]);
+        for (const aspect of SIZES) {
+            expect(legSeen(body, armsLens(aspect), aspect)).toBe(true);
+            expect(legSeen(turnedAway(body, Math.PI), armsLens(aspect), aspect)).toBe(false);
+        }
+        // and are back in view once the head is round again
+        expect(turnedAway(turnedAway(body, 2), -2).boot.origin[2]).toBeCloseTo(body.boot.origin[2], 6);
+    });
+
+    it('keep their size as they turn', () => {
+        const body = slide('left');
+        const turned = turnedAway(body, 1.2);
+        expect(dist(turned.boot.origin, turned.shin.origin)).toBeCloseTo(dist(body.boot.origin, body.shin.origin), 6);
     });
 });

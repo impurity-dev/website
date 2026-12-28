@@ -20,7 +20,8 @@ fn glyph(cell: vec2<f32>, local: vec2<f32>, seed: f32) -> f32 {
 @fragment
 fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let ratio = clamp(input.vData.x / shaderUniforms.look.x, 0.0, 1.0);
-    let gone = clamp((1.0 - ratio) * 3.0 + shaderUniforms.look.y, 0.0, 1.0);
+    // the whole body is code from the first frame (no steel to turn green), the cubes only wearing thinner
+    let gone = clamp(0.9 + (1.0 - ratio) * 3.0 + shaderUniforms.look.y, 0.0, 1.0);
     let body = mix(STEEL * 0.22, BRICK * 0.6, step(0.6, input.vData.y));
 
     // the face being seen, as a flat grid of cells: columns of the code, a few cells high

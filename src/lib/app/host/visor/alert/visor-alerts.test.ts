@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Alerts } from './visor-alerts';
+import { Alerts, FRITZ } from './visor-alerts';
 
 describe('Alerts', () => {
     it('keeps an alert for its seconds and then lets it go', () => {
@@ -32,6 +32,17 @@ describe('Alerts', () => {
 
         expect(middle).toBeGreaterThan(0.9);
         expect(end).toBeLessThan(middle);
+        expect(alerts.glitch).toBe(0);
+    });
+
+    it('is on the fritz whenever it is locked on the mouth, worse than for anything else it cannot lock, and clear once it lets go', () => {
+        const alerts = new Alerts();
+        alerts.track([4, 5, 6]);
+        const other = alerts.glitch;
+        alerts.track([4, 5, 6], undefined, undefined, true);
+        expect(alerts.glitch).toBe(FRITZ);
+        expect(FRITZ).toBeGreaterThan(other);
+        alerts.step(0.3);
         expect(alerts.glitch).toBe(0);
     });
 

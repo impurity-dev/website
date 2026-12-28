@@ -14,7 +14,7 @@ import { ARCADE, ARCADE_ROOM, AXIS, FLOOR, GATE, HALF, RAIL, streetPoint, WIDER 
 import { ALLEY } from '#lib/visit/street/plunge/plunge';
 import { CHASE_EDGE, LEGS } from '#lib/visit/street/ways/street-chase';
 import { ARCHES, GANTRY, QUARTER, ROW } from './quarter';
-import { ESCAPE, ROOFS, SHED } from '#lib/visit/street/buildings/roofs';
+import { ESCAPE, ROOFS, SHED, SPREAD } from '#lib/visit/street/buildings/roofs';
 import { TRAIN } from '#lib/visit/street/ways/train';
 import { GREAT } from '#lib/visit/street/plunge/mouth';
 
@@ -26,6 +26,8 @@ export const ALIVE = {
     from: ARCADE.s,
     speed: 12,
     ramp: 3,
+    /** Where the red begins, `[along, across, up]`: the mouth that bursts out over the arcade's doors, from which it ripples out in every direction (`aliveCrest`). */
+    mouth: [286, 0, 22],
     /** How high the ground heaves once it is alive. */
     heave: 0.9,
     /** What counts as ground: inside the street's walls and under this. */
@@ -107,29 +109,17 @@ export const releaseAt = (top: number, s: number, y: number, jitter: number) => 
 export const droppedBy = (t: number) => (t <= FALL.warn ? 0 : FALL.yank * (t - FALL.warn) + 0.5 * FALL.g * (t - FALL.warn) ** 2);
 
 /**
- * A person turning, trying to hold their form (the shader's `glitchOf`): jolted out of place
- * `rate` times a second, by whole steps of `step`, as far as `reach`. The city itself only
- * blinks at that rate, where it stands.
+ * The glitch of people, the pack, the mouths and the torn city is one pulse climbing them
+ * (`chunks/wave.wgsl`): one every `every` seconds, taking `run` to climb, `reach` how far it leans
+ * the cubes it passes. Smooth: nothing beats, blinks or tears.
  */
-export const GLITCH = { rate: 3, step: 0.375, reach: 1.4 } as const;
-
-/** The overrun's ripples and heartbeat (`town.fragment.wgsl`): cycles a second; the beat is two bumps a cycle. */
-export const RIPPLE = { hz: 1, heart: 1.2 } as const;
+export const WAVE = { every: 8, run: 5, reach: 0.5 } as const;
 /** The most a surface may change in brightness a second (no strobing). */
 export const FLICKER_MOST = 3;
 
-/**
- * The picture tearing as the city breaks: `rate` times a second there is a chance (`chance`) of a
- * burst `long` of that slot, in which some of `bands` bands of the screen are thrown aside by up
- * to `shift` of its width.
- */
+/** How hard the city's wave runs as it breaks (`tearOf`). */
 export const TEAR = {
-    rate: 2,
-    chance: 0.4,
-    long: 0.22,
-    bands: 11,
-    shift: 0.09,
-    /** With all the signal the city can take lost, how many times as often it tears. */
+    /** With all the signal the city can take lost, how many times as strong it runs. */
     strained: 2.2
 } as const;
 
@@ -232,7 +222,7 @@ export const PIT = {
     s0: QUARTER.s0 - 1,
     s1: QUARTER.s1 - 1.5,
     high: FLOOR + 22,
-    middle: { u: -58 - WIDER, s: 56 },
+    middle: { u: -58 - WIDER, s: 56 + SPREAD / 2 },
     speed: 16,
     warn: 0.3,
     yank: 8,
@@ -242,6 +232,15 @@ export const PIT = {
     jitter: 0.4,
     wind: 3
 } as const;
+
+/**
+ * Whether the eyes at `u` across, `s` along are over the second roof (`ROOFS.next`) or beyond the gap to the third: you have
+ * left the first roof's still air, and the quarter wakes (plan 07).
+ */
+export const landedOnSecond = (u: number, s: number) => u > ROOFS.next.u0 + 1 || s < ROOFS.edge.s1 + 1;
+
+/** Whether nothing moves because of the mouth yet: on the climb, and on the first roof until the pit has begun (`pit`, seconds since it did). */
+export const quietAt = (beat: string | undefined, pit: number | undefined) => beat === 'chase4' || (beat === 'chase5' && pit === undefined);
 
 /**
  * What the pit leaves: the three buildings you are on (the climbed one with its fire escape and

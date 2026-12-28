@@ -142,7 +142,7 @@ class LookState extends State<LookNode, LookInput> {
 }
 
 /** How a look is going. */
-class LookMachine extends StateMachine<LookNode, LookInput> {
+class LookBackMachine extends StateMachine<LookNode, LookInput> {
     constructor(props: { body: LookBody }) {
         super({ id: 'looks', initial: 'normal', states: statesOf(NODES, (node) => new LookState({ node, body: props.body })) });
     }
@@ -167,14 +167,14 @@ export type LooksProps = {
 
 /** The arcade people's looks, as the street's world asks them. */
 export class Looks {
-    readonly machine: LookMachine;
+    readonly machine: LookBackMachine;
     private readonly body: LookBody;
 
     constructor(props: LooksProps) {
         const random = rng(props.seed);
         this.body = { since: 0, gap: Infinity, left: 0, person: undefined, stare: 1.5, reduced: props.reduced, noticedOnce: false, pending: false, random };
         this.body.left = Math.round(between(this.body, LOOK_TIMES.most));
-        this.machine = new LookMachine({ body: this.body });
+        this.machine = new LookBackMachine({ body: this.body });
         this.machine.start();
         // the first begins a little after the walk lets them
         this.body.gap = between(this.body, LOOK_TIMES.first);

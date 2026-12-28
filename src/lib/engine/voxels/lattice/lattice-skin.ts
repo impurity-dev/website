@@ -281,7 +281,22 @@ export class LatticeSkin extends Lifecycle {
     setTear = (strength: number) => setShaderFloat(this.material, 'tear', strength);
 
     /** Which of its mouths burst out last, and how long ago: those before it are out, none after. */
-    setBurst = (mouth: number, seconds: number) => setShaderUniform(this.material, 'burst', [mouth, seconds, 0, 0]);
+    setBurst = (mouth: number, seconds: number) => {
+        this.burst = [mouth, seconds];
+        this.sendBurst();
+    };
+
+    /** The burst's two numbers as last told, and the pursuing mouth's: how far along the street it is moved, and whether it is hidden. */
+    private burst: [number, number] = [0, 0];
+    private pursuit: [number, number] = [0, 0];
+    private sendBurst = () => setShaderUniform(this.material, 'burst', [...this.burst, ...this.pursuit]);
+
+    /** The mouth that pursues you is moved `shift` along the street from over the arcade's doors (0: where it stands), or hidden. */
+    setPursuit = (shift: number, hidden: boolean) => {
+        if (this.pursuit[0] === shift && this.pursuit[1] === +hidden) return;
+        this.pursuit = [shift, +hidden];
+        this.sendBurst();
+    };
 
     /** Holds its mouths still, for when less motion is asked for. */
     holdStill = () => setShaderFloat(this.material, 'gnash', 0);

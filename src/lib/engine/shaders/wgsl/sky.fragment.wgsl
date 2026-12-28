@@ -115,6 +115,94 @@ fn bolt(x: f32, h: f32, seed: f32) -> f32 {
     return light * smoothstep(0.42, 0.28, h);
 }
 
+/** How far under the rim of the canyon its floor is, the width of one terrace, and how many steps lead down to it. */
+const CANYON_DEEP: f32 = 150.0;
+const CANYON_STEP: f32 = 15.0;
+const CANYON_TERRACES: f32 = 9.0;
+
+/** The canyon's floor at `p` (across, along): terraces stepping down to a winding gorge, the lip of each torn ragged. */
+fn canyonLevel(p: vec2<f32>) -> f32 {
+    let w = abs(p.x + 38.0 * sin(p.y * 0.011) + 14.0 * sin(p.y * 0.037));
+    let rag = skyHash(vec2<f32>(floor(p.y / 11.0), floor(w / CANYON_STEP))) * 4.5;
+    let terrace = floor(max(w - rag, 0.0) / CANYON_STEP);
+    return -CANYON_DEEP + min(terrace, CANYON_TERRACES) * (CANYON_DEEP / CANYON_TERRACES - 0.1);
+}
+
+/** A crackle across a wall: a jagged line along `q` (along, up), alive only where `seed` says. */
+fn wallArc(q: vec2<f32>, seed: f32) -> f32 {
+    let at = floor(q.x / 70.0);
+    if (skyHash(vec2<f32>(at, seed)) < 0.72) {
+        return 0.0;
+    }
+    let mid = -CANYON_DEEP * (0.15 + 0.7 * skyHash(vec2<f32>(at, seed + 4.0)));
+    let off = abs(q.y - mid - boltJag(q.x * 0.21, seed + at) * 14.0 - boltJag(q.x * 0.9, seed + at + 2.0) * 3.0);
+    return smoothstep(0.9, 0.15, off) + exp(-off * 0.35) * 0.25;
+}
+
+/**
+ * The canyon the street fell into: terraces of dark voxel stone stepping down a hundred and fifty
+ * metres to a winding gorge, each wall banded in strata with heat in the seams, lightning
+ * crawling across the ledges and forking up out of the depths, a snow of static over it.
+ * `dir` points down; `time` is stepped slowly so the static and the arcs never strobe.
+ */
+fn chasmOf(dir: vec3<f32>, time: f32, jitter: f32) -> vec3<f32> {
+    let down = max(-dir.y, 0.05);
+    let beat = floor(time * 1.4 * jitter);
+    let strike = step(0.55, skyHash(vec2<f32>(beat, 3.0))) * jitter;
+    let tick = floor(time * 2.0 * jitter);
+    var col = vec3<f32>(0.012, 0.0, 0.006);
+
+    // march the ray down into it, coarser the farther it goes
+    var t = 1.0;
+    var before = vec3<f32>(0.0);
+    for (var i = 0; i < 72; i++) {
+        let p = dir * t;
+        let ground = canyonLevel(p.xz);
+        if (p.y < ground) {
+            let wall = abs(canyonLevel(before.xz) - ground) > 0.5;
+            let terrace = floor((ground + CANYON_DEEP) / 16.0);
+            let tone = 0.4 + 0.6 * skyHash(vec2<f32>(terrace, 1.0));
+            var body = vec3<f32>(0.045, 0.006, 0.014) * tone;
+            if (wall) {
+                // strata: bands of rock, a seam of heat between them
+                let band = p.y / 4.5;
+                body *= 0.55 + 0.9 * skyHash(vec2<f32>(floor(band), terrace));
+                body += vec3<f32>(0.5, 0.03, 0.02) * (1.0 - smoothstep(0.0, 0.08, fract(band))) * (0.3 + 0.7 * skyHash(vec2<f32>(floor(band), terrace + 9.0)));
+                // lightning crawling across it, stepped, lighting the rock it touches
+                let along = p.x * 0.7 + p.z * 0.7;
+                body += vec3<f32>(0.8, 0.88, 1.0) * wallArc(vec2<f32>(along, p.y), tick) * 1.6 * jitter;
+            } else {
+                // the top of a ledge: a grid of cubes, a thread of heat at each join
+                let cell = fract(p.xz / 3.0);
+                let edge = min(min(cell.x, 1.0 - cell.x), min(cell.y, 1.0 - cell.y));
+                body += vec3<f32>(0.4, 0.03, 0.02) * (1.0 - smoothstep(0.02, 0.07, edge)) * (0.2 + 0.5 * skyHash(floor(p.xz / 3.0)));
+            }
+            // a strike lights the whole of it, the nearer the more
+            body *= 1.0 + strike * 3.0 * exp(-t * 0.006);
+            // far down and far off it closes into a red murk
+            let murk = 1.0 - exp(-t * 0.0045);
+            col = mix(body, vec3<f32>(0.06, 0.004, 0.012), murk);
+            break;
+        }
+        before = p;
+        t += 2.0 + t * 0.045;
+    }
+
+    // lightning forking up out of the depths, a few times in ten seconds, held for a beat
+    let bearing = skyHash(vec2<f32>(beat, 7.0)) * 6.2832;
+    let across = atan2(dir.z, dir.x) - bearing;
+    let wrap = abs(fract(across / 6.2832 + 0.5) - 0.5) * 6.2832;
+    let trunk = boltJag(-dir.y * 30.0, beat) * 0.1 + boltJag(-dir.y * 90.0, beat + 3.0) * 0.03;
+    let far = abs(wrap - 0.4 - trunk);
+    let fork = (smoothstep(0.012, 0.002, far) + exp(-far * 22.0) * 0.25) * strike * smoothstep(0.0, 0.3, down);
+    col += vec3<f32>(0.85, 0.9, 1.0) * fork * 2.0 + vec3<f32>(0.5, 0.08, 0.1) * strike * 0.12;
+    // the static, a coarse snow over all of it, stepped, never faster than a few a second
+    let snow = skyHash(floor(dir.xz / down * 90.0) + vec2<f32>(floor(time * 2.5 * jitter), 1.0));
+    col += vec3<f32>(0.5, 0.5, 0.55) * step(0.93, snow) * 0.35 * jitter + vec3<f32>(0.03) * snow * jitter;
+    // up toward the horizon it closes into the dark of the smog
+    return col * smoothstep(0.0, 0.22, down);
+}
+
 @fragment
 fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let dir = normalize(input.vDirection);
@@ -182,6 +270,12 @@ fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let across = atan2(flat.y * strike.x - flat.x * strike.y, dot(flat, strike.xy));
         let fork = bolt(across, dir.y, strike.w) * strike.z * (1.0 - shade * 0.6);
         col += BOLT_COLOR * fork * 2.6 * shaderUniforms.calm;
+    }
+
+    // looking down, with the street falling: a chasm instead of more sky
+    if (dir.y < 0.0 && shaderUniforms.chasm > 0.001) {
+        let lip = smoothstep(0.0, -0.06, dir.y) * shaderUniforms.chasm;
+        col = mix(col, chasmOf(dir, time, shaderUniforms.jitter), lip);
     }
 
     let beyond = scene.vEyePosition.xyz + dir * BANK_FAR * 4.0;

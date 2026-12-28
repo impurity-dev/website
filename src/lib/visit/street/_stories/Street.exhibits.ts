@@ -1,4 +1,4 @@
-/** Street pieces alone: the portal's rift and the great mouth's throat. */
+/** Street pieces alone: the portal's rift, the great mouth's throat, the mouth that gnashes after you, the tentacle people and the critters. */
 import type { Pose } from '#lib/engine/cameras/director';
 import { controlsFor, hexOf, rgbOf, type Control } from '#lib/_storybook/stage/controls';
 import { onPlinth, type Exhibit } from '#lib/_storybook/stage/plinth';
@@ -7,6 +7,15 @@ import { critters } from '#lib/visit/street/folk/critters';
 import { RIFT } from '#lib/visit/street/fx/fall';
 import { RiftDisc } from '#lib/visit/street/fx/rift';
 import { Throat, throatMatrix } from '#lib/visit/street/plunge/throat';
+import { FigureSwarm, type Stance } from '#lib/engine/voxels/figures/jointed-figures';
+import { personFigure } from '#lib/engine/voxels/figures/person';
+import { LatticeSkin } from '#lib/engine/voxels/lattice/lattice-skin';
+import { Blocks, packBlocks } from '#lib/engine/voxels/town';
+import { personStance } from '#lib/visit/street/folk/folk';
+import { turnedFigure, writhe } from '#lib/visit/street/folk/turned';
+import { FLOOR, STREET_FRAME } from '#lib/visit/street/layout';
+import { mouthBlocks, MOUTHS } from '#lib/visit/street/plunge/mouth';
+import { chaserLook } from '#lib/visit/street/ways/chasers';
 
 const LOOP = 10;
 const classOf = controlsFor('class');
@@ -121,4 +130,83 @@ const critter = onPlinth(
     { thing: 'MoverSwarm', controls: critterControls }
 );
 
-export const streetExhibits: readonly Exhibit[] = [rift, throat, critter];
+/** The four forms of the tentacle people (a halo, a maw, arms, a hump): the first four of the pack, side by side, as they run and whip. */
+const PEOPLE_LOOKS = [0, 1, 2, 3].map(chaserLook);
+const peopleControls: readonly Control[] = [
+    classOf.number('whip', 0.6, [0, 1], 'How hard their tentacles whip at you, 0 (as they run) to 1 (a fight coming for you): `Chaser.whip`.', {
+        on: 'writhe(figure, angles, time, seed, reach)',
+        live: true
+    }),
+    classOf.number('speed', 26, [0, 34], 'How fast they run, in units a second: `PACK.speed` to `PACK.fastest`.', { on: 'personStance(look, { speed })', live: true }),
+    showcase.number('spacing', 7, [3, 14], 'How far apart the four stand (not on the class).', {})
+];
+
+const tentaclePeople = onPlinth(
+    'tentacle-people',
+    'Tentacle people',
+    ({ scene, shaders, voxels }, v) => {
+        const figures = PEOPLE_LOOKS.map((look) => turnedFigure(personFigure(look), look));
+        const spacing = Number(v.spacing);
+        const at = (i: number): [number, number, number] => [(i - (PEOPLE_LOOKS.length - 1) / 2) * spacing, 0, 0];
+        let time = 0;
+        let walked = 0;
+        const stances = (): Stance[] =>
+            PEOPLE_LOOKS.map((look, i) => {
+                const { angles, lift } = personStance(look, { walked, speed: Number(v.speed), time, glance: 0 });
+                const whip = Number(v.whip);
+                return {
+                    at: at(i),
+                    facing: [0, -1],
+                    lift,
+                    angles: writhe(figures[i], angles, time, look.seed, 1 + whip * 1.4 * (0.5 + 0.5 * Math.sin(time * 11 + look.seed * 9))),
+                    turn: 1,
+                    glitch: 0
+                };
+            });
+        const swarm = new FigureSwarm({ scene, shaders, voxels, name: 'exhibit-tentacle-people', figures, stances: stances() });
+        return {
+            update: (dt) => {
+                time += dt;
+                walked += dt * Number(v.speed);
+                swarm.update(dt, stances());
+            },
+            dispose: swarm.dispose
+        };
+    },
+    { position: [0, 7, -26], target: [0, 4, 0] },
+    { thing: 'writhe', controls: peopleControls }
+);
+
+/** The mouth that gnashes after you, over the arcade's doors, out and gnashing, tentacles and all, close. */
+const maw = MOUTHS[1];
+const mawControls: readonly Control[] = [
+    classOf.boolean('gnash', true, 'Whether the jaws work: off, `LatticeSkin.holdStill()` (less motion), the teeth stay as they stand.', { on: 'LatticeSkin.holdStill()' })
+];
+const mawEye = STREET_FRAME.at(maw.at);
+const mawOut = STREET_FRAME.at(maw.at.map((v, i) => v + maw.facing[i] * maw.radius * 3.4) as [number, number, number]);
+
+const gnashing = onPlinth(
+    'mouth-gnash',
+    'Mouth, gnashing',
+    ({ scene, shaders, voxels }, v) => {
+        const blocks = new Blocks({ origin: [0, FLOOR, 0] });
+        mouthBlocks(blocks, 1);
+        const skin = new LatticeSkin({
+            scene,
+            shaders,
+            voxelManager: voxels,
+            cells: packBlocks(blocks.out, STREET_FRAME),
+            accent: [1, 0.04, 0.07],
+            name: 'exhibit-mouth-gnash',
+            shader: 'town'
+        });
+        // burst out already, and held where it hangs over the arcade
+        skin.setBurst(1, 1000);
+        if (!v.gnash) skin.holdStill();
+        return skin;
+    },
+    { position: mawOut, target: mawEye },
+    { thing: 'LatticeSkin', controls: mawControls }
+);
+
+export const streetExhibits: readonly Exhibit[] = [rift, throat, critter, tentaclePeople, gnashing];

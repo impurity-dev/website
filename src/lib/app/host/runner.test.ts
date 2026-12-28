@@ -135,6 +135,7 @@ describe('the head and what is typed', () => {
             ...createController(),
             gesture: vi.fn(),
             husks: vi.fn(),
+            pursued: vi.fn(),
             glance: vi.fn(),
             armAct: vi.fn(),
             ping: vi.fn()
@@ -187,6 +188,7 @@ describe('the world and the opening', () => {
             ...createController(),
             gesture: vi.fn(),
             husks: vi.fn(),
+            pursued: vi.fn(),
             setStation: vi.fn(),
             direct: vi.fn(),
             glanceWithin: vi.fn(),
@@ -229,7 +231,8 @@ describe('the world and the opening', () => {
             station: 'booth',
             regard: 'jukebox',
             beat: 'arcade',
-            husks: []
+            husks: [],
+            pursued: { type: 'pursued', phase: 'shut', gap: 40, closing: 0, shown: false }
         });
         expect(controller.beat).toHaveBeenCalledWith('arcade');
         expect(controller.setStation).toHaveBeenCalledWith('arcade:booth');
@@ -239,7 +242,8 @@ describe('the world and the opening', () => {
             station: 'door',
             regard: undefined,
             beat: 'leave',
-            husks: []
+            husks: [],
+            pursued: { type: 'pursued', phase: 'shut', gap: 40, closing: 0, shown: false }
         });
         expect(street.controller.beat).toHaveBeenCalledWith('leave');
         expect(street.controller.setStation).toHaveBeenCalledWith('door');

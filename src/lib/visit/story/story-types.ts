@@ -100,7 +100,15 @@ export type StoryFact =
      */
     | { type: 'hurled'; way: ChaseWay | undefined; id: number; slot: number; kind: HurlKind; word: string; phase: DodgePhase; seconds: number }
     /** What is coming at you now (none: nothing): the processes in `slots`, and the seconds until it lands. */
-    | { type: 'incoming'; slots: readonly number[]; kind: ThreatKind; seconds: number };
+    | { type: 'incoming'; slots: readonly number[]; kind: ThreatKind; seconds: number }
+    /**
+     * The mouth that pursues you (`MOUTH-*`): what it is doing, how far behind you it is, how fast that closes
+     * (0: not closing), and whether it is drawn over the street (`MouthPhase`, `visit/story/chase/chase-mouth.ts`).
+     */
+    | { type: 'pursued'; phase: PursuedPhase; gap: number; closing: number; shown: boolean; running?: boolean };
+
+/** What the pursuing mouth is doing. */
+export type PursuedPhase = 'shut' | 'opening' | 'gnashing' | 'gaining' | 'lookback' | 'hidden' | 'returning' | 'gone';
 
 /** Where the opening has you, for whoever comes in late (the world, built after it began). */
 export type Where = {
@@ -111,6 +119,8 @@ export type Where = {
     beat: BeatId | undefined;
     /** The turned, as processes, if there are any now. */
     husks: readonly Husk[];
+    /** The mouth that pursues you, as last told. */
+    pursued: Extract<StoryFact, { type: 'pursued' }>;
 };
 
 /** Where the opening has got to: at one of its beats, or over. */

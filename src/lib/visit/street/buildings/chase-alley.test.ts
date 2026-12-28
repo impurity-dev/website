@@ -12,6 +12,13 @@ const blocks = (() => {
 const inside = blocks.filter((b) => b.at[0] > ALLEY.u0 && b.at[0] < ALLEY.u1);
 
 describe('the chase’s alley', () => {
+    it('is wide: at least 8 between its walls (plan 07), and rich in detail', () => {
+        expect(ALLEY.south - ALLEY.north).toBeGreaterThanOrEqual(8);
+        expect(ALLEY.s).toBeCloseTo((ALLEY.north + ALLEY.south) / 2);
+        expect(inside.length).toBeGreaterThan(700);
+        expect(inside.filter((b) => b.material === Material.Cool || b.material === Material.Glass).length).toBeGreaterThan(20);
+    });
+
     it('closes in overhead: something over the way along most of it', () => {
         let covered = 0;
         let all = 0;

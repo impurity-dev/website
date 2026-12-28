@@ -13,7 +13,7 @@ import type { townHolograms } from '#lib/visit/street/signage/street-holograms';
 import type { trainPanes } from '#lib/visit/street/fx/street-glass';
 import { SteamEmitter } from '#lib/engine/effects/particles/steam';
 import { LatticeSkin } from '#lib/engine/voxels/lattice/lattice-skin';
-import { posedStances } from '#lib/engine/voxels/figures/person';
+import { personFigure, posedStances } from '#lib/engine/voxels/figures/person';
 import { passengerFigures, PASSENGERS } from '#lib/visit/street/folk/passengers';
 import { PEOPLE } from '#lib/visit/street/folk/people';
 import { townCars } from '#lib/visit/street/ways/traffic';
@@ -35,6 +35,17 @@ import { Throat } from '#lib/visit/street/plunge/throat';
 import { riftAt } from '#lib/visit/street/fx/fall';
 import { DebrisEmitter } from '#lib/engine/effects/particles/debris';
 import { Dissolve } from '#lib/engine/effects/particles/shot-dissolve';
+import { Rising, risingMovers } from '#lib/visit/street/plunge/rising';
+import { Pursuer } from '#lib/visit/street/fx/pursuer';
+import { tableOf } from '#lib/core/data/table';
+import { CREW, CREW_WHO, type CrewWho } from '#lib/visit/street/crew/crew';
+import { Crew } from '#lib/visit/street/crew/crew-fx';
+
+/** What the mouth that pursues turns the city to as it eats it: an ember, over-bright for the bloom (never the deck's green). */
+const MAW_COLOUR = [1.5, 0.3, 0.08] as const;
+
+/** What each helper's laser takes turns to (over-bright, for a shader): VESPER's orange, ORIN's blue. */
+const CREW_DISSOLVE: Readonly<Record<CrewWho, readonly [number, number, number]>> = { vesper: [1.6, 0.75, 0.1], orin: [0.1, 0.8, 1.7] };
 import { TargetField } from '#lib/engine/effects/surface/target-field';
 import { RiftDisc } from '#lib/visit/street/fx/rift';
 import { SIGNS, STALL_STEAM, CAFE_STEAM, CUP_STEAM } from './street';
@@ -52,6 +63,8 @@ export type StreetParts = {
     crowd: FigureSwarm;
     regulars: FigureSwarm;
     chasers: FigureSwarm;
+    /** VESPER and ORIN above you in the chase, and their lasers. */
+    crew: Crew;
     life: MoverSwarm;
     moments: MoverSwarm;
     /** What is thrown at you on the runs: the one in the air drawn. */
@@ -59,6 +72,8 @@ export type StreetParts = {
     /** What may be thrown, each with the mover of its flight. */
     hurlMovers: ReturnType<typeof hurlMovers>;
     plunge: MoverSwarm;
+    /** The tentacles, eyes and mouths that come up out of the chasm. */
+    rising: Rising;
     adverts: Holograms;
     screens: Screens;
     vents: SteamEmitter[];
@@ -68,6 +83,10 @@ export type StreetParts = {
     debris: DebrisEmitter;
     /** What the shot takes, eaten away in the beam's colour. */
     dissolve: Dissolve;
+    /** What a helper's laser takes: the same dissolve, VESPER's in orange and ORIN's in blue. */
+    crewDissolve: Readonly<Record<CrewWho, Dissolve>>;
+    /** The mouth that pursues you (`MOUTH-*`): told by the story where it is, it follows you along the street, eating the city in its own colour. */
+    pursuer: Pursuer;
     /** What the visor has hold of, outlined in the world: scanned or attacked. */
     marks: TargetField;
     holograms: Holograms;
@@ -196,6 +215,26 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
     });
     chasers.skin.setActive(false);
     own(chasers);
+    const crewSwarm = new FigureSwarm({
+        scene,
+        shaders,
+        voxels,
+        name: 'crew',
+        figures: CREW_WHO.map((who) => personFigure(CREW[who].look)),
+        stances: CREW_WHO.map(() => ({ at: [0, -50, 0], facing: [0, 1], hidden: true }) as Stance),
+        accent: [1, 0.7, 0.35],
+        calm: [1, 0.7, 0.35]
+    });
+    crewSwarm.skin.setActive(false);
+    own(crewSwarm);
+    const crew = new Crew({
+        swarm: crewSwarm,
+        beams: {
+            vesper: own(new Beam({ scene, shaders, name: 'crew-vesper', tint: CREW.vesper.tint })),
+            orin: own(new Beam({ scene, shaders, name: 'crew-orin', tint: CREW.orin.tint }))
+        },
+        steady: steadyLight
+    });
     const life = new MoverSwarm({
         scene,
         shaders,
@@ -222,12 +261,17 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         shaders,
         voxels,
         name: 'street-hurls',
-        movers: thrownMovers.map((m) => m.mover),
+        // (a flier's bolt is a mover of its own after all of them, so every slot keeps its number)
+        movers: [...thrownMovers.map((m) => m.mover), ...thrownMovers.flatMap((m) => (m.bolt ? [m.bolt] : []))],
         accent: ANGRY,
         calm: CALM
     });
     hurls.skin.setActive(false);
     own(hurls);
+    const rising = new MoverSwarm({ scene, shaders, voxels, name: 'street-rising', movers: risingMovers(), accent: ANGRY, calm: CALM });
+    rising.skin.setActive(false);
+    own(rising);
+    const risen = new Rising(rising);
     const plunge = new MoverSwarm({
         scene,
         shaders,
@@ -293,6 +337,15 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
     own(debris);
     const dissolve = new Dissolve({ scene, shaders, capacity: 360, reduced: props.steadyLight });
     own(dissolve);
+    const crewDissolve = tableOf(CREW_WHO, (who) => {
+        const taken = new Dissolve({ scene, shaders, capacity: 160, reduced: props.steadyLight, colour: CREW_DISSOLVE[who] });
+        own(taken);
+        return taken;
+    });
+    const eaten = new Dissolve({ scene, shaders, capacity: 200, reduced: props.steadyLight, colour: MAW_COLOUR });
+    own(eaten);
+    const blasts = new DebrisEmitter({ scene, shaders, capacity: 96 });
+    own(blasts);
     const marks = new TargetField({ scene, shaders });
     own(marks);
     const holograms = new Holograms({
@@ -367,11 +420,13 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         crowd,
         regulars,
         chasers,
+        crew,
         life,
         moments,
         hurls,
         hurlMovers: thrownMovers,
         plunge,
+        rising: risen,
         adverts,
         screens,
         vents,
@@ -380,6 +435,8 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         doorGlass,
         debris,
         dissolve,
+        crewDissolve,
+        pursuer: new Pursuer({ skin, eaten, blasts, steady: steadyLight }),
         marks,
         holograms,
         steam,

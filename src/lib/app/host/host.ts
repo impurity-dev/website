@@ -25,7 +25,23 @@ import { applyTheme, isBeatable, isFocusable, isPingable, isQuiet, isSpeaker, is
 import { FrameSystems, SYSTEMS } from './frame-systems';
 import { buildWorld, type WorldAssets } from './world-build';
 import { worldToScreen } from '#lib/engine/scene/framing';
-import { DODGE_MOVES, DODGE_SECONDS, HURL_KINDS, Walk, WALK_SEED, WRECK_WAY, type ChaseWay, type HurlKind, type HurlPhase, type Husk, type Regard } from '#lib/visit/street';
+import {
+    DODGE_MOVES,
+    crewPoints,
+    WAY_AIMS,
+    DODGE_SECONDS,
+    MOUTH_TIMES,
+    HURL_KINDS,
+    Walk,
+    WALK_SEED,
+    WRECK_WAY,
+    type ChaseWay,
+    type HurlKind,
+    type HurlPhase,
+    type Husk,
+    type Pursued,
+    type Regard
+} from '#lib/visit/street';
 import { TUTORIAL, type ShotPhase, type ThreatKind } from '#lib/visit/story';
 import { BASE_FOV } from '#lib/engine/scene/transition';
 import { Player, type WristListener } from '#lib/player/world';
@@ -115,6 +131,11 @@ export class WorldHost extends HostBase {
     private turned: Mood = 'angry';
     /** The beat the opening is at (none: not running), for realms built after it was told. */
     private at: string | undefined;
+
+    /** Whether the chase is on (a beat `chase1` to `chase7`): the visor is red all through it. */
+    get chasing() {
+        return !!this.at?.startsWith('chase');
+    }
     readonly intro: Intro;
     /** The visitor: the camera, head, feet and arms. */
     readonly player: Player;
@@ -341,6 +362,8 @@ export class WorldHost extends HostBase {
     /** The shot moves on: the visor charges at the centre, and locks on what it is at. */
     shotted = ({ phase, seconds, slots, punch }: { phase: ShotPhase; seconds: number; slots: readonly number[]; punch: boolean }) => {
         this.shot = phase === 'idle' ? undefined : { phase, seconds, slots, punch };
+        // the eyes live the shot too: they brace as it charges, kick as it fires and settle (a cinematic)
+        if (phase === 'charging' && !punch) this.player.aim(seconds);
         if (!punch) this.log(shotLine(phase, this.husked.find((h) => h.slot === slots[0])?.pid));
     };
 
@@ -357,11 +380,11 @@ export class WorldHost extends HostBase {
     private sirenedAt = -Infinity;
 
     /** The visor is trying to lock on `at` (none: let go; `pid`: a process coming at you); the log says when it began and when it was lost. */
-    tracked = (at: Vec3Tuple | undefined, status?: 'null', pid?: number) => {
+    tracked = (at: Vec3Tuple | undefined, status?: 'null', pid?: number, fritz = false) => {
         const was = this.alerts.tracking !== undefined;
         const wasNull = this.alerts.trackStatus === 'null';
         const wasPid = this.alerts.trackedPid;
-        this.alerts.track(at, status, pid);
+        this.alerts.track(at, status, pid, fritz);
         // the danger siren once as the lock on something it cannot take begins
         if (at && !was && performance.now() - this.sirenedAt > SIREN_GAP) {
             this.sirenedAt = performance.now();
@@ -378,6 +401,14 @@ export class WorldHost extends HostBase {
     hurled = (hurled: { way: ChaseWay | undefined; id: number; slot: number; phase: HurlPhase; seconds: number }) => {
         this.street?.thrown.moved(hurled);
         if (hurled.phase === 'telling') this.alerted({ kind: 'warning', at: this.street?.thrown.at()?.from, seconds: Math.min(hurled.seconds, 1.6) });
+    };
+
+    /** The mouth that pursues you moves on (`MOUTH-*`): the street draws it; a mouth closing on you glitches the visor (`glitchedBy`). */
+    pursued = (pursued: Pursued) => {
+        // the look back at the turn is a cinematic of the eyes too
+        if (pursued.phase === 'lookback' && this.street?.parts.pursuer.phase !== 'lookback') this.player.lookBack(MOUTH_TIMES.look);
+        if (this.street) this.street.parts.pursuer.glance = this.player.lookBack;
+        this.street?.parts.pursuer.moved(pursued);
     };
 
     /** Something is coming at you (none in `slots`: nothing now): the visor points at it. */
@@ -465,6 +496,8 @@ export class WorldHost extends HostBase {
         if (!ways) this.player.parallax.release();
         this.offered = ways;
         this.tones = tones;
+        // the crew above point down the ways they advise
+        if (this.street) this.street.parts.crew.points = crewPoints(ways, tones, WAY_AIMS);
     };
 
     /** How fast the world should run (1: as the clock on the wall; under reduced motion, always). */

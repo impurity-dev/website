@@ -4,11 +4,22 @@
     import VisorLockOn from '#lib/app/host/visor/lockon/VisorLockOn.svelte';
     import VisorWarning from './VisorWarning.svelte';
 
-    let { sees }: { sees: Visor } = $props();
+    let { sees, reduced = false }: { sees: Visor; reduced?: boolean } = $props();
     const warning = $derived(sees.alerts.filter((a) => a.kind === 'warning'));
     const hit = $derived(Math.max(0, ...sees.alerts.filter((a) => a.kind === 'hit').map((a) => a.level)));
     /** Only those off the view get an arrow at the edge: what is in view is looked at, with nothing in the way. */
     const arrows = $derived(sees.alerts.filter((a) => a.at?.off && a.kind !== 'hit'));
+    /**
+     * Through the chase (owner, 2026-12-28) the visor is red and its alert never rests: DANGER, then WARNING, flashing in turn, every `FLASH` seconds
+     * (a still plate under reduced motion).
+     */
+    const FLASH = 0.7;
+    let danger = $state(true);
+    $effect(() => {
+        if (!sees.chased || reduced) return;
+        const turn = setInterval(() => (danger = !danger), FLASH * 1000);
+        return () => clearInterval(turn);
+    });
     /** How an arrow at the edge points: out toward where it comes from. */
     const toward = (x: number, y: number) => `${(Math.atan2(y - 50, x - 50) * 180) / Math.PI}deg`;
 </script>
@@ -20,6 +31,8 @@
     <VisorWarning kind="danger" words="HOSTILE CONTACT · LOCK ON" />
 {:else if warning.length}
     <VisorWarning kind="warning" level={Math.max(...warning.map((a) => a.level))} words="INCOMING · BRACE" />
+{:else if sees.chased}
+    <VisorWarning kind={danger ? 'danger' : 'warning'} words={danger ? 'PURSUIT · RUN' : 'IT IS CLOSING · BRACE'} />
 {/if}
 
 <!-- an arrow at the edge toward where it comes from (nothing over it if it is in view) -->

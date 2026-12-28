@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Pose } from '#lib/engine/cameras/director';
-import { bearing } from '#lib/engine/cameras/head';
-import { Gaze, lookGoal, settle, smoother } from './easing';
+import { bearing, turnBetween } from '#lib/engine/cameras/head';
+import { Follow, Gaze, LOOK_MOST, lookGoal, settle, smoother } from './easing';
 
 const ahead: Pose = { position: [0, 5, 0], target: [10, 5, 0] };
 const turned = (yawDegrees: number): Pose => {
@@ -109,5 +109,25 @@ describe('lookGoal', () => {
         const want = bearing({ position: pose.position, target: point });
 
         expect(Math.abs(goal.yaw - want.yaw)).toBeGreaterThan(0.01);
+    });
+});
+
+describe('Follow, something that crosses behind you and goes on', () => {
+    it('is looked back at, never followed the long way round (a 360)', () => {
+        const follow = new Follow();
+        let widest = 0;
+        let unwound = 0;
+        let last = 0;
+        // it runs past your back from the left to the right, then on up the road ahead of you on the right
+        for (let i = 0; i < 360; i++) {
+            const angle = 2.9 + (i / 360) * 3.4;
+            const at: [number, number, number] = [Math.cos(angle) * 30, 5, Math.sin(angle) * 30];
+            const pose = follow.step({ delta: 1 / 60, rest: ahead, at, amount: 0.8, reduced: false });
+            const yaw = bearing(pose).yaw;
+            unwound += turnBetween(last, yaw);
+            last = yaw;
+            widest = Math.max(widest, Math.abs(unwound));
+        }
+        expect(widest).toBeLessThanOrEqual(LOOK_MOST + 1e-6);
     });
 });

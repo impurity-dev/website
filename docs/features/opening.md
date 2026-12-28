@@ -165,8 +165,10 @@ flowchart LR
   rising from each; their numbers and places are mirrored in the `alive` chunk.
 - **The great mouth** (`mouth.ts`: three rings of voxel fangs in gum, their rings and teeth the
   Watcher's face from `engine/voxels/figures/maw.ts`, drawn as dark cells with a lit edge, never flesh;
-  `throat.ts`: the shader disc behind them, black with thin contour rings). Teeth are rust, bone,
-  ember; gum is crimson-edged. Each mouth has `EYES_OF.lip` eyes round its lip and one on each
+  `throat.ts`: the shader disc behind them, black with thin contour rings). Teeth are pale bone stained
+  dark red at the root with a blood point, clear against bruise-dark gum raw red where it holds them.
+  Every few seconds a hot code scan (`codeScan` in `town.fragment.wgsl`, under 3 Hz, still when `gnash` is 0)
+  runs in over gum and teeth from the lip to the throat. The teeth are `FANG` bone, lit above the gum (`TOOTH_GAIN` against `GUM_GAIN`, tested). A street mouth draws fewer teeth than the face (`TOOTH_SPACE`) so each stands apart, and has nine long tentacles, each with eyes down its length and one at its tip (`FEELER_EYES`), whose slits turn to you. Each mouth has `EYES_OF.lip` eyes round its lip and one on each
   tentacle tip (`Material.Eye`: slit turns to you, blinks), never in a way opens under the end of the street as the shutter goes, and bites down on it
   (`GNASH.chomp`). The barrier goes too, leaving you on the lip to see down. A mouth is a place,
   a facing and a radius in `MOUTHS`; its numbers are mirrored in `town.vertex.wgsl` and tested.
@@ -178,6 +180,24 @@ flowchart LR
   `reach`; the ground stays): heaving buildings hid every spot otherwise.
     - Place one in open sight of where its leg begins and out of every way (both tested), then look
       at it in real play: admin-map jumps stand you facing elsewhere.
+- **The mouth that pursues (plan 06, owner 2026-12-21)** (`story/chase/chase-mouth.ts` machine, `docs/machines/opening.md#the-mouth-that-pursues`;
+  `street/fx/pursuit.ts` numbers, `fx/pursuer.ts` drawn): the mouth over the arcade's doors follows you down the street, always behind you by the
+  story's `gap` (`mouthShift`: moved along `s`, never ahead of you, never past `PURSUIT_END` 92 where the third leg's ways rise; tested never inside a walked
+  way). The shader moves only mouth 1 (`burst.z`, hides it with `burst.w`, `LatticeSkin.setPursuit`); `shoved` follows it so the city leaves its way.
+    - **Bites** (`bitesAt`, seeded, at most `BITE.most`, never within `BITE.clear` of you): blasts (a flash and nine cubes thrown out, `blasts` debris) and pieces
+      of the city dissolving in the mouth's ember (`eaten`, a second `Dissolve` with its own `colour`, not the beam's green).
+    - **Vortex (owner, 2026-12-27):** every `VORTEX.every` 6 s `count` 2 pieces of the city by the road between it and you are torn up (a dissolve where they stood) and their cubes
+      spiral in round the line to its mouth over `life` 3.4 s, shrinking as they go in (`pullsAt`, `pullChunks`; the blasts' debris emitter draws them, 96 at most, tested).
+    - **Look back as you run (owner, 2026-12-27):** once, `GLANCE.after` 4 s into the chase's run (`Pursued.running`) with it gnashing behind you, the head turns to it for `GLANCE.seconds` 2.8
+      (`Pursuer.glance` → `Player.lookBack`, a cinematic; `lookedAt` holds the head). None under reduced motion.
+    - **Fritz (owner, 2026-12-27):** whenever it is behind you (`gnashing`, `gaining`, `lookback`) the visor tries to lock on it and cannot, and is on the fritz (`FRITZ` 0.95 in `visor-alerts.ts`).
+    - **Eyes (owner, 2026-12-27; the first try was too messy and the colours wrong):** `EYES_OF.lip` 4 (three times as many on the great one), seven cubes across, set out on the lip (`out` 1.3): a pale
+      bone-white ball, a filled blood-red iris, a black upright slit (`ring` 2, 0, 1 of the seed; `town.fragment.wgsl`). A tentacle has two down it and one at its tip. The vortex's cubes are few and small (`VORTEX`).
+    - **Visor:** while gaining, `StreetSet.sight` gives it as a `maw` (scanned, glitching, never locked) with `pursuer: true`, so the head is not turned to it as
+      a moment; `glitch` alerts come faster the nearer (`MAW_GLITCH`); the radar shows a red ring (`BlipKind` `maw`).
+    - **Look back** (a cinematic, once, at the turn into the alley, owner 2026-12-26): in `lookback` the head turns to it as it eats past you along the
+      street (`LOOKBACK_HELD`, through `Follow`, never a snap); held during a dodge, never against a shot or a pounce. Until then it chases the whole main street.
+    - Not built: sound for the mouth.
 - **A slide under a tentacle** (`duck.ts`, `PARKOUR.wires`): on the first leg's `wires` way a tentacle hangs low over
   the right-hand pavement, no further in than the way; the clearance test lets a slide pass under it.
 - By the narrow ways behind the row buildings barely sway (`WAYS`, mirrored in the shader), and
@@ -188,7 +208,7 @@ flowchart LR
   (`staring` in the crowd's machine; regulars turn head, then body), twitches from `stir`, and
   glitches into tentacle people at `turned` (`turned.ts`; a tentacle's cubes lie end to end, never sunk into one another: tested). In the chase those beside you lunge
   (never nearer than `LUNGE.clear`) and a pack follows your own trail (`pack.ts`), so it needs no
-  paths of its own. The second leg opens with a look back (the first keeps the eyes ahead, as does the second for its moments) (`player/head/glance.ts`).
+  paths of its own. The second leg opens with a look back (the first keeps the eyes ahead, as does the second for its moments) (`player/head/glance.ts`). The pack are four forms (`FORMS` in `folk/turned.ts`: halo, maw, arms, hump).
     - Their figures carry both forms; `Stance.turn` swaps cubes and marks them `FOLK` for the `town`
       shader, which then leaves them out of the street's heaving and falling.
     - Dawdling is them grabbing you (`thing: 'grab'`; `'globe'` holds them off). The wall's lash is
@@ -213,11 +233,11 @@ flowchart LR
   shorter by leg): `charging` (both arms pull back and in, trembling; a big ring, rays and a swelling
   core gather on the crosshair; world slows to `CHARGE_SLOW`, the fights' windows hold), `holding` (the
   pause: arms still at full pull, the charge humming), `firing` (the arms thrust out; the kill lands:
-  husks die, `zap`, a huge beam and a screen flash), `dissolving` (`Dissolve`: the body breaks into
-  falling matrix code in `BEAM_COLOUR`), `recoiling` (arm `recoil`, lens dips `RECOIL_DIP`),
+  husks die, `zap`, a huge beam and a screen flash), `dissolving` (`Dissolve`: the body is all matrix
+  code in `BEAM_COLOUR` from the first frame and wears away where it stands, never falling (owner, 2026-12-26)), `recoiling` (arm `recoil`, lens dips `RECOIL_DIP`),
   `recharging` (arm `recharge`). A kill typed while it is busy is lost once, never queued. A bare
   `kill` takes what is coming (a swarm: all), else the first behind you; with the glove's sudo
-  grant it is enough. Reduced motion: the same shot, a still ring, a fade instead of falling code.
+  grant it is enough. Reduced motion: the same shot, a still ring, a fade instead of the wearing away.
 - **One target, a beam; many, a pulse; always let it cook (owner, 2026-12-23):** a lone kill is a beam
   from the glove, the arm aimed at the body and the visor lock held on it (`FightFx.locked`) through
   the whole `dissolving` (`SHOT.dissolving` = `DISSOLVE.seconds`, not shortened by leg). A sweep
@@ -264,7 +284,7 @@ flowchart LR
   dissolves one. Reduced motion: none thrown. The old `jump` lure is `fence`.
 - **Dodges and locks (owner, 2026-12-24):** `jump` is a real hop over the thing: it comes on to you so as to pass under the
   hop's middle (`Thrown`), the eyes rise 2.6 and look down at it (`feet/dodge-look.ts`); `duck`/`slide` drop the eyes near the ground
-  with the head back and the world rolled. Leg 3's alley (`shotengai`, `arches`) throws nothing to jump. Whatever attacks you
+  with the head back and the world rolled. Things are thrown only on the road legs (`ROAD_LEGS`: `chase1`, `chase2`, `chase7`; owner 2026-12-27): never in the alley, the climb, the roofs or the train's leg, so there is nothing to jump or slide there. Whatever attacks you
   alone, is thrown at you or is shot is held by the head and the cursor through the slow part and for `LINGER` (0.9 s) after.
   A shot's bodies are scanned in green as the alleys' man is (`TargetField` shell, no box) and then dissolve as their own cubes
   (`cubesOfBody`) into matrix code. Typing more of a name once the head is round to it never moves it (`HeadLook`).
@@ -279,6 +299,25 @@ flowchart LR
   into leg 3's `shotengai`/`arches` (lean, lead, settle, a damped stride bob); a test sweeps every way and
   every intersection turn and fails where a corner falls under them.
 
+- **Space (owner, 2026-12-26: every meeting was far too close):** `ENCOUNTER.clear` 7 (`plunge/pack.ts`) is the nearest any of the pack, a pounce, a rush, a slider or a blocker
+  comes to your eyes (`Pack.kept`); the pack runs `near` 20 behind you, `closest` 12 at the chase's height; the mouth's gap is `GAP.near` 26 or more, so no cube of it comes
+  within twice `ENCOUNTER.clear` (tested). At most `PACK.few` 2 of the pack are inside `PACK.crowd` 30; the other ten run in a mass beyond it.
+- **Things thrown** fly the line the feet take (`hurlPath` `route`), never straight across the city (`fx/hurl-clip.test.ts`, `integration()`, finds any that clip). A jump
+  goes straight up: no turn of the head, no drift (`Parallax` `hopping`).
+- **Fliers** (the `drone` kind): in to `STANDOFF` (twice `ENCOUNTER.clear`), fire a bolt (`boltAt`, half way through the window) and break off climbing; the bolt reaches you as
+  the window ends: duck it, or shoot the flier (`kill`), which cancels the bolt. A run too short for the standoff gets a sign in place of the drone.
+- **The screen's eye** (`WatcherOverlay`: the eye on the static, with its spotlight) is not shown from `seen` to `cliff` (`inChase`, `content/beats.ts`). The top-right `Hud` figure stays (owner, 2026-12-26).
+- **One mouth (owner, 2026-12-26):** the mouth that follows you and the maw you fall into are the same (`mouthBlocks`): rings, teeth, eyes and eyed tentacles. The maw is the bigger, finer one (`GREAT_FINER`, twice the lip eyes, more tentacles).
+- **A chasm below, sky above (owner, 2026-12-26):** once any stretch has begun to fall away behind you (`StreetSet.chasm`, `behindGone`) the sky stays, but under the horizon `chasmOf` in `sky.fragment.wgsl` marches a **cyber grand canyon** (owner, 2026-12-27: its structure, not its colour): terraces of dark voxel stone (`canyonLevel`, `CANYON_STEP` 15) stepping `CANYON_DEEP` 150 down to a winding gorge, walls banded in strata with heat in the seams, lightning crawling across the ledges (`wallArc`, stepped 2 Hz) and forking up out of the depths, a snow of static (stepped under 3 Hz; still under reduced motion). It eases in (`Renderer.setCalm`'s `chasm`).
+- **Glitch is a rising red wave (owner, 2026-12-26):** people, the pack, the mouths and the torn city glitch by `waveOf` (`chunks/wave.wgsl`):
+  one slow pulse every 8 s climbs them from the ground (5 s, eased), whole cubes lean aside along one heading and redden as it passes
+  (`vGlitch` carries the glow); people lean only 0.1, so they do not wobble. Smooth; no
+  beats, no per-cube chance, no blinking, shearing or screen tear (`tornBy`, `stutterOf` and `glitchOf` are gone). `chunks/stutter.wgsl` is unused and to be deleted.
+- **Thinner street (owner, 2026-12-26):** `BUDGET` (`ways/budget.ts`): the pack is `PACK.many` 7, one inside `crowd`; two hurls a run only on a long one; one flier, one mouth, one moment. VESPER and ORIN hover above and fire lasers at what is thrown; a dodge is a sequence (`docs/features/cinema.md`).
+- **More room, and what the fallen street shows (owner, 2026-12-26):** `ENCOUNTER.clear` is 12 (pack `near` 28, `closest` 18, `start` 34, `crowd` 40; a mouth's gap `GAP.near` 40; a thrown husk `THROWN.far` 16). A husk over ground that has fallen drops (`DROP`) and is gone, never walking on nothing
+  (`street-people.ts`). Once a stretch has fallen the only things that come up out of the dark are tentacles ending in an eye or a mouth (`plunge/rising.ts`), each a stalk `STALK` (102) long whose crest waits `RISING.deep` 150 under the floor and climbs `RISING.crest` 30 over it in `period` 24 s, so it is seen coming up out of the bottom of the canyon, drawn only over fallen ground. The pavement is dark and cool (`walked` in `town.fragment.wgsl`), never gold. The street lamps' light on pavement and paved ground is desaturated and a third as strong, and the ground's pools are steel, cyan or magenta, never amber (owner, 2026-12-27).
+- **The alley and the climb (plan 07, owner 2026-12-21):** the alley is `ALLEY.south - ALLEY.north` 8.75 wide (`SPREAD` 5.25, a whole number of the cubes' grid: the climbed and next buildings stand that much further south; `ESCAPE`, `PIPE`, `UNIT`, `CABLE`, the ways, the pit's middle and `KEPT`, the shader's `PIT_S`/`KEPT`/`ALLEY_SHADE` follow), darker (`ALLEY_SHADE.dark` 0.14, mirrored in `chunks/alive.wgsl`), with drainpipes, stacked crates and a puddle that holds the lamp's light, all kept to the walls. The `escape` way is the **ladder** up the first landing's end (`LADDER`, a `climb` move), then the **stairs**, a flight a storey, the last to a step short of the roof edge, which is vaulted (`roofs.ts`); no ladder from the top landing. The ladder stands in the outer lane at the first landing's near end (the inner lane's flight and the second's height leave your head clear). **Nothing moves because of the mouth until the second roof:** the climb (`chase4`) and the first roof (`chase5` until `landedOnSecond(u, s)`: over `ROOFS.next`, or across the gap to the third by the ledge) hold the bursts at the pursuer (`quietAt`), no maw is scanned, and the pit's clock (`pit`) begins at the landing, when the two mouths of `chase5` burst in turn (`after` 0.15 and 1.6 s from it, `mouth.ts`); later legs run as before. The glance down at the pit (`SIGHTS.pipe`) is gone from the climb.
+- **Each thing in the chase is an object (plan 07, owner 2026-12-28):** a way one comes for you is a class (`plunge/lunges.ts`: `Pounce`, `Rush`, `Thrown`, `Slide`, `Block`, `Perch`, `Drop`, shared `Aim`), each saying where it is (`place`), how its clock runs (`waiting`, `done`) and what a blow, a kill or the end of its fight does (`struck`, `released`, `stops`, `lands`, `attacks`); `Pack` holds them in a map and never asks what kind one is. Numbers sit in `plunge/encounters.ts` (`pack.ts` re-exports them). The small behaviours are composed, not rewritten (`entity/timers.ts`: `Stopwatch`, `Ease`, `Cooldown`: the pursuer's roar, the arcade doors' marks), and no two bodies stand in each other (`entity/spacing.ts` `keepApart`, `PACK.body` 2.4: a fight's is held, the pack gives way). Not yet converted: the crew, the hurls, the husks and the street's other clocks (`StreetSet` `alive`, `falls`, `span`…) still hold their own.
 - The pack starts at `HUSKS.opening` and grows. Each chaser killed buys time before the grab;
   with none left they cannot catch you. `cd` never needs a kill.
 - The **power glove** carries FOUR NINES' **sudo grant** (owner, 2026-12-09): turned in for at the
@@ -316,6 +355,7 @@ flowchart LR
   stair (`KEPT`); the ledge along the arches (`LEDGE`) holds until leg 7.
   Running across, the head glances down into it on the longer roof stretches (`SIGHTS` in
   `moves.ts`: `pipe`, `ledge`, `cable`, `door`), unless a move holds the eyes more.
+- **The first three fights charge in from ahead (owner, 2026-12-27):** in `chase1`–`chase3` the one that pounces or rushes sets out `CHARGE.from` 56 ahead of your feet (in the haze, the way you run) and closes on you over the fight's own clock, ending `ENCOUNTER.clear` off, never nearer; its tentacles whip harder as it comes (`Chaser.whip`, `writhe`'s reach). Later legs (roofs, stairs) keep the leap from behind. Unseen.
 - **Fights (owner, 2026-12-09):** one in every leg (`FIGHTS` in `script.ts`, drafts: 1 pounce,
   2 strike, 3 ambush, 4 strike, 5 swarm, 6 pounce, 7 ambush then swarm; `fight.ts`, diagram in
   `machines/watcher-and-fight.md`). Coming, the slow of choosing breaks; in the window the word
@@ -490,3 +530,18 @@ flowchart LR
 - Never: a part that locks you in; `skip`, `ghost`, `blackout` and `/resume` still work.
 - Not built: voxels shed from the shutter, a spiral pulse in the rift, the platforms' own look
   beyond plates and edges.
+- **One mouth, behind you, coming down (owner, 2026-12-28):** the street has only the mouth that pursues (`MOUTHS` no longer has the ones that broke out ahead in `chase2` and `chase3`; later legs keep theirs). It was too high over the arcade: it now comes down as it follows (`DESCENT`: `drop` 6 by `along` 50, `mouthDrop`, mirrored in `town.vertex.wgsl` `droppedBy`; its tentacles are built higher so they clear the road once down). It is `radius` 7 in few large cubes (street mouths: `size` 1.5, five tentacles `streetLong`, one mid-tentacle eye, little lip rubble, eyes finer than the gum) so teeth, lip and eyes read. It is never nearer than `ENCOUNTER.clear` to you and is let over every way (it is the gap behind you). At the turn into the alley you look back and it tears down the road through where you were (`PASS`).
+- **The first fight comes from behind (owner, 2026-12-28):** `chase1`'s first pounce or rush sets out `CHARGE.behind` 34 back of you, in the street between you and the mouth (never under the arcade: not past `FIRST_FROM`, 20 short of it), attacking; `chase2`/`chase3` still charge from ahead. `Pack.pounce`/`rush` take the signed distance along your way.
+- **The street mouth redone (owner, 2026-12-28: "terrible; defined teeth, match the tentacles"):** `streetJaws` in `mouth.ts`: one clean band of gum, then two rings of separate fangs (`STREET_RINGS`: 6 long and 4 short, owner 2026-12-28 "way too many teeth"; each a spike tapering to one cube of `TOOTH_CUBE` 0.75, a clear gap between every two), five tapering feelers of the same fine cubes as the people's tentacles (`FEELERS.streetThick`), the gum lit like their skin (`GUM_GAIN` 0.75). The great mouth keeps its three rings.
+- **Tentacle people bend all the way along (owner, 2026-12-28: "too many rigid voxels"):** `SEGMENTS` 8 joints of `CUBES` 2 each (was 4 of 4); a `rest` bend is written for four stretches and shared by the joints in each; the wave runs down the whole length (`turned.ts`).
+- **The mouth roars (owner, 2026-12-28):** `Pursuer.roars` → `city.roared` → the `roar` effect (a deep wet growl, then its teeth shutting ring by ring): first `ROAR.first` 1.2 s after it is behind you, then every `ROAR.far` 7 s down to `ROAR.near` 3.6 s as it closes; none under reduced motion or while it is hidden. Unheard here: levels are a draft.
+
+- **Chase feel (owner, 2026-12-28, plan 12 follow-up):**
+    - **Fewer teeth:** the street mouth has 6 + 4 (`STREET_RINGS`), the face and the great mouth 12 / 9 / 7 (`MAW.rings`, mirrored in `monolith.fragment.wgsl`, tested), so each tooth is told from the next.
+    - **The red ripples out of the mouth** (`chunks/alive.wgsl` `aliveFor`, `ALIVE.mouth`): the city goes red outward from the mouth over the arcade's doors, in every direction (up the walls too), not as a sheet down the street; `aliveCrest` lays a hot rim on the front as it passes (`town.fragment.wgsl`), so the front is seen travelling. Speed and ramp are as they were (`ALIVE.speed` 12, `ramp` 3).
+    - **The next fight follows the jump:** hurls on a run come late in it (`hurl.ts`: one at 0.55 to 0.7 of the run, two at 0.3 and 0.7), and the next leg's fight comes sooner (`FIGHTS`: `at` 0.6 to 1 s).
+    - **The pounce stays in the view's height** (`POUNCE.high` 1.5, was 4): the shot and the head no longer look up into the sky for it. The city's lash (`LASH`) crosses low and in front, at chest to eye height, so it is seen.
+    - **The helpers' kills dissolve in their colour:** `Crew.cleared(slot, who)` → `FightFx.clear(slot, who)` → a `Dissolve` of their own in `StreetParts.crewDissolve` (VESPER orange, ORIN blue), the same voxel shader as the deck's. They clear more: `CLEAR` first 1.5 s, then every 1.4 to 2.6 s, 12 to 80 away. Their lasers are drawn over-bright (`LASER_GAIN`), wider (`LASER.radius` 1.5) and longer (`fire` 0.4 s, `fade` 0.5 s).
+    - **Stories:** `Tentacle people` (four forms, `whip` and `speed`) and `Mouth, gnashing` (the pursuing mouth out and close) in `visit/street/_stories/Street.exhibits.ts`; `Street: tentacles` and `Street: mouth N` (structures) stay.
+    - **No 360, no glitch on a kill (owner, 2026-12-28, after `cd stall`):** `Follow` never turns the head round by more than `LOOK_MOST` 2.6 rad short of an aim (`easing.ts`): something that crosses behind you and goes on forward was followed the long way round, near a whole turn (about 280° in the test). A killed one hangs where it was hit in the world (`Lunge.frozen`, set in `Pack.stop`), not carried along as you run on, and the pack falls back by the kill over `PACK.knocked` 0.4 s, not in one frame (`Pack.push`).
+- **Closed (owner, 2026-12-28): plans 07 (alley and climb) and 12 (chase fixes) accepted as reviewed.** Left open, not built: sound for the fliers' shots; the crew, hurls, husks and the street's clocks are still not on the encapsulated objects (plans 13 to 19 review them); the run's `pnpm verify` (e2e, repo-wide lint after the last fixes) was not run before closing, and the visual changes of both were judged by the owner, not by captures.

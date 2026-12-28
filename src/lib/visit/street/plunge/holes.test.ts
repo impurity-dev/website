@@ -1,14 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Blocks, Material } from '#lib/engine/voxels/town';
-import { TEAR, STRETCHES } from '#lib/visit/street/town/alive';
+import { STRETCHES } from '#lib/visit/street/town/alive';
 import { RUNS } from '#lib/visit/street/ways/street-chase';
 import { inWay } from '#lib/visit/street/town/clearance';
 import { grasping, HOLE_SHAPE, HOLES, overHole } from './holes';
 import { FLOOR, HALF } from '#lib/visit/street/layout';
 
 const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/alive.wgsl', 'utf8');
-const vertex = readFileSync('src/lib/engine/shaders/wgsl/town.vertex.wgsl', 'utf8');
 const constant = (name: string, source = chunk) => Number(new RegExp(`const ${name} = (-?[\\d.]+);`).exec(source)?.[1]);
 
 const made = (build: (blocks: Blocks) => void) => {
@@ -32,13 +31,6 @@ describe('the holes in the road', () => {
                 .matchAll(/\((-?[\d.]+), (-?[\d.]+)\)/g)
         ];
         expect(listed.map(([, s, u]) => ({ s: Number(s), u: Number(u) }))).toEqual(HOLES);
-        expect(constant('TEAR_RATE', vertex)).toBe(TEAR.rate);
-        expect(constant('TEAR_CHANCE', vertex)).toBe(TEAR.chance);
-        expect(constant('TEAR_LONG', vertex)).toBe(TEAR.long);
-        expect(constant('TEAR_BANDS', vertex)).toBe(TEAR.bands);
-        expect(constant('TEAR_SHIFT', vertex)).toBe(TEAR.shift);
-        // no more than two bursts a second
-        expect(TEAR.rate).toBeLessThanOrEqual(2);
     });
 
     it('opens none under a way that is run, nor in a wall', () => {

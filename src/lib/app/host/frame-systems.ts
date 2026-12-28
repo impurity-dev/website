@@ -66,6 +66,9 @@ export type FrameSystemsProps = { host: WorldHost; events: EventBus<Events>; set
 /** Seconds the head stays on what it was on once that is over. */
 const LINGER = 0.9;
 
+/** The mouth that pursues you glitches the visor every `far` seconds when it is furthest, every `near` when it is at your heels; each glitch lasts `seconds`. */
+const MAW_GLITCH = { far: 3.2, near: 0.9, seconds: 0.8 } as const;
+
 /** The green of a scan laid on what a shot is on (the arm's beam is this). */
 const SCAN_GREEN: Rgb = [0.3, 1, 0.45];
 
@@ -179,6 +182,7 @@ export class FrameSystems {
                 aimed: () => aim,
                 pouncer: street.pouncer,
                 moment: () => street.sight()?.at,
+                lookback: street.parts.pursuer.lookedAt,
                 chaser: street.chaser
             }
         );
@@ -227,10 +231,24 @@ export class FrameSystems {
         const incoming = this.host.incoming;
         const one = incoming?.slots.length === 1 && !this.onTarget().includes(incoming.slots[0]) ? this.aimed(incoming.slots)[0] : undefined;
         const seen = one || !this.inStreet() ? undefined : this.host.street?.sight();
-        const maw = seen && 'maw' in seen ? seen.at : undefined;
+        // (the mouth that pursues you is scanned too, while it closes on you or you look back at it: the head turns to it only in its look back)
+        const maw = (seen && 'maw' in seen ? seen.at : undefined) ?? (one || !this.inStreet() ? undefined : this.host.street?.parts.pursuer.tracked());
         const at = one?.at ?? maw;
-        if (at || this.tracking) this.host.tracked(at, undefined, one?.pid);
+        if (at || this.tracking) this.host.tracked(at, undefined, one?.pid, !one && !!maw);
         this.tracking = !!at;
+    };
+
+    /** Seconds since the mouth closing on you last glitched the visor. */
+    private glitched = 0;
+
+    /** The nearer the mouth that pursues you, the more often the visor glitches (a `glitch` alert, pointing at it). */
+    private glitchByMouth = (wall: number) => {
+        const street = this.inStreet() ? this.host.street : undefined;
+        const near = street?.parts.pursuer.phase === 'gaining' ? street.parts.pursuer.closeness : 0;
+        if (!near) return void (this.glitched = 0);
+        if ((this.glitched += wall) < MAW_GLITCH.far - (MAW_GLITCH.far - MAW_GLITCH.near) * near) return;
+        this.glitched = 0;
+        this.host.alerted({ kind: 'glitch', at: street!.parts.pursuer.world(), seconds: MAW_GLITCH.seconds });
     };
 
     /** In the hub's street, not on a trip or the way in. */
@@ -256,7 +274,8 @@ export class FrameSystems {
     private runSky = () => {
         const { delta } = this.frame;
         this.host.renderer?.setSky(!this.host.current!.noSky?.());
-        if (this.host.renderer?.setCalm(this.host.current!.calm?.() ?? 0, delta, this.props.settings.reducedMotion)) this.props.events.emit('world.lightning', {});
+        if (this.host.renderer?.setCalm(this.host.current!.calm?.() ?? 0, delta, this.props.settings.reducedMotion, !!this.host.current!.chasm?.()))
+            this.props.events.emit('world.lightning', {});
     };
 
     /** What is heard of the world: trains going by, ground rising, the eye lurking. */
@@ -264,6 +283,7 @@ export class FrameSystems {
         this.hearTrains();
         this.hearGround();
         if (this.host.current === this.host.hub && this.host.street?.lurking(this.frame.delta)) this.props.events.emit('city.lurked', {});
+        if (this.inStreet() && this.host.street?.parts.pursuer.roars(this.frame.delta)) this.props.events.emit('city.roared', {});
     };
 
     private runRealmWatch = () => {
@@ -317,12 +337,13 @@ export class FrameSystems {
         const view = this.host.view(this.host.player.camera.fov);
         const apart = this.host.jump?.plan.portal && this.host.jump.elapsed > 0.25 && !this.host.jump.swapped;
         if (realm.safe || apart || this.host.warp?.emerging) this.host.huntRig?.rest(delta, view);
-        else this.host.huntRig?.update(delta, { realm, hub: realm === this.host.hub, snapshot, view });
+        else this.host.huntRig?.update(delta, { realm, hub: realm === this.host.hub, snapshot, view, chase: this.inStreet() });
     };
 
     /** Labels and the visor, for what is shown: nothing while travelling. */
     private overlay = (wall: number) => {
         this.trackIncoming();
+        this.glitchByMouth(wall);
         this.host.alerts.step(wall);
         this.mark(wall);
         const realm = this.host.current!;
@@ -346,6 +367,7 @@ export class FrameSystems {
             // a blow has no charge to show: the right arm throws it
             shot: travelling || realm !== this.host.hub || this.host.shot?.punch ? undefined : this.host.shot && { phase: this.host.shot.phase, seconds: this.host.shot.seconds },
             blips: this.blips(travelling),
+            chased: !travelling && this.host.chasing,
             wall,
             reduced: this.props.settings.reducedMotion,
             alerts: {
@@ -390,6 +412,7 @@ export class FrameSystems {
             .sort((a, b) => a.far - b.far)
             .slice(0, RADAR_PEOPLE);
         const man = street.manAt(true);
+        const maw = street.parts.pursuer.world();
         const ways = (this.host.offered ?? []).map((word) => ({ at: WAY_AIMS[word], kind: 'way' as const }));
         const thrown = street.thrown.at();
         return [
@@ -397,6 +420,7 @@ export class FrameSystems {
             ...enemies,
             ...(thrown ? [{ at: thrown.at, kind: 'threat' as const }] : []),
             ...(man ? [{ at: man, kind: 'scan' as const }] : []),
+            ...(maw ? [{ at: maw, kind: 'maw' as const }] : []),
             // whatever flickers badly: the arcade's glitching person, and the man while he is torn
             ...[...street.people.glitchers(), ...(street.walk.tear > 0 && man ? [man] : [])].map((at) => ({ at, kind: 'glitch' as const })),
             ...ways

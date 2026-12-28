@@ -1,3 +1,4 @@
+import { MAW } from '#lib/engine/voxels/figures/maw';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Blocks, Material } from '#lib/engine/voxels/town';
@@ -7,7 +8,7 @@ import { EYES, FLOOR, GATE, STREET_FEET } from '#lib/visit/street/layout';
 import { LEGS } from '#lib/visit/street/ways/street-chase';
 import { inWay } from '#lib/visit/street/town/clearance';
 import { streetBlocks } from '#lib/visit/street/street';
-import { BURST, burstAt, chompAt, mouthSeen, gnashAt, EYES_OF, GNASH, GREAT, mouthBlocks, mouthOpen, MOUTHS, RINGS, seedOf, THROAT } from './mouth';
+import { STREET_RINGS, BURST, burstAt, chompAt, mouthSeen, gnashAt, EYES_OF, GNASH, GREAT, mouthBlocks, mouthOpen, MOUTHS, RINGS, seedOf, THROAT } from './mouth';
 import { integration } from '#lib/_test/integration';
 
 const chunk = readFileSync('src/lib/engine/shaders/wgsl/chunks/alive.wgsl', 'utf8');
@@ -53,8 +54,8 @@ describe('the Watcher’s mouths', () => {
     it('are gum and teeth, each cube knowing its mouth and its ring', () => {
         const cubes = made();
         expect(cubes.length).toBeGreaterThan(1000);
-        expect(cubes.length).toBeLessThan(12000);
-        expect(new Set(cubes.map((c) => c.material))).toEqual(new Set([Material.Gum, Material.Tooth, Material.Eye]));
+        expect(cubes.length).toBeLessThan(16000);
+        expect(new Set(cubes.map((c) => c.material))).toEqual(new Set([Material.Gum, Material.Tooth, Material.Feeler, Material.Eye]));
         for (const { seed } of cubes) expect(Math.floor(seed * 16)).toBe(0);
         for (let ring = 0; ring < RINGS.length; ring++)
             for (const chance of [0, 0.5, 1]) expect(Math.floor(((Math.fround(seedOf(2, ring, chance)) * 16) % 1) * RINGS.length)).toBe(ring);
@@ -125,8 +126,9 @@ describe('the great mouth under the street', () => {
 describe('the mouths that break out of the city', () => {
     const others = MOUTHS.slice(1);
 
-    it('are over the arcade’s doors first, then one in each leg of the chase after the first, in order', () => {
-        expect(others.map((m) => m.breaks!.beat)).toEqual(['seen', ...LEGS.slice(1).map((l) => l.id)]);
+    it('are over the arcade’s doors first, then two with the second roof (nothing breaks out on the climb) and one in each leg after, in order', () => {
+        expect(others.map((m) => m.breaks!.beat)).toEqual(['seen', 'chase5', ...LEGS.slice(4).map((l) => l.id)]);
+        expect(others[1].breaks!.after).toBeLessThan(others[2].breaks!.after);
     });
 
     it('burst out one after another, each at its moment', () => {
@@ -135,7 +137,7 @@ describe('the mouths that break out of the city', () => {
         expect(burstAt(({ beat, after }) => (beat === 'seen' ? 0 - after : undefined))).toEqual([0, 0]);
         expect(burstAt(({ beat }) => (beat === 'seen' ? 2 : undefined))).toEqual([1, 2]);
         // the latest that has come is the one growing; those before it are out
-        expect(burstAt(({ beat }) => ({ seen: 90, chase2: 0.1 })[beat])).toEqual([2, 0.1]);
+        expect(burstAt(({ beat }) => ({ seen: 90, chase5: 0.1 })[beat])).toEqual([3, 0.1]);
     });
 
     it('turn the head to each for a moment, longest to the one over the arcade', () => {
@@ -152,7 +154,7 @@ describe('the mouths that break out of the city', () => {
     });
 
     it('break out as their leg begins, before the fight there takes your eyes', () => {
-        for (const { breaks } of others) expect(breaks!.after).toBeLessThan(0.5);
+        for (const { breaks } of others) expect(breaks!.after).toBeLessThan(breaks!.beat === 'chase5' ? 2 : 0.5);
     });
 
     integration('stand in open sight of where their leg begins, within reach of the eyes', () => {
@@ -175,7 +177,7 @@ describe('the mouths that break out of the city', () => {
             let hidden = 0;
             for (let k = 3; k < 55; k++) if (solid.has(key(eye.map((v, i) => v + (at[i] - v) * (k / 60))))) hidden++;
             // (a wire or a lantern across the view is nothing)
-            expect(hidden, breaks!.beat).toBeLessThan(4);
+            expect(hidden, `${breaks!.beat} ${at}`).toBeLessThan(4);
         }
     });
 
@@ -189,13 +191,64 @@ describe('the mouths that break out of the city', () => {
             // on the lip they are still; only those out on a tentacle move
             const lip = eyes.filter((c) => c.along === 0);
             expect(lip.length).toBeGreaterThan(0);
-            expect(eyes.some((c) => c.along > 0)).toBe(i > 0);
+            expect(eyes.some((c) => c.along > 0)).toBe(true);
         }
     });
 
-    it('have tentacles, which the great one has not', () => {
-        expect(made(0).some((c) => c.material === Material.Feeler)).toBe(false);
-        for (let i = 1; i < MOUTHS.length; i++) {
+    it('have eyes that read as eyes: a pale ball, a filled red iris in it, a black slit, wide enough to see (owner, 2026-12-27)', () => {
+        for (let i = 0; i < MOUTHS.length; i++) {
+            const eyes = made(i).filter((c) => c.material === Material.Eye && c.along === 0);
+            const part = (k: number) => eyes.filter((c) => Math.floor(((c.seed * 16) % 1) * RINGS.length) === k).length;
+            const [iris, slit, ball] = [6, 3, 8];
+            expect(part(0), `iris ${i}`).toBeGreaterThanOrEqual(EYES_OF.lip * iris);
+            expect(part(1), `slit ${i}`).toBeGreaterThanOrEqual(EYES_OF.lip * slit);
+            expect(part(2), `ball ${i}`).toBeGreaterThanOrEqual(EYES_OF.lip * ball);
+            // each eye is a good part of the mouth's own: a fifth of the way round it at the least
+            expect(Math.max(...eyes.map((c) => c.size)) * EYES_OF.across, `wide ${i}`).toBeGreaterThan(MOUTHS[i].radius * 0.2);
+        }
+    });
+
+    it('draws the street’s mouth plainly: a ring of separate fangs, each tapering to a point, in a clean band of gum, in not many cubes (owner, 2026-12-28)', () => {
+        const cubes = made(1);
+        const ring = (c: (typeof cubes)[number]) => Math.floor(((c.seed * 16) % 1) * RINGS.length);
+        const tips = cubes.filter((c) => c.material === Material.Tooth && ring(c) === 0 && c.along === 1);
+        // ten fangs of up to two layers
+        expect(tips.length).toBeGreaterThanOrEqual(10);
+        expect(tips.length).toBeLessThanOrEqual(20);
+        const roots = cubes.filter((c) => c.material === Material.Tooth && ring(c) === 0 && c.along === 0);
+        expect(roots.length).toBeGreaterThan(tips.length);
+        expect(cubes.length).toBeLessThan(2500);
+    });
+
+    it('has few teeth, each one plain to see (owner, 2026-12-28: way too many)', () => {
+        expect(STREET_RINGS.reduce((n, ring) => n + ring.teeth, 0)).toBeLessThanOrEqual(10);
+        expect(MAW.rings.reduce((n, ring) => n + ring.teeth, 0)).toBeLessThanOrEqual(30);
+        for (const ring of MAW.rings) expect(ring.teeth).toBeLessThanOrEqual(12);
+    });
+
+    it('stand a small mouth’s teeth apart, so each reads as a tooth, and eye its tentacles down their length', () => {
+        const cubes = made(1);
+        const teeth = cubes.filter((c) => c.material === Material.Tooth && Math.floor(((c.seed * 16) % 1) * RINGS.length) === 0);
+        const size = teeth[0].size;
+        // joined cubes make one tooth; any two teeth of a ring keep a clear gap between them
+        const groups: (typeof teeth)[] = [];
+        for (const c of teeth) {
+            const near = groups.filter((g) => g.some((o) => Math.hypot(o.at[0] - c.at[0], o.at[1] - c.at[1], o.at[2] - c.at[2]) < size * 1.3));
+            const joined = [c, ...near.flat()];
+            for (const g of near) groups.splice(groups.indexOf(g), 1);
+            groups.push(joined);
+        }
+        expect(groups.length).toBeGreaterThan(5);
+        expect(groups.length).toBeLessThan(MAW.rings[0].teeth);
+        const eyes = cubes.filter((c) => c.material === Material.Eye && c.along > 0);
+        expect(eyes.length).toBeGreaterThan(30);
+    });
+
+    it('have tentacles, the great one too, as the same mouth drawn finer and bigger', () => {
+        const [great, small] = [made(0), made(1)];
+        expect(great.filter((c) => c.material === Material.Feeler).length).toBeGreaterThan(20);
+        expect(Math.max(...great.map((c) => c.size))).toBeLessThan(Math.max(...small.map((c) => c.size)) * 6);
+        for (let i = 0; i < MOUTHS.length; i++) {
             const cubes = made(i);
             expect(cubes.filter((c) => c.material === Material.Feeler).length).toBeGreaterThan(20);
             for (const { seed } of cubes) expect(Math.floor(seed * 16)).toBe(i);

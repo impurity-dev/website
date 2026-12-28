@@ -8,7 +8,6 @@
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { RUN_PACE, RUNS, type ChaseWay, type Mark } from './street-chase';
 import { STREET_FEET, streetPoint } from '#lib/visit/street/layout';
-import { PIT } from '#lib/visit/street/town/alive';
 
 export type MoveKind = 'run' | 'vault' | 'climb' | 'leap' | 'drop' | 'slide' | 'swing';
 
@@ -53,8 +52,8 @@ export const PARKOUR: Readonly<Partial<Record<ChaseWay, readonly Move[]>>> = {
     ],
     door: [{ kind: 'drop', at: 1, seconds: 0.5, over: 'the stair under the hatch' }],
     escape: [
-        { kind: 'climb', at: 7, seconds: 0.9, over: 'the ladder from the top landing' },
-        { kind: 'vault', at: 8, seconds: 0.45, over: 'the edge of the roof' }
+        { kind: 'climb', at: 1, seconds: 1.8, over: 'the ladder up to the first landing' },
+        { kind: 'vault', at: 9, seconds: 0.45, over: 'the edge of the roof' }
     ],
     pipe: [
         { kind: 'climb', at: 1, seconds: 2.2, over: 'the drainpipe, four storeys' },
@@ -84,7 +83,7 @@ export const SIGHT_WEIGHT = 0.6;
 
 /** The glances down of each way across the roofs, by the stretch they are on. */
 export const SIGHTS: Readonly<Partial<Record<ChaseWay, readonly Sight[]>>> = {
-    pipe: [{ at: 3, look: [PIT.middle.u, PIT.middle.s, -14], what: 'the shotengai going down' }],
+    // the pit is the second roof's (plan 07): none on the climb or the first roof, whose glance was the pipe's
     ledge: [{ at: 2, look: [-84.5, 30, -14], what: 'the arches, standing over the pit' }],
     cable: [{ at: 2, look: [-76, 45, -14], what: 'the pit between the roofs, under the cable' }],
     door: [{ at: 0, look: [-86.5, 30, -10], what: 'the car hanging over the pit' }]
@@ -146,7 +145,7 @@ export const BLOCKS: Readonly<Partial<Record<ChaseWay, { at: number; share: numb
     stall: { at: 2, share: 0.7 },
     lanterns: { at: 1, share: 0.9 },
     club: { at: 2, share: 0.4 },
-    escape: { at: 3, share: 0.8 },
+    escape: { at: 4, share: 0.8 },
     pipe: { at: 3, share: 0.8 },
     train: { at: 6, share: 0.7 },
     gantry: { at: 3, share: 0.7 },

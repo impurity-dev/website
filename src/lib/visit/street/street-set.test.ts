@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { inPassage, inRow, PASSAGES, shotengaiRoof, SHOTENGAI } from '#lib/visit/street/town/quarter';
 import { RUNS } from '#lib/visit/street/ways/street-chase';
 import { streetPoint } from './layout';
+import { ROOFS } from '#lib/visit/street/buildings/roofs';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 
@@ -39,6 +40,22 @@ beforeAll(async () => {
         settings: new Settings({ matches: () => false })
     });
 });
+
+/** The last value the shader was told of a uniform. */
+const last = (name: string) =>
+    vi
+        .mocked(setShaderUniform)
+        .mock.calls.filter(([, n]) => n === name)
+        .at(-1)?.[2] as number[];
+
+/** A street, made as the game makes it. */
+const made = () =>
+    StreetSet.create({
+        scene: createFakeScene() as never,
+        shaders,
+        voxels,
+        settings: new Settings({ matches: () => false })
+    });
 
 describe('the street as it is drawn', () => {
     integration('is a district the city can be handed: its skins, its ward, where its air is', async () => {
@@ -149,12 +166,6 @@ describe('the way in, as it is drawn', () => {
 });
 
 describe('the street coming alive, as it is drawn', () => {
-    const last = (name: string) =>
-        vi
-            .mocked(setShaderUniform)
-            .mock.calls.filter(([, n]) => n === name)
-            .at(-1)?.[2] as number[];
-
     it('sleeps until the eye has seen you, then wakes at its own pace', async () => {
         const street = await StreetSet.create({
             scene: createFakeScene() as never,
@@ -374,14 +385,58 @@ describe('the street coming alive, as it is drawn', () => {
     });
 });
 
+describe('the quiet until the second roof (plan 07)', () => {
+    it('moves nothing on the climb or the first roof: no mouth bursts, the pit has not begun', async () => {
+        const street = await made();
+        street.mood('calm');
+        for (const beat of ['chase4', 'chase5']) {
+            street.beat(beat);
+            street.seenFrom(streetPoint(60, ROOFS.climbed.u0 + 3, 40));
+            street.update(3);
+            street.spectate(3);
+            expect(last('burst').slice(0, 2), beat).toEqual([1, LONG_AGO]);
+            expect(last('pit')[0], beat).toBe(-1);
+            expect(street.sight()?.maw, beat).toBeUndefined();
+        }
+    });
+
+    it('wakes on the second roof: the pit begins and the mouths burst', async () => {
+        const street = await made();
+        street.mood('calm');
+        street.beat('chase5');
+        street.seenFrom(streetPoint(60, ROOFS.climbed.u0 + 3, 40));
+        street.update(1);
+        expect(last('pit')[0]).toBe(-1);
+        street.seenFrom(streetPoint(56, ROOFS.next.u0 + 2.5, 40));
+        street.update(0.5);
+        street.update(0.5);
+        street.spectate(0.5);
+        expect(last('pit')[0]).toBeCloseTo(0.5);
+        expect(last('burst')[0]).toBeGreaterThan(1);
+    });
+
+    it('wakes too when you go by the ledge, over the gap to the third roof', async () => {
+        const street = await made();
+        street.mood('calm');
+        street.beat('chase5');
+        street.seenFrom(streetPoint(ROOFS.edge.s1 - 1, ROOFS.climbed.u0 + 5, 30));
+        street.update(0.5);
+        street.update(0.5);
+        expect(last('pit')[0]).toBeCloseTo(0.5);
+    });
+
+    it('runs on once the roofs are left: the next leg is not quiet', async () => {
+        const street = await made();
+        street.mood('calm');
+        street.beat('chase6');
+        street.update(1);
+        street.spectate(1);
+        expect(last('pit')[0]).toBeGreaterThan(0);
+        expect(last('burst')[0]).toBeGreaterThan(1);
+    });
+});
+
 describe('the first walk and the looks, as they are drawn', () => {
-    const made = () =>
-        StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
     const view = (extra = {}) => ({
         node: 'firstEyes' as const,
         holding: true,

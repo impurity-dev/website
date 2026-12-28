@@ -150,3 +150,35 @@ describe('the arcade people who look', () => {
         expect(stares.glare).toBeUndefined();
     });
 });
+
+describe('the pack over ground that has fallen', () => {
+    const chaser = { at: [0, 0, 100], facing: [0, 1], walked: 3, glitch: 0 };
+
+    it('drops and is gone, never walking on nothing', () => {
+        let time = 4;
+        let fallen = false;
+        const host = {
+            pack: { chasers: () => [chaser] },
+            fallen: () => fallen,
+            fightFx: { process: (stance: Stance) => stance, isHusk: () => false, bodies: new Map() },
+            get time() {
+                return time;
+            },
+            steadyLight: false
+        };
+        const people = new StreetPeople({ host: host as unknown as StreetSet });
+        const first = people.chaserStances()[0];
+        expect(first.hidden).toBeFalsy();
+        fallen = true;
+        people.chaserStances();
+        time += 0.4;
+        const dropping = people.chaserStances()[0];
+        expect(dropping.hidden).toBeFalsy();
+        expect(dropping.lift ?? 0).toBeLessThan((first.lift ?? 0) - 1);
+        time += 1;
+        expect(people.chaserStances()[0].hidden).toBe(true);
+        // ground that holds shows them again
+        fallen = false;
+        expect(people.chaserStances()[0].hidden).toBeFalsy();
+    });
+});

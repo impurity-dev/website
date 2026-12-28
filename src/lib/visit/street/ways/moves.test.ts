@@ -230,7 +230,10 @@ describe('the moves of the chase', () => {
     });
 
     it('glances down over the edge at the pit, on a long enough stretch, more in its middle', () => {
-        expect(Object.keys(SIGHTS).length).toBeGreaterThan(3);
+        expect(Object.keys(SIGHTS).length).toBeGreaterThanOrEqual(3);
+        // the pit is the second roof's: none on the climb or the first roof
+        expect(Object.keys(SIGHTS)).not.toEqual(expect.arrayContaining(['pipe']));
+        expect(SIGHTS.escape).toBeUndefined();
         for (const [word, sights] of entriesOf(SIGHTS))
             for (const sight of sights) {
                 const [u, s, lift = 0] = sight.look;
