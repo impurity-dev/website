@@ -23,7 +23,7 @@ jobs:
             - uses: actions/checkout@v7
             - uses: ./.github/actions/setup
             # what the last run learned, so this one redoes only the code and tests that changed
-            - uses: actions/cache@v4
+            - uses: actions/cache@v6
               with:
                   path: reports/stryker-incremental.json
                   key: stryker-${{ github.sha }}
