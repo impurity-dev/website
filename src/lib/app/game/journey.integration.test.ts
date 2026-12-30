@@ -5,7 +5,8 @@
 import { Dice } from '#lib/core/data/rng';
 import { gameParts } from '#lib/_test/game-parts';
 import { inventoryRepository, watcherRepository } from '#lib/_test/repositories';
-import { describe, expect, it, vi } from 'vitest';
+import { expect, vi } from 'vitest';
+import { describeIntegration, integration } from '#lib/_test/integration';
 import { Blackout } from '#lib/visit/blackout/blackout-game';
 import { Story } from '#lib/visit/story/story';
 import { Inventory } from '#lib/kit/rewards/inventory';
@@ -94,8 +95,8 @@ const visit = () => {
     };
 };
 
-describe('a first visit', () => {
-    it('can be worked through from Hack in to the summit, with every section’s reward', () => {
+describeIntegration('a first visit', () => {
+    integration('can be worked through from Hack in to the summit, with every section’s reward', () => {
         const t = visit();
         // the opening, as asked
         t.wait(6);
@@ -162,7 +163,7 @@ describe('a first visit', () => {
         expect(t.watcher.snapshot().traced).toBe(false);
     });
 
-    it('can be skipped through at every step, and the sections walked straight into', () => {
+    integration('can be skipped through at every step, and the sections walked straight into', () => {
         const t = visit();
         t.story.skip();
         const skip = () => expect(t.ask('hub.skip', {})?.lines.join(' ')).toMatch(/skipped/);

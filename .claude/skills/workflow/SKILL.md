@@ -67,10 +67,9 @@ Write the test with the rule (`docs/features/testing.md`): a unit test is short,
 
 - **Commit** (`.husky/pre-commit`, seconds): fixes staged files, then `check`, `knip`, `depcruise`,
   `dup`, `plans:check`, and `test:changed` (only the tests of what changed).
-- **Push** (`.husky/pre-push`, a minute or two): the whole-repo `lint`, `check`, and every unit test
-  **with coverage** (`pnpm test:coverage` fails under the floors in `vite.config.ts`, which only go
-  up). Integration and the browser specs are not run on push: CI runs them, and `pnpm verify` does
-  when a piece of work is finished.
+- **Push** (`.husky/pre-push`, every tier, cheapest first): the whole-repo `lint`, `check`, every unit
+  test **with coverage** (`pnpm test:coverage` fails under the floors in `vite.config.ts`, which only go
+  up), then `test:integration`, then `e2e`. CI runs the same tiers as separate jobs.
 
 A failure in either is fixed, not skipped (`--no-verify` is not used).
 

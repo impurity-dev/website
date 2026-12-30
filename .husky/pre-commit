@@ -1,2 +1,2 @@
-# quick: seconds, on every commit. The long checks run on push (.husky/pre-push) and in CI.
+# quick: seconds, on every commit, and the unit tier only. The other tiers run on push (.husky/pre-push) and in CI.
 pnpm lint-staged && pnpm check && pnpm knip && pnpm depcruise && pnpm dup && pnpm plans:check && pnpm suppressions:check && pnpm test:changed

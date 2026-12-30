@@ -2,24 +2,26 @@
 
 [Documents](../README.md) · Browser tests: [e2e](e2e.md)
 
-Cheapest first. **The unit tier is run constantly, so it stays fast**; the rest are for the end of
-a piece of work or for CI (owner, 2026-12-14).
+Cheapest first. **The unit tier is run constantly, so it stays fast**; the rest run before a push and in CI
+(owner, 2026-12-14, 2026-12-30). **Test at the cheapest tier that can prove it:** a quick check of one rule is a unit
+test; one that is involved and slow (a whole play-through, a sweep) is an integration test; one that needs many
+components running together is a browser (e2e) test. Pre-commit runs the unit tier only; pre-push and CI run all of them.
 
 ```mermaid
 flowchart LR
   unit["1 unit<br/>seconds, every change"] --> verify["2 verification<br/>integration + browser jumps"] --> ci["3 CI only<br/>mutation testing, full playthrough"]
 ```
 
-| Tier           | Command                 | Holds                                              | Run                                 |
-| -------------- | ----------------------- | -------------------------------------------------- | ----------------------------------- |
-| 1 Unit         | `pnpm test:unit`        | Watch, only the tests the edit touches             | While editing                       |
-| 1 Unit         | `pnpm test:changed`     | Unit tests of files changed since the last commit  | Before a commit                     |
-| 1 Unit         | `pnpm test`             | Every unit test                                    | Pre-commit hook, CI `unit`          |
-| 2 Verification | `pnpm test:integration` | Tests made with `integration()`: sweeps, long sims | `pnpm verify`, CI `integration`     |
-| 2 Verification | `pnpm e2e`              | Browser jump specs ([e2e](e2e.md))                 | `pnpm verify`, CI `e2e`             |
-| 2 Verification | `pnpm verify`           | format, lint, check, plans, 1 and 2 above          | Work finished, once                 |
-| 3 CI only      | `pnpm test:mutations`   | StrykerJS: mutants of the rules must fail a test   | `mutations.yml`, never locally      |
-| 3 CI only      | `pnpm e2e:full`         | The whole visit from the chooser, ~15 min          | `e2e-full.yml`, nightly and by hand |
+| Tier           | Command                 | Holds                                                                    | Run                                       |
+| -------------- | ----------------------- | ------------------------------------------------------------------------ | ----------------------------------------- |
+| 1 Unit         | `pnpm test:unit`        | Watch, only the tests the edit touches                                   | While editing                             |
+| 1 Unit         | `pnpm test:changed`     | Unit tests of files changed since the last commit                        | Before a commit                           |
+| 1 Unit         | `pnpm test`             | Every unit test                                                          | CI `unit` (`test:coverage`)               |
+| 2 Verification | `pnpm test:integration` | Tests made with `integration()`: sweeps, long sims, a whole play-through | Pre-push, `pnpm verify`, CI `integration` |
+| 2 Verification | `pnpm e2e`              | Browser jump specs ([e2e](e2e.md))                                       | Pre-push, `pnpm verify`, CI `e2e`         |
+| 2 Verification | `pnpm verify`           | format, lint, check, plans, 1 and 2 above                                | Work finished, once                       |
+| 3 CI only      | `pnpm test:mutations`   | StrykerJS: mutants of the rules must fail a test                         | `mutations.yml`, never locally            |
+| 3 CI only      | `pnpm e2e:full`         | The whole visit from the chooser, ~15 min                                | `e2e-full.yml`, nightly and by hand       |
 
 ## Rules
 
@@ -93,9 +95,9 @@ Weekly: `security.yml` (`pnpm audit --prod`, CodeQL) and Dependabot (`.github/de
 - `check` (svelte-check, whole-repo lint, plans), `unit`, `integration`, `e2e` and `build` are
   separate jobs, so a run lasts as long as the slowest. A called run (deploy) passes only if all do.
 - **pre-commit** (seconds) lints only staged files (`lint-staged`), runs `check`, `knip`, `depcruise`,
-  `dup`, `plans:check` and `test:changed`. **pre-push** (a minute or two) runs the whole-repo `lint`, `check` and
-  `test:coverage`. Integration and the browser specs are not run on push: CI runs them (the `e2e` job
-  allows 60 minutes and each browser test three times its local limit), and so does `pnpm verify`.
+  `dup`, `plans:check` and `test:changed`: the unit tier only. **pre-push** (every tier, cheapest first) runs the
+  whole-repo `lint`, `check`, `test:coverage` (unit), `test:integration` and `e2e`. CI runs the same as separate jobs
+  (the `e2e` job allows 60 minutes and each browser test three times its local limit), and so does `pnpm verify`.
 - **Coverage floors** (`vite.config.ts` `coverage.thresholds`, raised 2026-12-19, owner: **90% on all four
   metrics, for the whole and for every folder of `src/lib`**; held higher where the layer reaches higher:
   whole lines 96, statements 95, functions 94, branches 90; `core` 97, `content` 99, `engine` 97, `kit` 96,

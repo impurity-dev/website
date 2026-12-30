@@ -58,9 +58,9 @@ pnpm vitest --run path/to/file.test.ts    # or -t "name"
 Two husky hooks (`.husky/`, installed by `pnpm install`); fix a failure, don't bypass it with `--no-verify`:
 
 - **pre-commit**, seconds: auto-fixes staged files (`lint-staged`: eslint --fix, prettier --write), then
-  `check`, `knip`, `depcruise`, `dup` (jscpd), `plans:check` and `test:changed`.
-- **pre-push**, a minute or two: the whole-repo `lint`, `check` and `test:coverage` (the build fails
-  under the coverage floors, which only go up). `test:integration` and `e2e` run in CI.
+  `check`, `knip`, `depcruise`, `dup` (jscpd), `plans:check` and `test:changed`: the unit tier only.
+- **pre-push**, every tier, cheapest first: the whole-repo `lint`, `check`, `test:coverage` (unit; fails
+  under the coverage floors, which only go up), `test:integration`, then `e2e`. CI runs the same.
 
 Vitest (`vite.config.ts`): `server` (Node) and `client` (`*.svelte.test.ts`) projects; every test
 must assert. **A unit test is short** (about 2 s at most): a sweep or long simulation is tagged
