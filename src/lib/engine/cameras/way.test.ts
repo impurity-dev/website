@@ -31,3 +31,12 @@ describe('a way walked on foot', () => {
         expect(walk.walked).toBeCloseTo(there + 10);
     });
 });
+
+describe('a way whose places share a spot', () => {
+    it('holds at the spot with no heading rather than dividing by nothing', () => {
+        const flat = new Way({ ids: ['a', 'b'] as const, feet: { a: [0, 1, 0], b: [0, 1, 0] } });
+        const { at, heading } = flat.pointOn(0);
+        expect(at).toEqual([0, 1, 0]);
+        expect(heading).toEqual([0, 0]);
+    });
+});

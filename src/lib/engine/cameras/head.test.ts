@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bearing, framed, inFrame, inView, LENS, lensFor, looking, stride, tipFor, towards } from './head';
+import { bearing, framed, inFrame, inView, LENS, rolledUp, lensFor, looking, stride, tipFor, towards } from './head';
 import { LOOK_LIMIT, type Pose } from './director';
 
 const AHEAD: Pose = { position: [0, 8, 0], target: [10, 8, 0] };
@@ -108,5 +108,32 @@ describe('what is in view', () => {
         expect(inView(eyes, target, [10, 8, 10], 0)).toBe(true);
         expect(inView(eyes, target, [-30, 8, 0])).toBe(false);
         expect(inView(eyes, target, [-5, 8, 40])).toBe(false);
+    });
+});
+
+describe('degenerate heads', () => {
+    const same: Pose = { position: [1, 2, 3], target: [1, 2, 3] };
+
+    it('reads a head looking at nothing as level, with a reach of one', () => {
+        expect(bearing(same)).toEqual({ yaw: 0, pitch: 0, reach: 1 });
+    });
+
+    it('puts nothing in frame from a head with no direction', () => {
+        expect(inFrame(same, 1, 1, [[5, 2, 3]])).toBe(false);
+    });
+
+    it('sees a point straight above the head looking straight up, and rolls it about the vertical', () => {
+        const up: Pose = { position: [0, 0, 0], target: [0, 10, 0] };
+        expect(inFrame(up, 1, 1, [[0, 5, 0]])).toBe(true);
+        expect(rolledUp([0, 0, 0], [0, 5, 0], 0.5)).toEqual([expect.closeTo(0), Math.cos(0.5), expect.closeTo(0)]);
+    });
+
+    it('takes a point on the eye, or a target on the eye, as in view', () => {
+        expect(inView([0, 0, 0], [5, 0, 0], [0, 0, 0])).toBe(true);
+        expect(inView([0, 0, 0], [0, 0, 0], [5, 0, 0])).toBe(true);
+    });
+
+    it('does not roll a level head', () => {
+        expect(rolledUp([0, 0, 0], [1, 0, 0], 0)).toEqual([0, 1, 0]);
     });
 });

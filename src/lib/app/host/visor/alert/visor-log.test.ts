@@ -5,6 +5,7 @@ describe('the visor’s system log', () => {
     it('names the colour it went to and why', () => {
         expect(toneLine('noticed', 'SOMETHING STIRS')).toBe('HUD TONE AMBER · SOMETHING STIRS');
         expect(toneLine('traced', 'TRACED')).toContain('RED');
+        expect(toneLine('mystery', 'x')).toBe('HUD TONE MYSTERY · x');
     });
 
     it('tells an alert by its kind and the bearing it points', () => {

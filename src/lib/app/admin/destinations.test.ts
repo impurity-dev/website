@@ -187,3 +187,38 @@ describe('the admin map', () => {
         expect(intrusion.snapshot()).toMatchObject({ stage: 'password', secret: true });
     });
 });
+
+describe('where the visitor is, read from a snapshot alone', () => {
+    const now = (over: Partial<Parameters<typeof here>[0]> = {}) => ({
+        app: 'world',
+        stage: undefined,
+        breakin: 'biometric',
+        beat: undefined,
+        cwd: undefined,
+        realm: 'hub',
+        node: undefined,
+        fight: { phase: 'door', wave: 0 },
+        ...over
+    });
+
+    it('is the scan while the break-in is at its biometric, in boot or loading', () => {
+        expect(here(now({ app: 'scan' }))).toBe(keys.scan);
+        expect(here(now({ app: 'boot', breakin: 'biometric' }))).toBe(keys.scan);
+        expect(here(now({ app: 'loadingScan', breakin: 'biometric' }))).toBe(keys.scan);
+    });
+
+    it('is the break-in’s step once past the biometric', () => {
+        expect(here(now({ app: 'boot', breakin: 'step' }))).toBe(keys.step('step'));
+    });
+
+    it('is nowhere before the world, nor in an app part with no place', () => {
+        expect(here(now({ app: 'chooser' }))).toBeUndefined();
+    });
+
+    it('tells the blackout’s door, review and waves apart', () => {
+        expect(here(now({ stage: 'blackout', fight: { phase: 'door', wave: 0 } }))).toBe(keys.door);
+        expect(here(now({ stage: 'blackout', fight: { phase: 'review', wave: 0 } }))).toBe(keys.review);
+        expect(here(now({ stage: 'blackout', fight: { phase: 'fight', wave: 2 } }))).toBe(keys.wave(2));
+        expect(here(now({ stage: 'cinematic' }))).toBe(keys.cinematic);
+    });
+});

@@ -252,3 +252,99 @@ describe('FrameSystems, the pounce on the wrecked car', () => {
         expect(calm.host.player.gesture).not.toHaveBeenCalled();
     });
 });
+
+describe('FrameSystems, the radar and what the visor marks', () => {
+    const rig = () => {
+        const made = setup();
+        const { host, frames } = made;
+        const emit = vi.fn();
+        (frames as unknown as { props: { events: unknown } }).props.events = { emit };
+        const marks = { show: vi.fn() };
+        const street = host.street as unknown as Record<string, unknown>;
+        Object.assign(street, {
+            people: {
+                npcs: () => [[3, 2, 4] as Vec3Tuple, [500, 2, 500] as Vec3Tuple, [1, 2, 1] as Vec3Tuple],
+                glitchers: () => [[9, 2, 9] as Vec3Tuple],
+                bodiesOf: vi.fn((slots: number[]) => (slots.length ? { matrices: new Float32Array(16), feet: 0 } : undefined)),
+                manBody: () => undefined
+            },
+            targets: () => [
+                { slot: 0, at: [10, 2, 0] as Vec3Tuple },
+                { slot: 1, at: [0, 2, 10] as Vec3Tuple }
+            ],
+            walk: { tear: 1 },
+            manAt: () => [5, 2, 5] as Vec3Tuple,
+            lurking: vi.fn(() => true),
+            spectate: vi.fn(),
+            train: { run: 'running', offset: 40 },
+            parts: { pursuer: { world: () => [0, 22, 120] as Vec3Tuple, roars: () => true }, marks }
+        });
+        (street.thrown as { at: () => unknown }).at = () => ({ at: [2, 2, 2] as Vec3Tuple, left: 1, slot: 7, from: [0, 0, 0] as Vec3Tuple });
+        Object.assign(host, { offered: ['arc'], tones: {}, avatar: { at: [0, 0, 0] }, hub: host.hub });
+        Object.assign(host.player, { pose: () => ({ position: [0, 2, 0], target: [0, 2, 1] }), ready: true });
+        return { ...made, emit, marks, street };
+    };
+    type Inside = { blips: (t: boolean) => { at: Vec3Tuple; kind: string }[]; mark: (w: number) => void; hear: () => void; spectacle: (w: number) => void; hearTrains: () => void };
+
+    it('shows the people near, the processes after you with the coming ones as threats, the man, the mouth, what glitches and the ways', () => {
+        const { inside, host } = rig();
+        host.incoming = { slots: [1], kind: 'attack', seconds: 2 };
+        const kinds = (inside as unknown as Inside).blips(false).map((b) => b.kind);
+        expect(kinds.filter((k) => k === 'npc')).toHaveLength(2);
+        expect(kinds.filter((k) => k === 'enemy')).toHaveLength(1);
+        expect(kinds.filter((k) => k === 'threat')).toHaveLength(2);
+        expect(kinds).toEqual(expect.arrayContaining(['scan', 'maw', 'way']));
+        expect(kinds.filter((k) => k === 'glitch')).toHaveLength(2);
+        expect((inside as unknown as Inside).blips(true)).toEqual([]);
+    });
+
+    it('shows no glitching man when he is not torn, and nothing at all away from the street', () => {
+        const { inside, street, host } = rig();
+        (street.walk as { tear: number }).tear = 0;
+        expect((inside as unknown as Inside).blips(false).filter((b) => b.kind === 'glitch')).toHaveLength(1);
+        host.current = {} as never;
+        expect((inside as unknown as Inside).blips(false)).toEqual([]);
+    });
+
+    it('outlines the bodies a shot is on in green from the charge to the fire, and none after', () => {
+        const { inside, host, marks } = rig();
+        const mark = (inside as unknown as Inside).mark;
+        mark(0.1);
+        expect(marks.show).toHaveBeenLastCalledWith([], 0.1, undefined);
+        host.shot = { phase: 'charging', seconds: 1, slots: [0], punch: false };
+        mark(0.1);
+        expect(marks.show.mock.lastCall![2]).toMatchObject({ tone: expect.anything() });
+        host.shot = { phase: 'recoiling', seconds: 1, slots: [0], punch: false };
+        mark(0.1);
+        expect(marks.show.mock.lastCall![2]).toBeUndefined();
+    });
+
+    it('does nothing with no street to mark, and hears nothing there either', () => {
+        const { inside, host } = rig();
+        (host as unknown as { street: unknown }).street = undefined;
+        expect(() => (inside as unknown as Inside).mark(0.1)).not.toThrow();
+        expect(() => (inside as unknown as Inside).spectacle(0.1)).not.toThrow();
+        expect((inside as unknown as Inside).blips(false)).toEqual([]);
+    });
+
+    it('tells the eye lurking, the mouth roaring and a train coming by, each from where it is', () => {
+        const { inside, emit, street } = rig();
+        const hear = (inside as unknown as Inside).hear;
+        hear();
+        expect(emit).toHaveBeenCalledWith('city.lurked', {});
+        expect(emit).toHaveBeenCalledWith('city.roared', {});
+        const trainPassed = () => emit.mock.calls.filter(([name]) => name === 'city.trainPassed').map(([, payload]) => payload);
+        const at = (offset: number) => {
+            (street.train as { offset: number }).offset = offset;
+            (inside as unknown as Inside).hearTrains();
+        };
+        // the one 40 away was heard at the first hearing, from the other side; a train far off, then near, is heard once as it comes
+        at(500);
+        at(-100);
+        at(-90);
+        expect(trainPassed()).toEqual([{ from: -1 }, { from: 1 }]);
+        (street.train as { run: string }).run = 'stopped';
+        at(-50);
+        expect(trainPassed()).toHaveLength(2);
+    });
+});

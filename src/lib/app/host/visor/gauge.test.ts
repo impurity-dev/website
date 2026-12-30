@@ -28,6 +28,7 @@ describe('the cursor rings', () => {
         expect(timeGauge(6, 16).tone).toBe(TONE.warn);
         expect(timeGauge(2, 16).tone).toBe(TONE.bad);
         expect(timeGauge(-1, 16)).toMatchObject({ fill: 0, text: '0.0' });
+        expect(timeGauge(3, 0)).toMatchObject({ fill: 0, tone: TONE.bad });
     });
 
     it('prefers a timed challenge to the story, and has none when neither is open', () => {

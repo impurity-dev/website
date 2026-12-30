@@ -10,7 +10,8 @@ import {
     createRenderTask,
     createShaderMaterial,
     removeFromScene,
-    setFog
+    setFog,
+    setShaderFloat
 } from '@babylonjs/lite';
 import { createFakeScene } from '#lib/_test/lite-mock';
 import { declaredUniforms, referencedFields } from '#lib/_test/shader-uniforms';
@@ -154,5 +155,67 @@ describe('Renderer', () => {
         renderer.dispose();
 
         expect(vi.mocked(removeFromScene).mock.calls).toEqual(added.map((entity) => [scene, entity]));
+    });
+
+    it('takes the sky out of the scene and puts it back, once each', () => {
+        const { scene, renderer } = setup();
+        vi.mocked(addToScene).mockClear();
+        vi.mocked(removeFromScene).mockClear();
+        renderer.setSky(true);
+        expect(addToScene).not.toHaveBeenCalled();
+        renderer.setSky(false);
+        renderer.setSky(false);
+        expect(removeFromScene).toHaveBeenCalledTimes(1);
+        renderer.setSky(true);
+        expect(addToScene).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(addToScene).mock.calls[0][0]).toBe(scene);
+    });
+
+    it('eases the chasm in and out as the sky is told', () => {
+        const { renderer } = setup();
+        const chasm = () =>
+            vi
+                .mocked(setShaderFloat)
+                .mock.calls.filter((c) => c[1] === 'chasm')
+                .at(-1)![2] as number;
+        renderer.setCalm(1, 0.2, false, true);
+        const first = chasm();
+        expect(first).toBeGreaterThan(0);
+        renderer.setCalm(1, 0.2, false, true);
+        expect(chasm()).toBeGreaterThan(first);
+        renderer.setCalm(1, 1, false, false);
+        expect(chasm()).toBeLessThan(first * 2);
+    });
+
+    it('puts the banks out and back as thick as the theme said', () => {
+        const { scene, renderer } = setup();
+        scene.fog = { ...scene.fog!, end: 90 };
+        const thick = 90;
+        renderer.setBanks(false);
+        expect((scene.fog as unknown as { end: number }).end).toBe(0);
+        renderer.setBanks(false);
+        expect((scene.fog as unknown as { end: number }).end).toBe(0);
+        renderer.setBanks(true);
+        expect((scene.fog as unknown as { end: number }).end).toBe(thick);
+    });
+
+    it('leaves no fog alone to shape when there is none', () => {
+        const { scene, renderer } = setup();
+        scene.fog = null;
+        renderer.setBanks(false);
+        renderer.setCalm(1, 0.5);
+        expect(scene.fog).toBeNull();
+    });
+
+    it('says a strike has begun only in a rainy sky, and never under less motion', () => {
+        const { renderer } = setup();
+        const seen = (calm: number, still: boolean) => {
+            let hit = false;
+            for (let t = 0; t < 300 && !hit; t++) hit = renderer.setCalm(calm, 1, still);
+            return hit;
+        };
+        expect(seen(0, false)).toBe(false);
+        expect(seen(1, true)).toBe(false);
+        expect(seen(1, false)).toBe(true);
     });
 });

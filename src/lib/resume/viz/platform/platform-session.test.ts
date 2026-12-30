@@ -26,6 +26,60 @@ describe('LabSession', () => {
         expect(session.city.now - start).toBe(1000);
     });
 
+    it('times an incident from the first alert to recovery, adding causes as they come, and ends it once quiet', () => {
+        const session = new LabSession({ seed: 7 });
+        let raised: { id: string; text: string }[] = [];
+        Object.defineProperty(session.city, 'alerts', { get: () => raised, set: () => {}, configurable: true });
+        session.advance(100);
+        expect(session.incidents).toHaveLength(0);
+        raised = [{ id: 'errors', text: 'requests failing' }];
+        session.advance(100);
+        expect(session.incidents).toEqual([{ start: session.city.now, causes: ['requests failing'] }]);
+        raised = [
+            { id: 'errors', text: 'requests failing' },
+            { id: 'slow', text: 'p99 is high' }
+        ];
+        session.advance(100);
+        expect(session.incidents).toHaveLength(1);
+        expect(session.incidents[0].causes).toEqual(['requests failing', 'p99 is high']);
+        raised = [];
+        session.advance(100);
+        const quietFrom = session.city.now;
+        session.advance(2000);
+        expect(session.incidents[0].end).toBeUndefined();
+        session.advance(2000);
+        expect(session.incidents[0].end).toBeLessThanOrEqual(quietFrom);
+        expect(session.incidents[0].end).toBeGreaterThan(session.incidents[0].start);
+        raised = [{ id: 'errors', text: 'again' }];
+        session.advance(100);
+        expect(session.incidents).toHaveLength(2);
+    });
+
+    it('keeps only the last twenty incidents', () => {
+        const session = new LabSession({ seed: 7 });
+        let raised: { id: string; text: string }[] = [];
+        Object.defineProperty(session.city, 'alerts', { get: () => raised, set: () => {}, configurable: true });
+        for (let i = 0; i < 22; i++) {
+            raised = [{ id: 'errors', text: `fault ${i}` }];
+            session.advance(100);
+            raised = [];
+            session.advance(100);
+            session.advance(3200);
+        }
+        expect(session.incidents).toHaveLength(20);
+        expect(session.incidents.at(-1)!.causes).toEqual(['fault 21']);
+    });
+
+    it('says nothing to return to, and nothing to commit, when the control plane cannot', () => {
+        const session = new LabSession({ seed: 7 });
+        expect(session.rollback('web')).toBeUndefined();
+        session.city.world.kill('control-a');
+        session.city.world.kill('control-b');
+        session.advance(5000);
+        expect(session.scale('web', 5)).toBe(false);
+        expect(session.release('web')).toBeUndefined();
+    });
+
     integration('only releases forward, and rolls back to what ran before', () => {
         const session = new LabSession({ seed: 7 });
         expect(session.release('web')).toBe('v2');

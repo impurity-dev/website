@@ -55,4 +55,23 @@ describe('readPipeline', () => {
         expect(state.healthy).toBe(false);
         expect(state.headline).not.toBe('healthy: all objectives met');
     });
+
+    it('reads no lag with every store down, and calls it down once the objective is missed', () => {
+        const lab = session();
+        const { city } = lab;
+        for (const id of [...city.of('graph'), ...city.of('mirror')]) city.world.kill(id);
+        lab.advance(5000);
+        const state = readPipeline(lab, looking);
+        expect(state.lag).toBe(0);
+        expect(state.mirrorLag).toBe(0);
+        expect(state.doubled).toBe(0);
+    });
+
+    it('reads the slowest trace and a selected machine’s status', () => {
+        const lab = session();
+        const id = lab.city.of('ledger')[0];
+        const state = readPipeline(lab, { selected: id, entity: 'ledger', traced: 'slowest' });
+        expect(state.status).toMatchObject({ up: true });
+        expect(state.span).toBeGreaterThanOrEqual(1);
+    });
 });

@@ -100,8 +100,8 @@ Weekly: `security.yml` (`pnpm audit --prod`, CodeQL) and Dependabot (`.github/de
   (the `e2e` job allows 60 minutes and each browser test three times its local limit), and so does `pnpm verify`.
 - **Coverage floors** (`vite.config.ts` `coverage.thresholds`, raised 2026-12-19, owner: **90% on all four
   metrics, for the whole and for every folder of `src/lib`**; held higher where the layer reaches higher:
-  whole lines 96, statements 95, functions 94, branches 90; `core` 97, `content` 99, `engine` 97, `kit` 96,
-  `resume` 97, `visit` 95, `app` 95, `sims` 96 on lines): the unit run fails under them, in
+  whole lines 96, statements 95, functions 94, branches 90; `core` 97, `content` 99, `engine` 98, `environment` 98, `kit` 96,
+  `resume` 97, `visit` 95, `app` 96, `sims` 96 on lines; raised again 2026-12-30 after plan 49 closed the gaps in `engine`, `environment`, `app` and `resume`: `engine` branches 95, `environment` branches 97): the unit run fails under them, in
   `pnpm test:coverage`, pre-push and CI `unit`. Raise them as coverage grows; never lower one to pass.
   Integration tests are not counted. Svelte screens count too: they are tested by mounting them in
   `happy-dom` (`*.svelte.test.ts`, the `client` project, Svelte's browser build), with the visit's own scope

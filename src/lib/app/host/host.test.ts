@@ -21,6 +21,7 @@ import { CameraRig } from '#lib/player/camera/camera-rig';
 import { Player, PlayerParts } from '#lib/player/world';
 import { EYES, FEET, SHORE_LENGTH } from '#lib/visit/later/shore';
 import { Settings } from '#lib/core/runtime/settings';
+import { WRECK_WAY } from '#lib/visit/street';
 import { WorldHost, SYSTEMS, type CoverListener, type IntroListener } from './host';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
@@ -889,6 +890,149 @@ describe('WorldHost', () => {
         host.glance('edge', 1);
 
         expect(host.player.feet.stance).toBeDefined();
+    });
+
+    /** A street with only what the visor-facing calls of the host reach for. */
+    const withStreet = () => {
+        const street = {
+            thrown: { moved: vi.fn(), at: vi.fn(() => ({ from: [10, 0, 0] as [number, number, number], at: [1, 1, 1] })) },
+            parts: { pursuer: { phase: 'shut', glance: undefined as unknown, moved: vi.fn() }, crew: { points: undefined as unknown } },
+            fightFx: { where: vi.fn(() => [0, 0, 20] as [number, number, number]) },
+            husks: vi.fn(),
+            train: { broke: undefined as number | undefined },
+            landOn: vi.fn(),
+            leaveCar: vi.fn(),
+            board: vi.fn()
+        };
+        host.street = street as never;
+        return street;
+    };
+
+    it('warns toward where a thing is thrown from, once told of it, and moves it each time', () => {
+        const street = withStreet();
+        const printed: string[] = [];
+        bus.on('terminal.printed', (line) => printed.push(line.text));
+        host.hurled({ way: undefined, id: 1, slot: 3, phase: 'flying', seconds: 1 } as never);
+        expect(printed).toEqual([]);
+        host.hurled({ way: undefined, id: 1, slot: 3, phase: 'telling', seconds: 5 } as never);
+        expect(street.thrown.moved).toHaveBeenCalledTimes(2);
+        expect(printed).toEqual([expect.stringMatching(/^WARN · DANGER · BRG \d{3}$/)]);
+    });
+
+    it('turns the head at the mouth’s look back once, and hands it the head’s own glance', () => {
+        const street = withStreet();
+        host.pursued({ phase: 'gaining' } as never);
+        expect(street.parts.pursuer.moved).toHaveBeenCalledTimes(1);
+        expect(street.parts.pursuer.glance).toBeTypeOf('function');
+        host.pursued({ phase: 'lookback' } as never);
+        street.parts.pursuer.phase = 'lookback';
+        host.pursued({ phase: 'lookback' } as never);
+        expect(street.parts.pursuer.moved).toHaveBeenCalledTimes(3);
+    });
+
+    it('warns of what is coming with an arrow toward it, and forgets it when nothing is', () => {
+        withStreet();
+        host.comes({ slots: [2], kind: 'attack' as never, seconds: 3 });
+        expect(host.incoming).toMatchObject({ slots: [2] });
+        expect(host.alerts.active()).toHaveLength(1);
+        host.comes({ slots: [], kind: 'attack' as never, seconds: 0 });
+        expect(host.incoming).toBeUndefined();
+        expect(host.alerts.active()).toHaveLength(1);
+    });
+
+    it('names the process a shot is on in the log, and clears the shot when it is idle', () => {
+        const printed: string[] = [];
+        bus.on('terminal.printed', (line) => printed.push(line.text));
+        const street = withStreet();
+        host.husks([{ slot: 4, pid: 4321 } as never]);
+        expect(street.husks).toHaveBeenCalledWith([{ slot: 4, pid: 4321 }]);
+        host.shotted({ phase: 'charging', seconds: 1, slots: [4], punch: false });
+        expect(host.shot).toMatchObject({ phase: 'charging', slots: [4] });
+        expect(printed.at(-1)).toContain('4321');
+        host.shotted({ phase: 'idle', seconds: 0, slots: [], punch: false });
+        expect(host.shot).toBeUndefined();
+    });
+
+    it('puts the crew above to point down the ways on offer, and lets go of the head when none is', () => {
+        const street = withStreet();
+        host.offer(['train'] as never, { train: ['#fff'] });
+        expect(street.parts.crew.points).toBeDefined();
+        host.offer(undefined);
+        expect(host.offered).toBeUndefined();
+    });
+
+    it('aims a zap at where its target is on the view, and a pulse leaves the glove all ways', () => {
+        const street = withStreet();
+        host.acted({ verb: 'zap', thing: 'husk', detail: 5 } as never);
+        const aimed = street.fightFx.where.mock.calls.length;
+        expect(aimed).toBeGreaterThan(0);
+        street.fightFx.where.mockClear();
+        host.acted({ verb: 'zap', thing: 'husk', detail: 5, pulse: true } as never);
+        expect(street.fightFx.where.mock.calls.length).toBe(aimed - 1);
+    });
+
+    it('flashes red for a hit, and dodges what is thrown', () => {
+        withStreet();
+        host.acted({ verb: 'hit', thing: 'drone' } as never);
+        expect(host.alerts.active().some((a) => a.kind === 'hit')).toBe(true);
+        expect(() => host.acted({ verb: 'dodge', thing: 'bolt' } as never)).not.toThrow();
+    });
+
+    it('names a lock lost without a pid, and a null target once', () => {
+        const printed: string[] = [];
+        bus.on('terminal.printed', (line) => printed.push(line.text));
+        host.tracked([0, 0, 5], 'null');
+        host.tracked([0, 0, 5], 'null');
+        host.tracked(undefined);
+        host.tracked([0, 0, 5], undefined, 77);
+        expect(printed.filter((t) => t.includes('NULL TARGET'))).toHaveLength(1);
+        expect(printed.some((t) => t.includes('77'))).toBe(true);
+    });
+
+    it('leaves where it is when asked to go nowhere, and carries on once the way in is open', () => {
+        host.goTo({ from: HUB_ID, to: 'nowhere' });
+        expect(host.current?.id).toBe(HUB_ID);
+        host.reset('nowhere');
+        expect(host.current?.id).toBe(HUB_ID);
+        host.reset('about');
+        expect(host.current?.id).toBe('about');
+    });
+
+    it('lands on the wrecked car’s roof at the first leap, and off its end at the last, and for no other move', () => {
+        const street = withStreet();
+        const moved = (move: string, way = 'wreck') => bus.emit('city.moved' as never, { move, way } as never);
+        moved('step');
+        moved('leap', 'other');
+        expect(street.landOn).not.toHaveBeenCalled();
+        moved('leap', WRECK_WAY);
+        expect(street.landOn).toHaveBeenCalledTimes(1);
+        street.train.broke = 1;
+        moved('leap', WRECK_WAY);
+        expect(street.leaveCar).toHaveBeenCalledTimes(1);
+    });
+
+    it('boards the street’s train as the car gives', () => {
+        const street = withStreet();
+        bus.emit('city.gave' as never, {} as never);
+        expect(street.board).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes the canvas’s shape for the view, and a wide one when it has none', () => {
+        expect(host.aspect).toBeCloseTo(1600 / 900);
+        const flat = { ...canvas, clientWidth: 0, clientHeight: 0 } as unknown as HTMLCanvasElement;
+        const empty = new WorldHost({
+            scene: createFakeScene(),
+            canvas: flat,
+            shaders: new ShaderLibrary(),
+            voxels: fakeVoxels(),
+            parts: partsWithoutArms(),
+            app: APP,
+            settings: new Settings({ matches: () => false }),
+            events: new EventBus<Events>().as('test'),
+            watcher: { snapshot: () => undefined },
+            ...services()
+        });
+        expect(empty.aspect).toBeCloseTo(16 / 9);
     });
 
     it('disposes every realm on exit and clears the wipe', async () => {

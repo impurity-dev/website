@@ -282,3 +282,64 @@ describe('the cursor', () => {
         expect(snapped.x).toBeGreaterThan(55);
     });
 });
+
+describe('what the visor tells of alerts, targets and a held scan', () => {
+    const make = () => {
+        const emit = vi.fn();
+        const visor = vi.fn();
+        const hud = new Hud({ events: { emit } as never, listeners: { markers: vi.fn(), visor } });
+        const ask = (over: Record<string, unknown>) => hud.regard({ view, held: undefined, sights: undefined, looking: false, regard: vi.fn(), ...over } as never);
+        return { emit, visor, ask };
+    };
+
+    it('tells the processes in sight only when the set of them changes', () => {
+        const { emit, ask } = make();
+        const targets = [{ pid: 4, chaser: false, at: [0, 0, 10] as Vec3Tuple }];
+        ask({ targets });
+        ask({ targets });
+        expect(emit.mock.calls.filter(([name]) => name === 'world.targets')).toEqual([['world.targets', { pids: [4] }]]);
+        ask({ targets: [] });
+        expect(emit).toHaveBeenLastCalledWith('world.targets', { pids: [] });
+    });
+
+    it('puts a tracked process’s pid on its tracking, and where an alert points, and where it points nowhere', () => {
+        const { visor, ask } = make();
+        ask({
+            alerts: {
+                active: [
+                    { id: 1, kind: 'warning', at: [0, 0, 10], left: 1, total: 2 },
+                    { id: 2, kind: 'hit', at: undefined, left: 1, total: 4 }
+                ],
+                glitch: 0,
+                tracking: [0, 0, 10],
+                status: 'null',
+                pid: 12
+            }
+        });
+        const sees = visor.mock.calls.at(-1)![0];
+        expect(sees.tracking).toMatchObject({ x: 50, y: 50, off: false, status: 'null', pid: 12 });
+        expect(sees.alerts[0]).toMatchObject({ level: 0.5, at: { x: 50, y: 50, off: false } });
+        expect(sees.alerts[1]).toMatchObject({ level: 0.25, at: undefined });
+    });
+
+    it('tracks without a pid when it has none, and a lone lock off the view leaves the cursor to the typed look', () => {
+        const { visor, ask } = make();
+        ask({ alerts: { active: [], glitch: 0, tracking: [0, 0, 10] }, locked: [{ pid: 1, at: [90, 0, 10] }] });
+        const sees = visor.mock.calls.at(-1)![0];
+        expect('pid' in sees.tracking).toBe(false);
+        expect(sees.locks[0]).toMatchObject({ off: true, body: undefined });
+    });
+
+    it('names a way held by what is being typed, and not one that is not', () => {
+        const { visor, ask } = make();
+        ask({
+            aims: [
+                { word: 'a', at: [0, 0, 20] },
+                { word: 'b', at: [0, 0, 20] }
+            ],
+            held: { what: 'street:way:a', at: [0, 0, 20], amount: 0.7 }
+        });
+        const aims = visor.mock.calls.at(-1)![0].aims;
+        expect(aims.map((a: { held: number }) => a.held).sort()).toEqual([0, 0.7]);
+    });
+});

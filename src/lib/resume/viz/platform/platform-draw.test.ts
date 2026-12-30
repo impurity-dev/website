@@ -72,4 +72,47 @@ describe('one frame of each view', () => {
 
         expect(frames.every((n) => n > 50)).toBe(true);
     });
+
+    it('draws a worker by how it is: not ready, draining, cordoned, slow or down, and the instances on it by how they are', () => {
+        const session = new LabSession({ seed: 7 });
+        session.advance(20_000);
+        const { city } = session;
+        const workers = [...city.of('consumers'), ...city.of('batch')];
+        const [down, drain, cordon, slow, quiet] = workers;
+        const named = [...city.fleet!.instances.names()];
+        city.hang(named[0]);
+        city.world.kill(down);
+        city.drain(drain);
+        city.cordon(cordon, true);
+        city.world.slow(slow, true);
+        session.advance(3000);
+        const { g, calls } = canvas();
+        drawPlatform(g, session, 900, 600, quiet);
+        const said = calls.filter((c) => c.startsWith('fillText:')).join('|');
+        for (const word of ['down', 'draining', 'cordoned', 'slow']) expect(said).toContain(word);
+        expect(said).toMatch(/leader|follower/);
+    });
+
+    it('draws machines of a bare, narrow canvas with short names, and the control plane without a leader', () => {
+        const session = new LabSession({ seed: 7 });
+        for (const id of session.city.of('control')) session.city.world.kill(id);
+        session.advance(5000);
+        const { g, calls } = canvas();
+        drawPlatform(g, session, 120, 200, undefined);
+        drawPipeline(g, session, 120, 200, undefined);
+        for (const width of [200, 260, 320, 420]) drawPlatform(g, session, width, 500, undefined);
+        expect(calls.some((c) => c === 'fillText:down')).toBe(true);
+    });
+
+    it('draws the pipeline with its stores down, a dead letter and a cut bridge', () => {
+        const session = new LabSession({ seed: 7 });
+        session.advance(10_000);
+        for (const id of [...session.city.of('graph'), ...session.city.of('search'), ...session.city.of('mirror')]) session.city.world.kill(id);
+        session.city.workload.poison = 0.5;
+        session.city.splitRegions(true);
+        session.advance(6000);
+        const { g, calls } = canvas();
+        drawPipeline(g, session, 900, 600, session.city.of('graph')[0]);
+        expect(calls.some((c) => c.includes('down'))).toBe(true);
+    });
 });

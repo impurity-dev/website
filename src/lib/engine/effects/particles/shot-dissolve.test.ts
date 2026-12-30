@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
+
+import { addToScene, createFakeScene, removeFromScene, setShaderUniform, setThinInstanceCount, setThinInstances } from '#lib/_test/lite-mock';
 import { BEAM_COLOUR } from '#lib/engine/effects/beam-colour';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
-import { bodyCubes, cubesOfBody, DISSOLVE, dissolveChunks, dissolvedAt } from './shot-dissolve';
+import { bodyCubes, cubesOfBody, DISSOLVE, dissolveChunks, dissolvedAt, Dissolve } from './shot-dissolve';
 
 describe('what the shot takes', () => {
     it('is a person of cubes, the same for the same seed, the top reached first', () => {
@@ -70,5 +74,58 @@ describe('what the shot takes', () => {
         expect(fragmentSource).toContain('fn glyph');
         expect(fragmentSource).toContain('shaderUniforms.look.z');
         expect(BEAM_COLOUR.hdr[1]).toBeGreaterThan(1);
+    });
+});
+
+describe('Dissolve', () => {
+    const shaders = { get: () => ({ vertex: '', fragment: '' }) } as unknown as ShaderLibrary;
+    const make = (reduced = false) => new Dissolve({ scene: createFakeScene(), shaders, capacity: 400, reduced });
+    afterEach(() => vi.clearAllMocks());
+
+    it('is in the scene, draws nothing yet, and leaves on dispose', () => {
+        const d = make();
+        expect(addToScene).toHaveBeenCalledTimes(1);
+        expect(setThinInstanceCount).toHaveBeenLastCalledWith(expect.anything(), 0);
+        expect(d.count).toBe(0);
+        d.dispose();
+        expect(removeFromScene).toHaveBeenCalledTimes(1);
+    });
+
+    it('begins a body once by its id, from its own cubes or its own matrices', () => {
+        const d = make();
+        d.begin(1, [0, 0, 0]);
+        d.begin(1, [9, 9, 9]);
+        d.begin(2, [0, 0, 0], bodyCubes(2));
+        const m = new Float32Array(16);
+        m.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1]);
+        d.begin(3, [0, 0, 0], m);
+        expect(d.count).toBe(3);
+    });
+
+    it('draws what is left each step and forgets a body once it is gone', () => {
+        const d = make();
+        vi.clearAllMocks();
+        d.begin(1, [0, 0, 0]);
+        d.step(0.01);
+        expect(setThinInstances).toHaveBeenCalledTimes(1);
+        const drawn = setThinInstanceCount.mock.lastCall![1] as number;
+        expect(drawn).toBeGreaterThan(0);
+        d.step(DISSOLVE.seconds);
+        expect(d.count).toBe(0);
+        expect(setThinInstanceCount).toHaveBeenLastCalledWith(expect.anything(), 0);
+    });
+
+    it('lets the code change with time, but not under reduced motion, where the fade goes instead', () => {
+        const moving = make();
+        moving.begin(1, [0, 0, 0]);
+        moving.step(0.5);
+        expect(setShaderUniform.mock.lastCall![2][2]).toBeCloseTo(0.5);
+        expect(setShaderUniform.mock.lastCall![2][1]).toBe(0);
+        const still = make(true);
+        still.begin(1, [0, 0, 0]);
+        still.step(DISSOLVE.seconds / 2);
+        const [, fade, time] = setShaderUniform.mock.lastCall![2];
+        expect(time).toBe(0);
+        expect(fade).toBeGreaterThan(0);
     });
 });

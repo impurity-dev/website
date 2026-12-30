@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { FIELD, fieldMatrices, shellMatrices } from './target-field';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
+
+import { addToScene, createFakeScene, removeFromScene, setShaderFloat, setShaderUniform, setThinInstanceCount, setThinInstances } from '#lib/_test/lite-mock';
+import type { ShaderLibrary } from '#lib/engine/shaders/library';
+import { FIELD, fieldMatrices, shellMatrices, TargetField } from './target-field';
 
 describe('fieldMatrices', () => {
     it('sizes each volume round a person, sets it a little lower than the point aimed at, and tells which it is', () => {
@@ -43,5 +48,54 @@ describe('shellMatrices', () => {
         expect([shell[3], shell[7], shell[11], shell[15]]).toEqual([expect.closeTo(0.1), expect.closeTo(0.2), expect.closeTo(0.3), 0]);
         expect(shell.slice(16).every((v) => v === 0)).toBe(true);
         expect(body[3]).toBe(9);
+    });
+});
+
+describe('TargetField', () => {
+    const shaders = { get: () => ({ vertex: '', fragment: '' }) } as unknown as ShaderLibrary;
+    const make = () => new TargetField({ scene: createFakeScene(), shaders, capacity: 4 });
+    afterEach(() => vi.clearAllMocks());
+
+    it('adds both its meshes to the scene and takes both out on dispose', () => {
+        const field = make();
+        expect(addToScene).toHaveBeenCalledTimes(2);
+        field.dispose();
+        expect(removeFromScene).toHaveBeenCalledTimes(2);
+    });
+
+    it('picks out the marks, counts them, and only changes the count when it changes', () => {
+        const field = make();
+        vi.clearAllMocks();
+        const marks = [{ at: [0, 0, 0] as [number, number, number], mode: 'scan' as const }];
+        field.show(marks, 0.5);
+        expect(field.count).toBe(1);
+        expect(setThinInstanceCount).toHaveBeenCalledTimes(1);
+        field.show(marks, 0.5);
+        expect(setThinInstanceCount).toHaveBeenCalledTimes(1);
+        expect(setShaderFloat).toHaveBeenLastCalledWith(expect.anything(), 'time', 1);
+        field.show([], 0.1);
+        expect(field.count).toBe(0);
+        expect(setThinInstanceCount).toHaveBeenCalledTimes(2);
+    });
+
+    it('lays the scan over a body’s cubes, and takes it off when the body goes', () => {
+        const field = make();
+        vi.clearAllMocks();
+        const matrices = new Float32Array(32);
+        field.show([], 0.1, { matrices, feet: 2 });
+        expect(setThinInstances).toHaveBeenCalledTimes(1);
+        expect(setThinInstanceCount).toHaveBeenLastCalledWith(expect.anything(), 2);
+        expect(setShaderUniform.mock.lastCall![2][0]).toBe(2);
+        field.show([], 0.1, { matrices, feet: 2, tone: [1, 0, 0] });
+        expect(setThinInstanceCount).toHaveBeenCalledTimes(1);
+        field.show([], 0.1);
+        expect(setThinInstanceCount).toHaveBeenLastCalledWith(expect.anything(), 0);
+    });
+
+    it('lays nothing over a body with no cubes', () => {
+        const field = make();
+        vi.clearAllMocks();
+        field.show([], 0.1, { matrices: new Float32Array(0), feet: 0 });
+        expect(setThinInstances).not.toHaveBeenCalled();
     });
 });
