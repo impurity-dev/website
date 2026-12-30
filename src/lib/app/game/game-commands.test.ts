@@ -26,7 +26,7 @@ const setup = (location = 'hub') => {
     parts.story.skip();
     const host = {
         ...parts,
-        commands: game.messages.commands,
+        commands: game.messages.commands.as('test'),
         get location() {
             return location;
         }

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildStreetCubes, streetCubes, STREET_CUBES } from './cubes';
+import { LoadableMachine } from '#lib/core/machine/loadable';
+import { buildStreetCubes, StreetCubesWork } from './cubes';
 
 const packs = vi.hoisted(() => ({ calls: [] as unknown[] }));
 vi.mock('#lib/engine/voxels/town', async (original) => ({
@@ -23,10 +24,11 @@ describe('the street’s cubes', () => {
 
     it('builds them here, once, where no worker can be made', async () => {
         vi.stubGlobal('Worker', undefined);
-        const first = await streetCubes();
+        const cubes = new LoadableMachine({ work: new StreetCubesWork() });
+        const first = await cubes.load();
 
         expect(first.street.count).toBe(1);
-        expect(STREET_CUBES.is('ready')).toBe(true);
-        expect(await streetCubes()).toBe(first);
+        expect(cubes.is('ready')).toBe(true);
+        expect(await cubes.load()).toBe(first);
     });
 });

@@ -1,24 +1,26 @@
 import { MemoryStore, type KeyValueStore } from '#lib/core/data/storage';
 import { token } from '#lib/core/lifecycle/scope';
+import { EventBus } from '#lib/core/messaging/bus';
+import type { BrowserEvents } from './messages';
 
 /** The names the page may leave on `window` for tests and tools (typed in `app.d.ts`). */
 export type ExposedKey = Extract<keyof Window, `__${string}`>;
 
-export type WindowServiceProps = {
+export type BrowserServiceProps = {
     /** The window to speak for; the page's own by default, none on the server. */
     target?: Window;
 };
 
 /**
- * The one way in to the browser's `window`: what the page hands out for tests (`__game`), its
+ * The one way in to the browser's `window`, and what is got raw from it (the audio context, the next frame; a part is handed this service, not told by a bus; events are for what happens): what the page hands out for tests (`__game`), its
  * size and pixel ratio, resize and key listeners, media queries, opening and printing, and the
  * storage a repository keeps things in. Nothing else says `window`, so a test hands in a fake
  * and the server, which has none, gets quiet answers instead of errors.
  */
-export class WindowService {
+export class BrowserService {
     private readonly target: Window | undefined;
 
-    constructor(props: WindowServiceProps = {}) {
+    constructor(props: BrowserServiceProps = {}) {
         this.target = props.target ?? (typeof window === 'undefined' ? undefined : window);
     }
 
@@ -27,8 +29,43 @@ export class WindowService {
         if (this.target) this.target[key] = value;
     };
 
+    /** What happens on the page: `start` makes it announce here (`./messages.ts`). */
+    readonly events = new EventBus<BrowserEvents>();
+
+    private stopped: (() => void) | undefined;
+
+    /**
+     * Begin announcing resizes, the page going or coming back, the first keys and pointers, and the load, as `events`,
+     * until the returned function is called. Once: a second call changes nothing. The server announces nothing.
+     */
+    start = (): (() => void) => {
+        if (this.stopped) return this.stopped;
+        const target = this.target;
+        if (!target) return (this.stopped = () => {});
+        const sender = this.events.as('browser');
+        const emit: typeof sender.emit = (event, payload) => sender.emit(event, payload);
+        const offs = [
+            this.listen('resize', () => emit('browser.resized', this.size)),
+            this.listen(
+                'keydown',
+                (event) => emit('browser.key', { key: event.key, repeat: event.repeat, typing: (event.target as HTMLElement | null)?.tagName === 'INPUT' }),
+                true
+            ),
+            this.listen('pointerdown', () => emit('browser.pointer', {}), true),
+            this.listen('load', () => emit('browser.loaded', {}))
+        ];
+        const seen = () => emit(target.document.hidden ? 'browser.hidden' : 'browser.shown', {});
+        target.document.addEventListener('visibilitychange', seen);
+        offs.push(() => target.document.removeEventListener('visibilitychange', seen));
+        if (target.document.readyState === 'complete') emit('browser.loaded', {});
+        return (this.stopped = () => {
+            offs.forEach((off) => off());
+            this.stopped = undefined;
+        });
+    };
+
     /** Hear `type` on the window until the returned function is called. */
-    listen = <K extends keyof WindowEventMap>(type: K, handler: (event: WindowEventMap[K]) => void, capture = false): (() => void) => {
+    private listen = <K extends keyof WindowEventMap>(type: K, handler: (event: WindowEventMap[K]) => void, capture = false): (() => void) => {
         this.target?.addEventListener(type, handler, capture);
         return () => this.target?.removeEventListener(type, handler, capture);
     };
@@ -92,4 +129,4 @@ export class WindowService {
     private readonly memory = { local: new MemoryStore(), session: new MemoryStore() };
 }
 
-export const WINDOW = token<WindowService>('window');
+export const BROWSER = token<BrowserService>('browser');

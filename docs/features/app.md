@@ -30,8 +30,10 @@ flowchart LR
   page["page mounts: game.load()"] --> cl["app:loading<br/>ChooserLoadableState<br/>fonts, gpu (warms the rest)"]
   cl -->|"loads in, or patience"| chooser["app:chooser<br/>params: gpu"]
   chooser --> boot["app:boot"] --> ls["app:loadingScan<br/>ScanLoadableState<br/>code, cubes, scenery, stone"]
-  ls -->|"params: WorldLoads"| scan["app:scan"] -->|"params: WorldLoads"| world["app:world"]
-  world --> host["Viewport assets → WorldHost → StreetSet, CityRealm.assemble"]
+  ls -->|"params: WorldLoads (the code)"| scan["app:scan"] -->|"params: WorldLoads"| world["app:world"]
+  world --> host["Viewport → WorldHost → buildWorld"]
+  host -->|"ask load.cubes / scenery / stone / face"| bus["app bus → AssetLoader"]
+  bus --> ls
 ```
 
 - **States are classes** (`State`, `core/machine/state-machine.ts`): `enter(from, params)`, `exit(to)` (what it
@@ -41,9 +43,11 @@ params)` carries params too. `P` is a machine's map of what each state takes, so
 - **A loading state** (`LoadableState`, `core/machine/loadable-state.ts`) waits on `LoadableMachine`s (`idle →
 running → ready | failed`), then moves on by itself, handing the values on. A failed load does not
   block; `patience` moves it on with what is in. Nothing fetches before `arm()` (`game.load()`).
-- The page reads `game.gpu` (the chooser's params) and `game.assets` (the scan's and the world's);
-  `Viewport` takes `assets` and gives `WorldHost` `cubes`, `scenery`, `stone`. `StreetSet.create` and
-  `CityRealm.create` (stage previews, stories) still load their own through the same loadables.
+- The page reads `game.gpu` (the chooser's params) and `game.assets` (the viewport's code only). **Params carry
+  what the next state cannot start without; anything else is asked for on a bus** (`docs/features/messaging.md`):
+  `buildWorld` asks `load.cubes`, `load.scenery`, `load.stone`, `load.face` of the app bus, so a new asset changes
+  `AppCommands` and the loader, not every state on the way. The scan state still _waits_ on all four.
+  Stories build `new StreetSet({ cubes })` and `storyRealm` (`_storybook/story-scope.ts`).
 - `Arrival` and `GpuCheck` hold no waits: the chooser lights when the app leaves `loading`.
 - `/resume` never imports `app/game/loading.ts`: `e2e/jump/resume.spec.ts` checks no game chunk loads.
 - Names: an `XMachine` of `XState`s, a loading state `XLoadableState` (the lint rule lets `new` make them).

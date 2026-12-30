@@ -16,7 +16,7 @@ const setup = () => {
     const commands = new CommandBus<WorldCommands & WatcherCommands>();
     const sent: [string, unknown][] = [];
     for (const name of ['world.travel', 'watcher.script', 'watcher.scare', 'watcher.restore'] as const) commands.handle(name, (p) => void sent.push([name, p]));
-    const off = directStory(story as unknown as Story, { events, commands });
+    const off = directStory(story as unknown as Story, { events: events.as('test'), commands: commands.as('test') });
     return { story, events, sent, off, snap: (s: Partial<StorySnapshot>) => listener!(s as StorySnapshot) };
 };
 

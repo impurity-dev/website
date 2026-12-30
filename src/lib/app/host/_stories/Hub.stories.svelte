@@ -1,18 +1,18 @@
 <script module lang="ts">
-    import { storyCity } from '#lib/_storybook/story-scope';
+    import { storyCity, storyRealm } from '#lib/_storybook/story-scope';
     import { Settings } from '#lib/core/runtime/settings';
     import { defineMeta } from '@storybook/sveltekit';
     import StageView from '#lib/_storybook/stage/StageView.svelte';
     import type { StageBuild } from '#lib/_storybook/stage/stage';
     import { ArcadeSet } from '#lib/visit/arcade/world';
-    import { CityRealm } from '#lib/visit/city/metropolis/world';
     import { arcadeFrame, StreetSet } from '#lib/visit/street/world';
+    import { StreetCubesWork } from '#lib/visit/street';
 
     /** The hub as the game builds it (`entry.ts`): the city with the street and the arcade in it. */
     const hub: StageBuild = async ({ scene, shaders, voxels }) => {
-        const street = await StreetSet.create({ scene, shaders, voxels, settings });
+        const street = new StreetSet({ scene, shaders, voxels, settings, cubes: await new StreetCubesWork().run() });
         const arcade = new ArcadeSet({ scene, shaders, voxels, settings, frame: arcadeFrame });
-        return CityRealm.create({
+        return storyRealm({
             scene,
             shaders,
             voxels,

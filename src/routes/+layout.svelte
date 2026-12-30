@@ -1,17 +1,19 @@
 <script lang="ts">
-    import { setWindow } from '#lib/core/runtime/window-context';
+    import { setBrowser } from '#lib/core/runtime/browser-context';
     import { setSettings } from '#lib/core/runtime/settings-context';
     import { Settings } from '#lib/core/runtime/settings';
-    import { WindowService } from '#lib/core/runtime/window-service';
+    import { BrowserService } from '#lib/core/runtime/browser-service';
     import './layout.css';
     import favicon from '#lib/assets/favicon.svg';
 
     let { children } = $props();
 
     // the one facade to the browser's window, for every page and screen below
-    const windowService = new WindowService();
-    setWindow(windowService);
-    setSettings(new Settings({ matches: windowService.matches }));
+    const browserService = new BrowserService();
+    setBrowser(browserService);
+    setSettings(new Settings({ matches: browserService.matches }));
+    // what happens on the page is announced from here on, for as long as the page lives
+    $effect(() => browserService.start());
 </script>
 
 <svelte:head><link rel="icon" href={favicon} /></svelte:head>

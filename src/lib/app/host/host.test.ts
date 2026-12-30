@@ -10,6 +10,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeScene } from '#lib/_test/lite-mock';
 import { HUB_ID } from '#lib/content/locations';
 import { EventBus } from '#lib/core/messaging/bus';
+import { MessageLog, UNKNOWN_SENDER } from '#lib/core/messaging/message-log';
 import type { Events } from '#lib/app/stage/messages';
 import type { Pose } from '#lib/engine/cameras/director';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
@@ -72,6 +73,12 @@ const ASSETS = {
     scenery: { wild: { matrices: new Float32Array(), count: 0 }, colossi: { matrices: new Float32Array(), count: 0 }, links: [] },
     stone: { matrices: new Float32Array(), count: 0 }
 };
+
+/** The app, answering what the world asks for with those. */
+const APP = {
+    dispatch: () => true,
+    ask: (command: string) => Promise.resolve({ 'load.cubes': ASSETS.cubes, 'load.scenery': ASSETS.scenery, 'load.stone': ASSETS.stone }[command])
+} as never;
 
 vi.mock('#lib/visit/city/metropolis/metropolis', () => ({
     CityRealm: { create: vi.fn(async () => fakeRealm('hub')), assemble: vi.fn(() => fakeRealm('hub')) }
@@ -164,6 +171,7 @@ const services = () => ({
 describe('WorldHost', () => {
     let host: WorldHost;
     let bus: EventBus<Events>;
+    let log: MessageLog;
     let onCover: ReturnType<typeof vi.fn<CoverListener>>;
     let scene: ReturnType<typeof createFakeScene>;
 
@@ -176,7 +184,8 @@ describe('WorldHost', () => {
         realms.clear();
         scene = createFakeScene();
         scene.fog = { mode: 2, density: 0.02, start: 0, end: 0, color: [0, 0, 0] };
-        bus = new EventBus<Events>();
+        log = new MessageLog();
+        bus = new EventBus<Events>({ log });
         onCover = vi.fn<CoverListener>();
         host = new WorldHost({
             scene,
@@ -184,9 +193,9 @@ describe('WorldHost', () => {
             shaders: new ShaderLibrary(),
             voxels: fakeVoxels(),
             parts: partsWithoutArms(),
-            assets: ASSETS,
+            app: APP,
             settings: new Settings({ matches: () => false }),
-            events: bus,
+            events: bus.as('world'),
             onCover,
             onIntro,
             watcher: { snapshot: () => snapshot },
@@ -203,9 +212,9 @@ describe('WorldHost', () => {
             shaders: new ShaderLibrary(),
             voxels: fakeVoxels(),
             parts: partsWithoutArms(),
-            assets: ASSETS,
+            app: APP,
             settings: new Settings({ matches: () => false }),
-            events: new EventBus<Events>(),
+            events: new EventBus<Events>().as('test'),
             onCover: vi.fn<CoverListener>(),
             onIntro: vi.fn<IntroListener>(),
             watcher: { snapshot: () => undefined },
@@ -245,6 +254,16 @@ describe('WorldHost', () => {
         expect(at('world')).toBeLessThan(at('hunt'));
         expect(at('hunt')).toBeLessThan(at('arms'));
         expect(at('arms')).toBeLessThan(at('overlay'));
+    });
+
+    it('says everything as the part that sent it, none as unknown', () => {
+        run(1);
+        host.onUpdate(0.5);
+
+        const senders = new Set(log.entries.map((one) => one.sender));
+        expect(log.entries.length).toBeGreaterThan(0);
+        expect(senders.has(UNKNOWN_SENDER)).toBe(false);
+        expect(senders.has('world')).toBe(true);
     });
 
     it('takes a stalled frame as a short step', () => {
@@ -808,9 +827,9 @@ describe('WorldHost', () => {
             shaders: new ShaderLibrary(),
             voxels: fakeVoxels(),
             parts: partsWithoutArms(),
-            assets: ASSETS,
+            app: APP,
             settings: new Settings({ matches: () => true }),
-            events: new EventBus<Events>(),
+            events: new EventBus<Events>().as('test'),
             watcher: { snapshot: () => undefined },
             ...services()
         });

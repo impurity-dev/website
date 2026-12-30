@@ -59,7 +59,7 @@ Walk it in the order below: **Lv** is the file's depth among this tier's own imp
 | 0   | `core/runtime/e2e.ts`                       | 7     | 0       | 0       |
 | 0   | `core/runtime/logging.ts`                   | 17    | 6       | 0       |
 | 0   | `core/runtime/settings-context.ts`          | 6     | 0       | 0       |
-| 0   | `core/runtime/window-context.ts`            | 6     | 9       | 0       |
+| 0   | `core/runtime/browser-context.ts`           | 6     | 9       | 0       |
 | 0   | `engine/cameras/gesture-name.ts`            | 20    | 1       | 0       |
 | 0   | `engine/cameras/way.ts`                     | 59    | 2       | 0       |
 | 0   | `engine/effects/beam-colour.ts`             | 13    | 4       | 0       |
@@ -90,7 +90,7 @@ Walk it in the order below: **Lv** is the file's depth among this tier's own imp
 | 1   | `engine/shaders/library.ts`                 | 100   | 2       | 2       |
 | 2   | `content/locations.ts`                      | 147   | 23      | 1       |
 | 2   | `core/machine/game-loop.ts`                 | 72    | 3       | 3       |
-| 2   | `core/runtime/window-service.ts`            | 82    | 2       | 2       |
+| 2   | `core/runtime/browser-service.ts`           | 82    | 2       | 2       |
 | 2   | `engine/cameras/head.ts`                    | 143   | 19      | 1       |
 | 2   | `engine/effects/light/beam.ts`              | 97    | 11      | 1       |
 | 2   | `engine/effects/light/neon.ts`              | 271   | 3       | 3       |

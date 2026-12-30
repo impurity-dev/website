@@ -99,7 +99,7 @@ describe('AppMachine', () => {
         expect(machine.state).toBe('chooser');
     });
 
-    it('loads the game for the scan after booting, handing the scan the code and what the world is made of', async () => {
+    it('loads the game for the scan after booting, handing the scan only the code: the world asks for the rest', async () => {
         const { machine, hooks, loads: l } = make();
         machine.start();
         machine.arm();
@@ -109,7 +109,7 @@ describe('AppMachine', () => {
         await settle();
 
         expect(machine.state).toBe('scan');
-        expect(hooks.assets).toHaveBeenCalledWith({ code: l.code.value, cubes: 'cubes', scenery: 'scenery', stone: 'stone' });
+        expect(hooks.assets).toHaveBeenCalledWith({ code: l.code.value });
     });
 
     it('can be reset while the game is loading', async () => {
@@ -139,7 +139,7 @@ describe('AppMachine', () => {
 
         expect(hooks.grant).toHaveBeenCalledWith('ghost');
         expect(machine.state).toBe('world');
-        expect(hooks.assets).toHaveBeenCalledWith(expect.objectContaining({ cubes: 'cubes' }));
+        expect(hooks.assets).toHaveBeenCalledWith(expect.objectContaining({ code: expect.anything() }));
         expect(stages.start).toHaveBeenCalled();
     });
 

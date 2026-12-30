@@ -18,12 +18,12 @@ import { ATMOSPHERE } from '#lib/app/audio/atmosphere';
 import { AUDIO_DIRECTOR } from '#lib/app/audio/audio-director';
 import { APP_LOADS } from '#lib/app/game/loading';
 import type { Settings } from '#lib/core/runtime/settings';
-import type { WindowService } from '#lib/core/runtime/window-service';
+import type { BrowserService } from '#lib/core/runtime/browser-service';
 import { createAppScope, createVisitScope } from '#lib/app/game/services';
 
-const build = (windowService: WindowService, settings: Settings) => {
+const build = (browserService: BrowserService, settings: Settings) => {
     /** What lives as long as the visit: the screens read their services from it. */
-    const scope = createVisitScope(createAppScope(settings, windowService));
+    const scope = createVisitScope(createAppScope(settings, browserService));
     const game = new Game({
         story: scope.get(STORY),
         blackout: scope.get(BLACKOUT),
@@ -53,4 +53,4 @@ let made: Visit | undefined;
  * The one visit of this page, built on first ask from the layout's window and settings: the
  * résumé page hands over to the terminal through it, so both must name the same one.
  */
-export const visitOf = (windowService: WindowService, settings: Settings): Visit => (made ??= build(windowService, settings));
+export const visitOf = (browserService: BrowserService, settings: Settings): Visit => (made ??= build(browserService, settings));

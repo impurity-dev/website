@@ -5,7 +5,7 @@ type MediaQuery = (query: string) => boolean;
 
 /** What `Settings` needs. */
 export type SettingsProps = {
-    /** Answers a media query: the window service's, or a fixed answer in a test. */
+    /** Answers a media query: the browser service's, or a fixed answer in a test. */
     matches: MediaQuery;
 };
 

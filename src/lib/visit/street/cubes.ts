@@ -4,7 +4,7 @@
  * and only once. Started as early as can be (the click on "Hack in"), so they are ready when the
  * world is built.
  */
-import { LoadableMachine, LoadWork } from '#lib/core/machine/loadable';
+import { LoadWork } from '#lib/core/machine/loadable';
 import { packBlocks } from '#lib/engine/voxels/town';
 import { approachBlocks } from '#lib/visit/street/rail/rail-approach';
 import { streetBlocks, STREET_FRAME } from './street';
@@ -35,13 +35,8 @@ const inWorker = () =>
         };
     });
 
-/** The cubes, built once: a state's `needs` (`app/game/loading.ts`) starts it; the set takes the value. */
-class StreetCubesWork extends LoadWork<StreetCubes> {
+/** The cubes, built once by the loadable the app makes of it (`app/game/loading.ts`); a state's `needs` starts it and the set is handed the value. */
+export class StreetCubesWork extends LoadWork<StreetCubes> {
     readonly id = 'street-cubes';
     run = inWorker;
 }
-
-// eslint-disable-next-line no-restricted-syntax -- one loadable for the page's life
-export const STREET_CUBES = new LoadableMachine({ work: new StreetCubesWork() });
-
-export const streetCubes = (): Promise<StreetCubes> => STREET_CUBES.load();

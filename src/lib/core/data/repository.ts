@@ -1,7 +1,7 @@
 import type { KeyValueStore } from './storage';
 
 export type RepositoryProps = {
-    /** Where it keeps things between visits: the window service's, or a memory store in a test. */
+    /** Where it keeps things between visits: the browser service's, or a memory store in a test. */
     storage: KeyValueStore;
 };
 

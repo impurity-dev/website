@@ -43,6 +43,7 @@ plural file holds the table, the singular the one thing; a file name means one t
 | Doc                                                    | Covers                                     |
 | ------------------------------------------------------ | ------------------------------------------ |
 | [app](features/app.md)                                 | Ways in, game, machines, messages          |
+| [messaging](features/messaging.md)                     | Buses, who sent what, the app bus          |
 | [layout](features/layout.md)                           | `src/lib`: layers, groups, where files go  |
 | [environment](features/environment.md)                 | Reusable objects: base, compound, complex  |
 | [admin](features/admin.md)                             | The admin map: jump anywhere               |

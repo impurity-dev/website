@@ -96,7 +96,7 @@ describe('the crew and the rewards', () => {
         inventory.reset();
         const said: string[] = [];
         events.on('rewards.said', ({ lines }) => said.push(...lines));
-        serveRewards(commands, events, inventory, busy);
+        serveRewards(commands, events.as('test'), inventory, busy);
         return { commands, events, inventory, said };
     };
 

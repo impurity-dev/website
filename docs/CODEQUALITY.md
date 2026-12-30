@@ -55,7 +55,7 @@ dispose = () => {
 
 ## A thing with ways to act on it is a class (owner, 2026-12-07)
 
-Linted: `oop/constructor-props`, `oop/no-object-of-functions`, `oop/no-closure-props` (`scripts/eslint-oop.mjs`). The baseline `eslint-suppressions.json` is empty and stays so (`pnpm suppressions:check`); a closure that returns a value is an object passed in (`PromptHelp`, `Draws`, `WindowService`, `LoadWork`), or data, or a message on a bus.
+Linted: `oop/constructor-props`, `oop/no-object-of-functions`, `oop/no-closure-props` (`scripts/eslint-oop.mjs`). The baseline `eslint-suppressions.json` is empty and stays so (`pnpm suppressions:check`); a closure that returns a value is an object passed in (`PromptHelp`, `Draws`, `BrowserService`, `LoadWork`), or data, or a message on a bus.
 
 - Don't write a function that returns an inline object of functions (`return { play, stop, dispose }`):
   write a class with those as methods. A class names the thing, shows its state as fields, can

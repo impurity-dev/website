@@ -1,5 +1,5 @@
 import { fakeVoxels } from '#lib/_test/voxels';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { inPassage, inRow, PASSAGES, shotengaiRoof, SHOTENGAI } from '#lib/visit/street/town/quarter';
 import { RUNS } from '#lib/visit/street/ways/street-chase';
 import { streetPoint } from './layout';
@@ -13,6 +13,7 @@ import { BUILD } from '#lib/engine/effects/build';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { District } from '#lib/visit/city/metropolis/metropolis';
 import { StreetSet } from './street-set';
+import { buildStreetCubes } from './cubes';
 import { SIGNS, TRAIN } from './street';
 import { LONG_AGO, SPAN, STRETCHES } from '#lib/visit/street/town/alive';
 import { CAR, LOOK_BACK, SHAKE, TRAIN_FLOOR, WRECK, WRECKED } from '#lib/visit/street/ways/train';
@@ -32,15 +33,7 @@ import { Settings } from '#lib/core/runtime/settings';
 import { describeIntegration, integration } from '#lib/_test/integration';
 
 // the street's cubes are built once and shared: that cost is not a test's
-beforeAll(async () => {
-    await StreetSet.create({
-        scene: createFakeScene() as never,
-        shaders,
-        voxels,
-        settings: new Settings({ matches: () => false })
-    });
-});
-
+const CUBES = buildStreetCubes();
 /** The last value the shader was told of a uniform. */
 const last = (name: string) =>
     vi
@@ -49,22 +42,11 @@ const last = (name: string) =>
         .at(-1)?.[2] as number[];
 
 /** A street, made as the game makes it. */
-const made = () =>
-    StreetSet.create({
-        scene: createFakeScene() as never,
-        shaders,
-        voxels,
-        settings: new Settings({ matches: () => false })
-    });
+const made = () => new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
 
 describe('the street as it is drawn', () => {
     integration('is a district the city can be handed: its skins, its ward, where its air is', async () => {
-        const street: District = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street: District = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         expect(street.ward).toBe('harbour');
         // the street, the way in to it by rail, the people on your train, the cars below it,
         // those out in the street, those who stay put there and those who come after you, what
@@ -75,12 +57,7 @@ describe('the street as it is drawn', () => {
     });
 
     it('plays no spectacle over a fight, and plays on once it is over', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         const first = SPECTACLES.find((x) => x.leg === 'chase4')!;
         street.beat(first.leg);
         street.spectate(0);
@@ -94,12 +71,7 @@ describe('the street as it is drawn', () => {
     });
 
     it('runs its train by its own clock', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         const train = () =>
             vi
                 .mocked(setShaderFloat)
@@ -112,12 +84,7 @@ describe('the street as it is drawn', () => {
     });
 
     it('lights its signs as the build reaches them, red as far as the change has', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         const calm = new Turn({ origin: [0, 0, 0] });
         calm.set('calm');
         const all = street.signs(calm, undefined);
@@ -136,12 +103,7 @@ describe('the street as it is drawn', () => {
 
 describe('the way in, as it is drawn', () => {
     it('stages the city and thins the air while you ride in the open, and not in the tunnel', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         expect(street.staging()).toBeUndefined();
         expect(street.air()).toBeUndefined();
         expect(street.banks()).toBeUndefined();
@@ -167,12 +129,7 @@ describe('the way in, as it is drawn', () => {
 
 describe('the street coming alive, as it is drawn', () => {
     it('sleeps until the eye has seen you, then wakes at its own pace', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         street.mood('calm');
         street.beat('notice');
         street.update(1);
@@ -192,12 +149,7 @@ describe('the street coming alive, as it is drawn', () => {
     });
 
     it('lets each stretch fall as you leave it, and the shutter give way at the cliff', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         street.mood('angry');
         for (const leg of LEGS) {
             street.beat(leg.id);
@@ -218,12 +170,7 @@ describe('the street coming alive, as it is drawn', () => {
     });
 
     it('built late, finds it all as far on as it should be', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         street.mood('angry');
         street.beat('chase3');
         street.update(0.1);
@@ -233,12 +180,7 @@ describe('the street coming alive, as it is drawn', () => {
     });
 
     it('lets the arches give way under the train in leg 4, and its front car come down', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         street.mood('angry');
         street.beat('chase3');
         street.update(0.5);
@@ -259,12 +201,7 @@ describe('the street coming alive, as it is drawn', () => {
     });
 
     it('lies flat as you land, dips under the pounce, then turns your head into the maw as the car slides back', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         street.mood('angry');
         street.beat('chase6');
         street.update(WRECKED + 0.1);
@@ -292,12 +229,7 @@ describe('the street coming alive, as it is drawn', () => {
     });
 
     it('names the aisle’s fights as they come: the tentacle guys climbing, the run between, the foes standing ahead; and the pack ride the car down once you are off it', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         street.mood('angry');
         street.beat('chase6');
         street.update(WRECKED + 0.1);
@@ -324,12 +256,7 @@ describe('the street coming alive, as it is drawn', () => {
     });
 
     it('sends those who were people after you, and they have you when you are caught', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         street.mood('angry');
         const eye = standAt('out').position;
         street.seenFrom(eye);
@@ -349,12 +276,7 @@ describe('the street coming alive, as it is drawn', () => {
     });
 
     it('throws the street at you in the fall, as each attack goes, and opens the portal under you', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         street.mood('angry');
         street.beat('cliff');
         street.beat('fall');
@@ -391,12 +313,7 @@ describe('the street coming alive, as it is drawn', () => {
     });
 
     it('has gone once the opening is over in an angry world, and stands again for a new visit', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         street.mood('turning');
         street.beat('seen');
         street.beat(undefined);
@@ -412,24 +329,14 @@ describe('the street coming alive, as it is drawn', () => {
     });
 
     it('keeps the city’s sea from under it while it is drawn, and only then', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         expect(street.hole()).toBeDefined();
         street.setActive(false);
         expect(street.hole()).toBeUndefined();
     });
 
     it('takes down a sign hung in a stretch that has fallen, and keeps the ones on the walls', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         const calm = new Turn({ origin: [0, 0, 0] });
         street.mood('angry');
         street.beat('seen');
@@ -572,12 +479,7 @@ describe('the first walk and the looks, as they are drawn', () => {
 
 describe('the crowd, as it is drawn', () => {
     it('keeps its people to turn on you, and is empty once the opening is over', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         const drawn = () => {
             const call = vi
                 .mocked(setThinInstances)
@@ -604,12 +506,7 @@ describe('the crowd, as it is drawn', () => {
 
 describeIntegration('riding in through the tunnel', () => {
     integration('goes dark, the lamps flashing by, and is lit again once out at the platform', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         const light = () =>
             vi
                 .mocked(setShaderFloat)
@@ -629,12 +526,7 @@ describeIntegration('riding in through the tunnel', () => {
 
 describeIntegration('the signs from the train', () => {
     integration('shows the screen over your door while you ride, and the street only once you are over it', async () => {
-        const street = await StreetSet.create({
-            scene: createFakeScene() as never,
-            shaders,
-            voxels,
-            settings: new Settings({ matches: () => false })
-        });
+        const street = new StreetSet({ cubes: CUBES, scene: createFakeScene() as never, shaders, voxels, settings: new Settings({ matches: () => false }) });
         const calm = new Turn({ origin: [0, 0, 0] });
         calm.set('calm');
         street.beat('ride');

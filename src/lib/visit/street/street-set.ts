@@ -15,7 +15,7 @@ import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { LatticeSkin } from '#lib/engine/voxels/lattice/lattice-skin';
 import type { VoxelFactory } from '#lib/engine/voxels/lattice/factory';
-import { streetCubes, type StreetCubes } from './cubes';
+import type { StreetCubes } from './cubes';
 import { bendAt } from '#lib/visit/street/ways/line';
 import type { CrewWho } from '#lib/visit/street/crew/crew';
 import { arcadeDoors, glassShards, paneMatrices, trainPanes } from '#lib/visit/street/fx/street-glass';
@@ -82,7 +82,7 @@ export type StreetSetProps = {
     voxels: VoxelFactory;
     /** What the visitor asked of the page. */
     settings: Settings;
-    /** The street, packed into cubes (`streetCubes`, made off the page); a test hands in its own. */
+    /** The street, packed into cubes (`StreetCubesWork`, made off the page); a test hands in its own. */
     cubes: StreetCubes;
 };
 
@@ -178,9 +178,6 @@ export class StreetSet extends Lifecycle {
 
     /** Its cubes, for how low something flying over it may go. */
     private readonly cubes: StreetCubes;
-
-    /** Made once its cubes are packed (off the page, in `cubes.ts`). */
-    static readonly create = async (parts: Omit<StreetSetProps, 'cubes'>) => new StreetSet({ ...parts, cubes: await streetCubes() });
 
     constructor(private readonly props: StreetSetProps) {
         super();

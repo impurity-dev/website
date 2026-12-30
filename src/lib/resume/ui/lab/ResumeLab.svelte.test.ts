@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LabSession } from '#lib/resume/viz';
 import { flatContext, press, screens } from '#lib/_test/mount';
 import { Settings } from '#lib/core/runtime/settings';
-import { WindowService } from '#lib/core/runtime/window-service';
+import { BrowserService } from '#lib/core/runtime/browser-service';
 import { Lab, LABS } from '#lib/resume/rules/lab';
 
-const windowService = new WindowService();
-vi.mock('#lib/core/runtime/window-context', () => ({ getWindow: () => windowService }));
+const browserService = new BrowserService();
+vi.mock('#lib/core/runtime/browser-context', () => ({ getBrowser: () => browserService }));
 const { default: ResumeLab } = await import('./ResumeLab.svelte');
 
 const { show } = screens();

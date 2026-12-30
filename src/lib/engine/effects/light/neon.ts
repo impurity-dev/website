@@ -5,7 +5,7 @@
  */
 import { Registry } from '#lib/core/lifecycle/registry';
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import { LoadableMachine, LoadWork } from '#lib/core/machine/loadable';
+import { LoadWork } from '#lib/core/machine/loadable';
 import {
     addToScene,
     createBox,
@@ -125,11 +125,9 @@ export type NeonSignsProps = {
     font: { family: string; url: string };
     /** Under a roof: no fog or banks on it. */
     indoors?: boolean;
-    /** The face coming in; the page's own by default (a test hands in a loaded or a failing one). */
-    face?: LoadableMachine<void>;
 };
 
-type SignFont = { family: string; url: string };
+export type SignFont = { family: string; url: string };
 
 /** Fetch the face and add it to the page's fonts. */
 const addToPage = async ({ family, url }: SignFont) => {
@@ -143,8 +141,8 @@ export const SIGN_FONT: SignFont = { family: 'Noto Sans JP Signs', url: '/fonts/
 
 type FaceWorkProps = { font: SignFont };
 
-/** Bringing a face onto the page. */
-class FaceWork extends LoadWork<void> {
+/** Bringing a face onto the page: the app loads it (`load.face`, `app/game/loading.ts`) before the signs are lettered. */
+export class FaceWork extends LoadWork<void> {
     readonly id: string;
     private readonly font: SignFont;
 
@@ -159,18 +157,6 @@ class FaceWork extends LoadWork<void> {
     }
 }
 
-const FACES = new Map<string, LoadableMachine<void>>();
-
-/** A face as a `LoadableMachine`, once per family: a loading state warms it, the signs await it. */
-export const signFace = (font: SignFont): LoadableMachine<void> => {
-    let face = FACES.get(font.family);
-    if (!face) {
-        face = new LoadableMachine({ work: new FaceWork({ font }) });
-        FACES.set(font.family, face);
-    }
-    return face;
-};
-
 export class NeonSigns extends Lifecycle {
     private readonly mesh: Mesh;
     private readonly material: ShaderMaterial;
@@ -184,17 +170,12 @@ export class NeonSigns extends Lifecycle {
     private shown = true;
     private time = 0;
     private disposed = false;
-    private readonly face: LoadableMachine<void>;
-    /** A face was handed in, so there is something to draw on even where there is no page. */
-    private readonly facedAlready: boolean;
     private last = '';
 
     constructor(props: NeonSignsProps) {
         super();
         this.ownSubscriber(() => (this.disposed = true));
-        const { scene, shaders, name, signs, font, indoors = false, face } = props;
-        this.face = face ?? signFace(font);
-        this.facedAlready = face !== undefined;
+        const { scene, shaders, name, signs, font, indoors = false } = props;
         this.engine = scene.surface.engine;
         this.cells = signs.map(cellOf);
         this.index = new Registry({ what: 'sign' });
@@ -237,16 +218,10 @@ export class NeonSigns extends Lifecycle {
     /** How far under a roof the signs are, 0.5 to 1 (as the skins' `clear`): fog and banks fade out as it rises. */
     setIndoors = (clear: number) => setShaderFloat(this.material, 'clear', clear);
 
-    /** Draw the words, once the face to draw them in has come. */
-    private letter = async (places: readonly { x: number; y: number }[], { family }: { family: string }) => {
-        // no page and no loader handed in: nothing to draw the words on
-        if (typeof document === 'undefined' && !this.facedAlready) return;
-        try {
-            await this.face.load();
-        } catch {
-            // no face of our own: the system's will do
-        }
-        if (this.disposed) return;
+    /** Draw the words in the face (the app has loaded it before the world is built; failing that, the system's will do). */
+    private letter = (places: readonly { x: number; y: number }[], { family }: { family: string }) => {
+        // no page: nothing to draw the words on
+        if (typeof document === 'undefined' || this.disposed) return;
         updateDynamicTexture(this.engine, this.texture, draw(this.signs, places, family), {
             invertY: false
         });

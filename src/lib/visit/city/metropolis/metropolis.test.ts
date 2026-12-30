@@ -185,7 +185,7 @@ describe('moving about the city by command', () => {
         const signals: CityEvents['city.signalled']['way'][] = [];
         events.on('city.signalled', ({ way }) => signals.push(way));
         const body = createAvatar();
-        serveCity(commands, events, engine, body);
+        serveCity(commands, events.as('test'), engine, body);
         return { commands, engine, events, seen, signals, body };
     };
     const walk = (body: ReturnType<typeof createAvatar>) => {
@@ -274,7 +274,7 @@ describe('moving about the city by command', () => {
         const events = new EventBus<CityEvents>();
         const asked: (string | undefined)[] = [];
         const body = createAvatar('plaza:edge');
-        serveCity(commands, events, {} as never, body, {
+        serveCity(commands, events.as('test'), {} as never, body, {
             gate: (from) => void asked.push(from),
             departed: () => {},
             arrived: () => {},
@@ -293,7 +293,7 @@ describe('moving about the city by command', () => {
         const events = new EventBus<CityEvents>();
         const arrived: string[] = [];
         const body = createAvatar('plaza:edge');
-        serveCity(commands, events, {} as never, body, {
+        serveCity(commands, events.as('test'), {} as never, body, {
             gate: () => undefined,
             departed: () => {},
             arrived: (node) => void arrived.push(node),
@@ -314,7 +314,7 @@ describe('moving about the city by command', () => {
         const events = new EventBus<CityEvents>();
         const told: string[] = [];
         const body = createAvatar();
-        serveCity(commands, events, {} as never, body, {
+        serveCity(commands, events.as('test'), {} as never, body, {
             gate: (from, to) => (to === 'plaza:edge' && told.length === 0 ? `shut from ${from}` : undefined),
             departed: (from) => void told.push(`off ${from}`),
             arrived: (node) => void told.push(`on ${node}`),

@@ -6,21 +6,19 @@ import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { VoxelFactory } from '#lib/engine/voxels/lattice/factory';
 import type { Realm } from '#lib/engine/scene/realm';
 import type { Live } from '#lib/sims/system';
-import type { Avatar, Scenery } from '#lib/visit/city/metropolis/index';
-import type { CityRealm, CityRealmProps } from '#lib/visit/city/metropolis/world';
+import type { Avatar } from '#lib/visit/city/metropolis/index';
+import type { CityRealm } from '#lib/visit/city/metropolis/world';
 import { arcadeFrame, type StreetSet } from '#lib/visit/street/world';
-import type { Husk, StreetCubes } from '#lib/visit/street';
-import type { EventBus } from '#lib/core/messaging/bus';
+import type { Husk } from '#lib/visit/street';
+import type { Sends } from '#lib/core/messaging/channels';
+import type { AppCommands, AppReplies } from '#lib/app/game/loading';
+import type { EventChannel } from '#lib/core/messaging/channels';
 import type { Events } from '#lib/app/stage/messages';
 import type { WorldParts } from './host-parts';
 import { buildRealm, REALMS, type Fought } from './realms';
 
-/** What the world's sets are made of, handed in once it has all loaded. */
-export type WorldAssets = {
-    cubes: StreetCubes;
-    scenery: Scenery;
-    stone: CityRealmProps['stone'];
-};
+/** What the world asks of the app: the street's cubes and the city's scenery and stone (`app/game/loading.ts`). */
+export type WorldApp = Sends<AppCommands, AppReplies>;
 
 export type WorldBuild = {
     parts: WorldParts;
@@ -28,8 +26,9 @@ export type WorldBuild = {
     shaders: ShaderLibrary;
     voxels: VoxelFactory;
     settings: Settings;
-    events: EventBus<Events>;
-    assets: WorldAssets;
+    events: EventChannel<Events>;
+    /** Where it asks for what it is built from. */
+    app: WorldApp;
     live: Live;
     avatar: Avatar;
     time: TickTimer;
@@ -41,8 +40,15 @@ export type WorldBuild = {
  * you arrive in stands in the city's world: made first, then handed to the city.
  */
 export const buildWorld = async (build: WorldBuild, keep: (realm: Realm) => void, husked: readonly Husk[]): Promise<{ street: StreetSet; hub: CityRealm }> => {
-    const { parts, scene, shaders, voxels, settings, assets } = build;
-    const street = await parts.street({ scene, shaders, voxels, settings, cubes: assets.cubes });
+    const { parts, scene, shaders, voxels, settings, app } = build;
+    // the face the signs are lettered in comes first; failing, the system's will do
+    const [cubes, built, stone] = await Promise.all([
+        app.ask('load.cubes', {}),
+        app.ask('load.scenery', {}),
+        app.ask('load.stone', {}),
+        app.ask('load.face', {})?.catch(() => undefined)
+    ]);
+    const street = await parts.street({ scene, shaders, voxels, settings, cubes: cubes! });
     street.husks(husked);
     const arcade = parts.arcade({
         scene,
@@ -61,8 +67,8 @@ export const buildWorld = async (build: WorldBuild, keep: (realm: Realm) => void
         engine: build.live,
         body: build.avatar,
         time: build.time,
-        stone: assets.stone,
-        built: assets.scenery
+        stone: stone!,
+        built: built!
     });
     keep(hub);
     hub.setActive(true);

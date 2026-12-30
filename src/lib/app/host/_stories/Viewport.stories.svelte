@@ -2,11 +2,12 @@
     import { defineMeta } from '@storybook/sveltekit';
     import { visitOf } from '#lib/app/index';
     import { Settings } from '#lib/core/runtime/settings';
-    import { WindowService } from '#lib/core/runtime/window-service';
+    import { BrowserService } from '#lib/core/runtime/browser-service';
 
-    const windowService = new WindowService();
-    const settings = new Settings({ matches: windowService.matches });
-    const { game, scope } = visitOf(windowService, settings);
+    const browserService = new BrowserService();
+    browserService.start();
+    const settings = new Settings({ matches: browserService.matches });
+    const { game, scope } = visitOf(browserService, settings);
     import { MOODS } from '#lib/app/audio/atmosphere';
     import Viewport from '#lib/app/host/Viewport.svelte';
 
@@ -15,24 +16,21 @@
     const { Story } = defineMeta({
         title: 'app/Viewport',
         component: Viewport,
-        args: { messages: game.messages, intro: false, atmosphere: 'angry' },
+        args: { messages: game.messages.as('story'), intro: false, atmosphere: 'angry' },
         argTypes: { atmosphere: { control: 'inline-radio', options: [...MOODS] } }
     });
 </script>
 
 <script lang="ts">
     import { setScope } from '#lib/core/lifecycle/scope-context';
-    import { CITADEL_STONE, scenery } from '#lib/visit/city/metropolis';
-    import { streetCubes } from '#lib/visit/street';
+    import { APP_MESSAGES } from '#lib/app/game/loading';
     setScope(scope);
-    // what a state's needs hand the world in the app: here loaded by hand
-    const assets = Promise.all([streetCubes(), scenery(), CITADEL_STONE.load()]).then(([cubes, built, stone]) => ({ cubes, scenery: built, stone }));
+    // the world asks the app for what it is built from, as in the game
+    const app = scope.get(APP_MESSAGES).as('story');
 </script>
 
 <Story name="The whole world" asChild>
     <div class="relative h-screen w-full">
-        {#await assets then loaded}
-            <Viewport {settings} messages={game.messages} assets={loaded} />
-        {/await}
+        <Viewport {settings} messages={game.messages.as('story')} {app} />
     </div>
 </Story>

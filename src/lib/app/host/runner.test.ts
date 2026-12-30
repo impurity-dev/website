@@ -40,8 +40,8 @@ describe('WorldRunner', () => {
         scene = createFakeScene();
         engine = scene.surface.engine;
         messages = {
-            events: new EventBus<Events>(),
-            commands: new CommandBus<Commands, Replies>()
+            events: new EventBus<Events>().as('test'),
+            commands: new CommandBus<Commands, Replies>().as('test')
         };
         controller = createController(log);
         runner = new WorldRunner({ scene, engine, messages, host: controller });
@@ -128,8 +128,8 @@ describe('WorldRunner', () => {
 describe('the head and what is typed', () => {
     it('turns the head for a typed gesture', () => {
         const messages: Messaging = {
-            events: new EventBus<Events>(),
-            commands: new CommandBus<Commands, Replies>()
+            events: new EventBus<Events>().as('test'),
+            commands: new CommandBus<Commands, Replies>().as('test')
         };
         const controller = {
             ...createController(),
@@ -159,13 +159,13 @@ describe('the world and the mood of the visit', () => {
     it('is built in the mood of the visit, and follows it on the bus', () => {
         const controller = createController();
         const { events, commands } = {
-            events: new EventBus<Events>(),
-            commands: new CommandBus<Commands, Replies>()
+            events: new EventBus<Events>().as('test'),
+            commands: new CommandBus<Commands, Replies>().as('test')
         };
         new WorldRunner({
             scene: createFakeScene(),
             engine: {} as never,
-            messages: { events, commands },
+            messages: { events: events.as('test'), commands: commands.as('test') },
             host: controller,
             atmosphere: 'diving'
         });
@@ -180,8 +180,8 @@ describe('the world and the mood of the visit', () => {
 describe('the world and the opening', () => {
     const setup = (where?: Replies['opening.where']) => {
         const messages: Messaging = {
-            events: new EventBus<Events>(),
-            commands: new CommandBus<Commands, Replies>()
+            events: new EventBus<Events>().as('test'),
+            commands: new CommandBus<Commands, Replies>().as('test')
         };
         if (where) messages.commands.handle('opening.where', () => where);
         const controller = {
@@ -258,7 +258,7 @@ describe('the world following what is said over the buses', () => {
         });
         return { host: new Proxy(calls, {}) as unknown as WorldHost & Record<string, ReturnType<typeof vi.fn>>, calls };
     };
-    const messages = (): Messaging => ({ events: new EventBus<Events>(), commands: new CommandBus<Commands, Replies>() });
+    const messages = (): Messaging => ({ events: new EventBus<Events>().as('test'), commands: new CommandBus<Commands, Replies>().as('test') });
 
     it('does what each command and event asks of the host, with what it carried', () => {
         const { host, calls } = hostOf();

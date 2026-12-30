@@ -7,13 +7,13 @@
 	with the page's own. With reduced motion it does nothing.
 -->
 <script lang="ts">
-    import { getWindow } from '#lib/core/runtime/window-context';
+    import { getBrowser } from '#lib/core/runtime/browser-context';
     import type { Settings } from '#lib/core/runtime/settings';
     import { paintCells, type PaintCell } from '#lib/kit/hexfield/draw';
     import { HEX, cellLag, hexCentre, viewCells, waveHeight } from '#lib/kit/hexfield/ripples';
 
     let { tint, grid, settings }: { tint: string; grid?: HTMLElement; settings: Settings } = $props();
-    const windowService = getWindow();
+    const browserService = getBrowser();
 
     /** Seconds a wave takes down the box, up and down, then the next follows at once. */
     const SWEEP = 1.7;
@@ -42,7 +42,7 @@
         let start = 0;
         /** When the pointer left, in ms; 0 while it is over the box. */
         let left = 0;
-        const dpr = windowService.pixelRatio;
+        const dpr = browserService.pixelRatio;
 
         const draw = (ms: number) => {
             frame = requestAnimationFrame(draw);

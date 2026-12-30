@@ -6,7 +6,7 @@
  * back from of itself). Wiring only.
  */
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import type { EventBus } from '#lib/core/messaging/bus';
+import type { EventChannel } from '#lib/core/messaging/channels';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { Events } from '#lib/app/stage/messages';
 import type { Player } from '#lib/player/world';
@@ -24,7 +24,7 @@ type FirstWalkHost = {
 
 export type FirstWalkProps = {
     walk: Walk;
-    events: EventBus<Events>;
+    events: EventChannel<Events>;
     host: FirstWalkHost;
 };
 

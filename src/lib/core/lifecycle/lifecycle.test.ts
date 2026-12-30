@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '#lib/core/messaging/bus';
 import { CommandBus } from '#lib/core/messaging/command-bus';
+import { MessageLog } from '#lib/core/messaging/message-log';
 import { Lifecycle } from './lifecycle';
 
 class Probe extends Lifecycle {
@@ -63,5 +64,14 @@ describe('Lifecycle buses', () => {
         expect(() => new Walker({ events: new EventBus<Events>(), commands })).toThrow(/already has a handler/);
         w.dispose();
         expect(commands.dispatch('walk', { to: 1 })).toBe(false);
+    });
+    it('tells the log which class hears an event and which takes a command', () => {
+        const log = new MessageLog();
+        const events = new EventBus<Events>({ log });
+        const commands = new CommandBus<Commands>({ log });
+        new Walker({ events, commands });
+        events.emit('arrived', { at: 1 });
+        commands.dispatch('walk', { to: 1 });
+        expect(log.entries.map((one) => one.heardBy)).toEqual([['Walker'], ['Walker']]);
     });
 });

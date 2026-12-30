@@ -4,7 +4,7 @@
  * The wait is counted from then, so a slow load does not eat the early ones' turns. The font is
  * not waited on here: the chooser state's `needs` has it in before `start` is called (`app/game/loading.ts`).
  */
-import type { WindowService } from '#lib/core/runtime/window-service';
+import type { BrowserService } from '#lib/core/runtime/browser-service';
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import { writable } from 'svelte/store';
 import type { Settings } from '#lib/core/runtime/settings';
@@ -26,7 +26,7 @@ export const ARRIVAL_DELAYS_MS: Record<ArrivalStep, number> = {
 export type ArrivalProps = {
     delays?: Record<ArrivalStep, number>;
     /** The page: it runs something at the next frame. */
-    window: WindowService;
+    browser: BrowserService;
     /** What the visitor asked of the page. */
     settings: Settings;
 };
@@ -54,7 +54,7 @@ export class Arrival extends Lifecycle {
     start = () => {
         if (this.started) return;
         this.started = true;
-        this.ownSubscriber(this.props.window.nextFrame(() => this.bringOn()));
+        this.ownSubscriber(this.props.browser.nextFrame(() => this.bringOn()));
     };
 
     /** Light every part: at once under reduced motion, else each after its own delay. */

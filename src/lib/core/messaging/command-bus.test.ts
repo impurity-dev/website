@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CommandBus } from './command-bus';
+import { MessageLog } from './message-log';
 
 vi.mock('#lib/core/runtime/logging');
 
@@ -73,5 +74,18 @@ describe('CommandBus answers', () => {
 
         expect(bus.ask('add', { a: 0, b: 0 })).toBe(0);
         expect(bus.dispatch('add', { a: 0, b: 0 })).toBe(true);
+    });
+});
+
+describe('CommandBus owners', () => {
+    it('logs who took each command, as they said they were', () => {
+        const log = new MessageLog();
+        const bus = new CommandBus<TestCommands>({ log });
+        bus.as('door').handle('open', () => {});
+        bus.dispatch('open', { id: 'a' }, 'street');
+        expect(log.entries[0]).toMatchObject({ sender: 'street', status: 'ok', heardBy: ['door'] });
+        const lone = new CommandBus<TestCommands>({ log });
+        lone.dispatch('open', { id: 'a' });
+        expect(log.entries[0]).toMatchObject({ status: 'nobody', heardBy: [] });
     });
 });

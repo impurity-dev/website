@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { getWindow } from '#lib/core/runtime/window-context';
+    import { getBrowser } from '#lib/core/runtime/browser-context';
     /**
      * Draws the dissolve of a click on one canvas over the page: the wave's echoing outlines and the
      * cells that cover the cards and flicker off. It draws only while there is a plan.
@@ -8,15 +8,15 @@
     import { DissolvePainter } from './dissolve-painter';
 
     let { plan }: { plan: DissolvePlan | undefined } = $props();
-    const windowService = getWindow();
+    const browserService = getBrowser();
     let canvas = $state<HTMLCanvasElement>();
 
     $effect(() => {
         const ctx = plan && canvas?.getContext('2d');
         if (!plan || !ctx || !canvas) return;
         const el = canvas;
-        const dpr = windowService.pixelRatio;
-        const { width, height } = windowService.size;
+        const dpr = browserService.pixelRatio;
+        const { width, height } = browserService.size;
         el.width = Math.round(width * dpr);
         el.height = Math.round(height * dpr);
         const painter = new DissolvePainter({ plan });

@@ -12,6 +12,8 @@ import type { Atmosphere, Where } from '#lib/app/audio/atmosphere';
 import type { Target } from '#lib/app/game/jump';
 import type { EventBus } from '#lib/core/messaging/bus';
 import type { CommandBus } from '#lib/core/messaging/command-bus';
+import type { CommandChannel, EventChannel } from '#lib/core/messaging/channels';
+import type { MessageLog } from '#lib/core/messaging/message-log';
 import type { WorldCommands, WorldEvents } from '#lib/engine/messages';
 import type { OpeningCommands, OpeningEvents, OpeningReplies, StoryEvents } from '#lib/visit/story';
 import type { RewardCommands, RewardEvents, RewardId, RewardReplies } from '#lib/kit/rewards';
@@ -86,14 +88,35 @@ export type Events = ShellEvents &
     StreetEvents &
     AlertEvents;
 
-/** The two channels, passed around together. */
+/** The two channels, passed around together: the buses themselves, or one part's view of them. */
 export type Messaging = {
-    events: EventBus<Events>;
-    commands: CommandBus<Commands, Replies>;
+    events: EventChannel<Events>;
+    commands: CommandChannel<Commands, Replies>;
 };
 
+type MessagesProps = { events: EventBus<Events>; commands: CommandBus<Commands, Replies>; log: MessageLog };
+
+/** The visit's buses. A part is handed `messages.as('<its unit>')`, so the log says who sent what. */
+export class Messages {
+    readonly events: EventBus<Events>;
+    readonly commands: CommandBus<Commands, Replies>;
+    /** Everything said on them, and by whom. */
+    readonly log: MessageLog;
+
+    constructor(props: MessagesProps) {
+        this.log = props.log;
+        this.events = props.events;
+        this.commands = props.commands;
+    }
+
+    as = (sender: string): Messaging => ({ events: this.events.as(sender), commands: this.commands.as(sender) });
+}
+
 /** The visit's two channels: one pair per visit scope, handed to whatever talks over them. */
-export const MESSAGES = token<Messaging>('messages');
+export const MESSAGES = token<Messages>('messages');
+
+/** What was said on them, and by whom (`core/messaging/message-log.ts`); lives with the page, across visits. */
+export const MESSAGE_LOG = token<MessageLog>('message-log');
 
 /** What the Watcher's standing means for the city's journey and its ambushes, read live. */
 export type Standing = { readonly ghost: boolean; readonly sheltered: boolean };

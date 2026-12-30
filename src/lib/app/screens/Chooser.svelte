@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Settings } from '#lib/core/runtime/settings';
-    import { getWindow } from '#lib/core/runtime/window-context';
+    import { getBrowser } from '#lib/core/runtime/browser-context';
     import type { GpuStatus } from './chooser/gpu/gpu';
     import type { LoadableMachine } from '#lib/core/machine/loadable';
     /**
@@ -48,7 +48,7 @@
     const registry = new CardRegistry();
     // the settings are one service for the page's life, not a value to follow
     // svelte-ignore state_referenced_locally
-    const arrival = new Arrival({ settings, window: getWindow() });
+    const arrival = new Arrival({ settings, browser: getBrowser() });
     const check = new GpuCheck();
     // svelte-ignore state_referenced_locally
     const departure = new Departure({ settings });

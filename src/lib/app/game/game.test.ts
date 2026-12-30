@@ -98,7 +98,7 @@ describe('the app loading', () => {
         expect(game.snapshot().app).toBe('boot');
     });
 
-    it('waits for the world’s assets after the break-in, then hands them to the scan and the world', async () => {
+    it('waits for what the world is built from after the break-in, then hands the scan and the world the code', async () => {
         const gate: { open: (value: unknown) => void } = { open: () => undefined };
         const cubes = new LoadableMachine({ work: new FnWork({ id: 'street-cubes', run: () => new Promise<unknown>((done) => (gate.open = done)) }) });
         const base = gameParts();
@@ -112,11 +112,12 @@ describe('the app loading', () => {
         expect(game.snapshot().app).toBe('scan');
         let assets: unknown;
         game.assets.subscribe((value) => (assets = value))();
-        expect(assets).toMatchObject({ cubes: { street: 1 } });
+        expect(assets).toHaveProperty('code');
+        expect(assets).not.toHaveProperty('cubes');
         game.grant('neo');
         expect(game.snapshot().app).toBe('world');
         game.assets.subscribe((value) => (assets = value))();
-        expect(assets).toMatchObject({ cubes: { street: 1 } });
+        expect(assets).toHaveProperty('code');
     });
 
     it('shows each loadable on the state map under its loading state', () => {

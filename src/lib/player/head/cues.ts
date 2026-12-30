@@ -5,7 +5,7 @@
  * bends to it and works the deck, a solved puzzle lifts the chin. Add a row to see another event.
  * What is done in the opening (its deeds) is in `ARM_DEEDS`.
  */
-import type { EventBus } from '#lib/core/messaging/bus';
+import type { EventChannel } from '#lib/core/messaging/channels';
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import type { GestureName } from '#lib/player/head/gesture';
 import type { ArmActName } from '#lib/player/body';
@@ -102,7 +102,7 @@ export class HeadCues extends Lifecycle {
     constructor(props: HeadCuesProps) {
         super();
         // the one cast: a bus of more events than a cue is made on is still a bus of those
-        const events = props.events as EventBus<Events>;
+        const events = props.events as EventChannel<Events>;
         for (const c of props.cues ?? CUES) {
             this.ownSubscriber(
                 events.on(c.on, (payload) => {

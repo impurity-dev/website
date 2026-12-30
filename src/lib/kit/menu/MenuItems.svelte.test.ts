@@ -33,4 +33,13 @@ describe('MenuItems', () => {
 
         expect(onmap).toHaveBeenCalledOnce();
     });
+
+    it('offers the message log only where it is given, and opens it when pressed', () => {
+        expect(show(MenuItems, { volume: 1, muted: false, onvolume: vi.fn() }).textContent).not.toContain('Messages');
+        const onmessages = vi.fn();
+        const target = show(MenuItems, { volume: 1, muted: false, onvolume: vi.fn(), onmessages });
+        press([...target.querySelectorAll('button')].find((b) => b.textContent === 'Messages'));
+
+        expect(onmessages).toHaveBeenCalledOnce();
+    });
 });

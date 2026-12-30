@@ -4,13 +4,10 @@
  * next state's params (the chooser gets the GPU's answer, the scan and the world get the code and the
  * assets the 3D world is made of). The game gives each state what it must do to the visit (`AppHooks`).
  */
-import type { LoadableMachine } from '#lib/core/machine/loadable';
+import type { LoadableMachine, Loaded } from '#lib/core/machine/loadable';
 import { LoadableState } from '#lib/core/machine/loadable-state';
 import { State, StateMachine, type Part } from '#lib/core/machine/state-machine';
 import type { RewardId } from '#lib/kit/rewards';
-import type { Scenery } from '#lib/visit/city/metropolis';
-import type { StreetCubes } from '#lib/visit/street';
-import type { CityRealmProps } from '#lib/visit/city/metropolis/world';
 import type { AppLoads } from '#lib/app/game/loading';
 import type { GpuStatus } from '#lib/app/screens/chooser/gpu/gpu';
 
@@ -36,12 +33,12 @@ export type GameEvent =
 /** What the game's code is: the viewport's module. */
 type ViewportCode = typeof import('#lib/app/host/Viewport.svelte');
 
-/** What the world is made of, and the code that draws it: handed from the loading state to the scan, then the world. */
+/**
+ * The code that draws the world: handed from the loading state to the scan, then the world. What the world is built
+ * from (the street's cubes, the city's scenery and stone) is not carried here: it asks for it (`load.*`, `app/game/loading.ts`).
+ */
 export type WorldLoads = {
     code: ViewportCode;
-    cubes: StreetCubes;
-    scenery: Scenery;
-    stone: CityRealmProps['stone'];
 };
 
 /** What each state of the app is entered with. */
@@ -71,6 +68,12 @@ export type AppHooks = {
 
 export type AppMachineProps = { loads: AppLoads; hooks: AppHooks; stages: Part };
 
+/** What the scan waits on, named once: the chooser's state warms these (and the sign face) while it idles. */
+const SCAN_WAITS = ['code', 'cubes', 'scenery', 'stone'] as const;
+type ScanWaits = Pick<AppLoads, (typeof SCAN_WAITS)[number]>;
+
+const pickLoads = <K extends keyof AppLoads>(loads: AppLoads, keys: readonly K[]) => Object.fromEntries(keys.map((key) => [key, loads[key]])) as Pick<AppLoads, K>;
+
 type ChooserLoadableStateProps = { loads: AppLoads };
 
 class ChooserLoadableState
@@ -86,7 +89,7 @@ class ChooserLoadableState
         // the plain résumé's way in never shows the chooser: `choose` works while it is still loading
         super({ also: { choose: () => 'boot' as const } });
         this.loads = { fonts: props.loads.fonts, gpu: props.loads.gpu };
-        this.warm = [props.loads.code, props.loads.cubes, props.loads.scenery, props.loads.stone, props.loads.face];
+        this.warm = [...Object.values(pickLoads(props.loads, SCAN_WAITS)), props.loads.face];
     }
 
     protected override handOn() {
@@ -128,17 +131,19 @@ class BootState extends State<AppStatus, GameEvent, AppParams, 'boot', 'loadingS
 type ScanLoadableStateProps = { loads: AppLoads };
 
 /** Waits for the game's code and the world's assets while the break-in's last frames play, then hands them to the scan. */
-class ScanLoadableState
-    extends LoadableState<AppStatus, GameEvent, AppParams, 'loadingScan', 'scan', Pick<AppLoads, 'code' | 'cubes' | 'scenery' | 'stone'>>
-    implements AppStateOf<'loadingScan', 'scan'>
-{
+class ScanLoadableState extends LoadableState<AppStatus, GameEvent, AppParams, 'loadingScan', 'scan', ScanWaits> implements AppStateOf<'loadingScan', 'scan'> {
     readonly to = ['scan', 'chooser'] as const;
     readonly next = 'scan' as const;
-    readonly loads: Pick<AppLoads, 'code' | 'cubes' | 'scenery' | 'stone'>;
+    readonly loads: ScanWaits;
 
     constructor(props: ScanLoadableStateProps) {
         super({ also: { reset: () => 'chooser' as const } });
-        this.loads = { code: props.loads.code, cubes: props.loads.cubes, scenery: props.loads.scenery, stone: props.loads.stone };
+        this.loads = pickLoads(props.loads, SCAN_WAITS);
+    }
+
+    /** All four are waited on, so the world has what it asks for ready; only the code is handed on. */
+    protected override handOn(have: Partial<Loaded<ScanWaits>>) {
+        return have.code ? { code: have.code } : {};
     }
 }
 

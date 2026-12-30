@@ -6,8 +6,8 @@ import { AVATAR } from '#lib/visit/city/metropolis/index';
 import { STORY } from '#lib/visit/story';
 import { WATCHER } from '#lib/kit/watcher';
 import { Settings } from '#lib/core/runtime/settings';
-import { WindowService } from '#lib/core/runtime/window-service';
-import { WINDOW } from '#lib/core/runtime/window-service';
+import { BrowserService } from '#lib/core/runtime/browser-service';
+import { BROWSER } from '#lib/core/runtime/browser-service';
 import { THEME_REPOSITORY } from '#lib/kit/shell';
 import { MESSAGES, STANDING } from '#lib/app/stage/messages';
 import { ATMOSPHERE } from '#lib/app/audio/atmosphere';
@@ -30,8 +30,8 @@ import { createAppScope, createSceneScope, createVisitScope, createWorldScope } 
 
 describe('the scopes', () => {
     it('two roots share no service: a beat in one leaves the other unchanged', () => {
-        const one = createVisitScope(createAppScope(new Settings({ matches: () => false }), new WindowService()));
-        const two = createVisitScope(createAppScope(new Settings({ matches: () => false }), new WindowService()));
+        const one = createVisitScope(createAppScope(new Settings({ matches: () => false }), new BrowserService()));
+        const two = createVisitScope(createAppScope(new Settings({ matches: () => false }), new BrowserService()));
         const before = two.get(AVATAR).node;
         one.get(AVATAR).place('plaza:edge');
         expect(one.get(AVATAR).node).toBe('plaza:edge');
@@ -40,7 +40,7 @@ describe('the scopes', () => {
     });
 
     it('a visit scope gives its own avatar and watcher, and one settings for the page', () => {
-        const app = createAppScope(new Settings({ matches: () => false }), new WindowService());
+        const app = createAppScope(new Settings({ matches: () => false }), new BrowserService());
         const a = createVisitScope(app);
         const b = createVisitScope(app);
         expect(a.get(AVATAR)).not.toBe(b.get(AVATAR));
@@ -50,7 +50,7 @@ describe('the scopes', () => {
     });
 
     it('dropping a visit leaves the app scope working, and a new visit starts its clock afresh', () => {
-        const app = createAppScope(new Settings({ matches: () => false }), new WindowService());
+        const app = createAppScope(new Settings({ matches: () => false }), new BrowserService());
         const first = createVisitScope(app);
         const clock = first.get(VISIT_CLOCK);
         let steps = 0;
@@ -67,8 +67,8 @@ describe('the scopes', () => {
     });
 
     it('provides every token: each scope builds all it holds, and a part is injected once', () => {
-        const app = createAppScope(new Settings({ matches: () => false }), new WindowService());
-        app.validate([SETTINGS, WINDOW, THEME_REPOSITORY, SOUND]);
+        const app = createAppScope(new Settings({ matches: () => false }), new BrowserService());
+        app.validate([SETTINGS, BROWSER, THEME_REPOSITORY, SOUND]);
         const visit = createVisitScope(app).validate([
             MESSAGES,
             STANDING,

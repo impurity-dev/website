@@ -5,7 +5,7 @@
 	page is just the still honeycomb.
 -->
 <script lang="ts">
-    import { getWindow } from '#lib/core/runtime/window-context';
+    import { getBrowser } from '#lib/core/runtime/browser-context';
     import type { Settings } from '#lib/core/runtime/settings';
     import { paintCells, type PaintCell } from '#lib/kit/hexfield/draw';
     import { HexRipples, cellAt, hexCentre, viewCells, type Touch } from '#lib/kit/hexfield/ripples';
@@ -32,7 +32,7 @@
     } = $props();
 
     let canvas = $state<HTMLCanvasElement>();
-    const windowService = getWindow();
+    const browserService = getBrowser();
 
     $effect(() => {
         const el = canvas;
@@ -64,8 +64,8 @@
         const draw = (ms: number) => {
             frame = requestAnimationFrame(draw);
             const now = (ms - start) / 1000;
-            const dpr = windowService.pixelRatio;
-            const { width: w, height: h } = windowService.size;
+            const dpr = browserService.pixelRatio;
+            const { width: w, height: h } = browserService.size;
             if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) {
                 el.width = Math.round(w * dpr);
                 el.height = Math.round(h * dpr);

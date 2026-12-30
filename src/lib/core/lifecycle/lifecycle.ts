@@ -1,6 +1,8 @@
 import { DisposableManager } from './disposable';
 import type { Listens } from '#lib/core/messaging/channels';
-import type { CommandBus, CommandHandler, Replies } from '#lib/core/messaging/command-bus';
+import type { CommandBus } from '#lib/core/messaging/command-bus';
+import type { CommandSender } from '#lib/core/messaging/sender';
+import type { CommandHandler, Replies } from '#lib/core/messaging/command-bus';
 
 type Disposable = { dispose(): void };
 
@@ -30,16 +32,16 @@ export class Lifecycle {
     /** Run `release` when this is disposed (a timer, a subscription, a scene addition). */
     protected ownSubscriber = (release: () => void) => this.owned.addSubscriber(release);
 
-    /** Hear an event until disposed. The payload type follows from the name. */
+    /** Hear an event until disposed. The payload type follows from the name; the log names the class that hears it. */
     protected listen = <T extends Record<string, unknown>, K extends keyof T>(bus: Listens<T>, name: K, handler: (payload: T[K]) => void) =>
-        this.ownSubscriber(bus.on(name, handler));
+        this.ownSubscriber(bus.on(name, handler, this.constructor.name));
 
     /** Take on a command until disposed (the bus refuses a second handler). */
     protected handle = <T extends Record<string, unknown>, R extends Replies<T>, K extends keyof T>(
-        bus: CommandBus<T, R>,
+        bus: CommandBus<T, R> | CommandSender<T, R>,
         name: K,
         handler: CommandHandler<T[K], K extends keyof R ? R[K] : void>
-    ) => this.ownSubscriber(bus.handle(name, handler));
+    ) => this.ownSubscriber(bus.handle(name, handler, this.constructor.name));
 
     /** Let go of everything owned, once. A subclass with more to do in `dispose` calls this inside it. */
     protected disposeOwned = () => {

@@ -6,7 +6,7 @@
     import { resolve } from '$app/paths';
     import type { MenuProps } from './items';
 
-    let { volume, muted, onvolume, onmap }: MenuProps = $props();
+    let { volume, muted, onvolume, onmap, onmessages }: MenuProps = $props();
     const level = $derived(muted ? 0 : Math.round(volume * 100));
 </script>
 
@@ -17,6 +17,9 @@
 <a href={resolve('/resume')}>View plain résumé ↗</a>
 {#if onmap}
     <button type="button" aria-haspopup="dialog" onclick={onmap}>State map</button>
+{/if}
+{#if onmessages}
+    <button type="button" aria-haspopup="dialog" onclick={onmessages}>Messages</button>
 {/if}
 
 <style>

@@ -1,5 +1,5 @@
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import type { WindowService } from '#lib/core/runtime/window-service';
+import type { BrowserService } from '#lib/core/runtime/browser-service';
 import { UNSEEDED, type Draws } from '#lib/core/data/rng';
 import { writable, type Writable } from 'svelte/store';
 import { AudioRepository, type SoundSettings } from './audio-repository';
@@ -31,7 +31,7 @@ const KEEPS_TIME: readonly Arrangement[] = ['groove', 'warp', 'calm', 'falter', 
 
 export type AudioEngineProps = {
     /** The page: it makes the audio context. */
-    window: WindowService;
+    browser: BrowserService;
     dice?: Draws;
     /** The synth and the session of each run, which need its context: a test hands in fakes. */
     parts?: AudioParts;
@@ -86,16 +86,16 @@ export class AudioEngine {
     private step = 0;
     readonly settings: Writable<SoundSettings>;
 
-    private readonly window: WindowService;
+    private readonly browser: BrowserService;
     private readonly dice: Draws;
     private readonly random: () => number;
     private readonly repository: AudioRepository;
     private readonly parts: AudioParts;
 
     constructor(props: AudioEngineProps) {
-        const { window, dice = UNSEEDED, repository, parts = new AudioParts() } = props;
+        const { browser, dice = UNSEEDED, repository, parts = new AudioParts() } = props;
         this.parts = parts;
-        this.window = window;
+        this.browser = browser;
         this.dice = dice;
         this.random = dice.next;
         this.repository = repository;
@@ -115,7 +115,7 @@ export class AudioEngine {
             if (this.context.state === 'suspended') void this.context.resume();
             return;
         }
-        const made = this.window.audioContext();
+        const made = this.browser.audioContext();
         if (!made) return;
         const context = (this.context = made);
         const synth = (this.synth = this.parts.synth({

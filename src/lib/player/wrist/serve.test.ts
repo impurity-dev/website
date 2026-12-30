@@ -13,7 +13,7 @@ const setup = () => {
     const deck = new WristDeck();
     const changed: string[] = [];
     events.on('wrist.changed', ({ page }) => changed.push(page ?? 'down'));
-    const stop = serveWrist(commands, events, deck);
+    const stop = serveWrist(commands, events.as('test'), deck);
     return { commands, events, deck, changed, stop };
 };
 

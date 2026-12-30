@@ -1,12 +1,12 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Settings } from '#lib/core/runtime/settings';
-import { WindowService } from '#lib/core/runtime/window-service';
+import { BrowserService } from '#lib/core/runtime/browser-service';
 import { visitOf } from '#lib/app/index';
 
-const windowService = new WindowService();
+const browserService = new BrowserService();
 const settings = new Settings({ matches: () => false });
-const { game, scope } = visitOf(windowService, settings);
+const { game, scope } = visitOf(browserService, settings);
 
 const hosts: {
     speak: ReturnType<typeof vi.fn>;
@@ -27,7 +27,7 @@ const failing = { engine: false };
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 vi.mock('#lib/core/runtime/admin', () => ({ ADMIN: true }));
 vi.mock('#lib/core/lifecycle/scope-context', () => ({ getScope: () => scope }));
-vi.mock('#lib/core/runtime/window-context', () => ({ getWindow: () => windowService }));
+vi.mock('#lib/core/runtime/browser-context', () => ({ getBrowser: () => browserService }));
 vi.mock('#lib/engine/scene/wipe', () => ({
     VoxelWipe: class {
         draw = vi.fn();
@@ -86,7 +86,7 @@ const make = async (props: Record<string, unknown> = {}) => {
     const target = document.body.appendChild(document.createElement('div'));
     const onintroend = vi.fn();
     const onmachines = vi.fn();
-    app = mount(Viewport, { target, props: { messages: game.messages, settings, assets: {} as never, onintroend, onmachines, ...props } });
+    app = mount(Viewport, { target, props: { messages: game.messages.as('test'), settings, app: {} as never, onintroend, onmachines, ...props } });
     flushSync();
     for (let i = 0; i < 10; i++) await Promise.resolve();
     flushSync();
@@ -242,10 +242,13 @@ describe('Viewport', () => {
 
     it('resizes the world with the window, and lets go on unmount', async () => {
         await make();
+        const stop = browserService.start();
         window.dispatchEvent(new Event('resize'));
+        stop();
         void unmount(app!);
         app = undefined;
 
+        expect(runner.resize).toHaveBeenCalled();
         expect(runner.dispose).toHaveBeenCalled();
     });
 

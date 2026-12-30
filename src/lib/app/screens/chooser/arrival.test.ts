@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { Arrival, ARRIVAL_DELAYS_MS, ARRIVAL_STEPS } from './arrival';
 import { Settings } from '#lib/core/runtime/settings';
-import { WindowService } from '#lib/core/runtime/window-service';
+import { BrowserService } from '#lib/core/runtime/browser-service';
 
 /** A page whose next frame is now. */
-class NowWindow extends WindowService {
+class NowBrowser extends BrowserService {
     override nextFrame = (run: () => void) => {
         run();
         return () => {};
@@ -13,7 +13,7 @@ class NowWindow extends WindowService {
 }
 
 const options = {
-    window: new NowWindow(),
+    browser: new NowBrowser(),
     settings: new Settings({ matches: () => false })
 };
 const litSteps = (arrival: Arrival) => ARRIVAL_STEPS.filter((step) => get(arrival)[step]);

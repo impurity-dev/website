@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { getWindow } from '#lib/core/runtime/window-context';
+    import { getBrowser } from '#lib/core/runtime/browser-context';
     import { GameLoop } from '#lib/core/machine/game-loop';
     import { untrack } from 'svelte';
     import { Stage, type StageBuild, type StageOptions } from './stage';
@@ -14,7 +14,7 @@
 
     let { build, options = {}, onfail }: Props = $props();
 
-    const windowService = getWindow();
+    const browserService = getBrowser();
     let canvas = $state<HTMLCanvasElement>();
     let failed = $state<string>();
     let stage = $state.raw<Stage>();
@@ -37,7 +37,7 @@
         const made = new Stage({ canvas, loop: new GameLoop() });
         stage = made;
         const resize = () => made.resize();
-        const offResize = windowService.listen('resize', resize);
+        const offResize = browserService.events.on('browser.resized', resize, 'StageCanvas');
         return () => {
             offResize();
             made.dispose();

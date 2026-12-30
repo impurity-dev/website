@@ -1,6 +1,6 @@
 import { VISIT_CLOCK } from '#lib/core/machine/game-loop';
 import { SETTINGS, Settings } from '#lib/core/runtime/settings';
-import { WindowService } from '#lib/core/runtime/window-service';
+import { BrowserService } from '#lib/core/runtime/browser-service';
 import type { Scope } from '#lib/core/lifecycle/scope';
 import { ATMOSPHERE } from '#lib/app/audio/atmosphere';
 import { AUDIO_DIRECTOR } from '#lib/app/audio/audio-director';
@@ -24,7 +24,7 @@ import { watcherRepository } from './repositories';
 
 /** The visit scope a test builds on: sure of the clock, the settings and a quiet Watcher. */
 const testVisitScope = (overrides: (scope: Scope) => void = () => {}) => {
-    const scope = createVisitScope(createAppScope(new Settings({ matches: () => false }), new WindowService()));
+    const scope = createVisitScope(createAppScope(new Settings({ matches: () => false }), new BrowserService()));
     scope.override(
         WATCHER,
         (s) =>

@@ -123,8 +123,8 @@ flowchart LR
   when it waits on loads); a move hands typed params to the next state. `machine-naming.test.ts` holds the names.
 - Follow `docs/CODEQUALITY.md`: teardown through `DisposableManager`; things with ways to act on
   them are classes, never a function returning an object of functions.
-- Change things over the buses (commands to one handler, events to any), not by calling rule
-  objects. Only the game (`app/game/game.ts`) starts or stops a stage.
+- Change things over the buses (commands to one handler, events to any): a part talks as itself (`messages.as('<unit>')`), the app's loads are asked of the app bus (`docs/features/messaging.md`), not by calling rule
+  objects. Raw browser things (audio context, frame, size, storage) are `BrowserService`'s, handed in (DI); the bus is for event-like things. Only the game (`app/game/game.ts`) starts or stops a stage.
 - What the visitor asked of the page (reduced motion) is `core/runtime/settings.ts` `Settings`, made once
   at the root and passed in; nothing reads `matchMedia` itself.
 - A class's constructor takes one `private readonly props: ClassProps`; anything service-like (settings,

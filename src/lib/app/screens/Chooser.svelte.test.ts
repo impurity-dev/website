@@ -3,15 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RESUME } from '#lib/content/resume';
 import { LoadableMachine } from '#lib/core/machine/loadable';
 import { Settings } from '#lib/core/runtime/settings';
-import { WindowService } from '#lib/core/runtime/window-service';
+import { BrowserService } from '#lib/core/runtime/browser-service';
 import { visitOf } from '../index';
 
 const goto = vi.fn();
-const windowService = new WindowService();
-const { scope } = visitOf(windowService, new Settings({ matches: () => false }));
+const browserService = new BrowserService();
+const { scope } = visitOf(browserService, new Settings({ matches: () => false }));
 vi.mock('$app/navigation', () => ({ goto: (to: string) => goto(to) }));
 vi.mock('#lib/core/lifecycle/scope-context', () => ({ getScope: () => scope }));
-vi.mock('#lib/core/runtime/window-context', () => ({ getWindow: () => windowService }));
+vi.mock('#lib/core/runtime/browser-context', () => ({ getBrowser: () => browserService }));
 vi.mock('#lib/kit/hexfield/ui', () => ({ HexField: () => {}, HexWave: () => {} }));
 vi.mock('@fontsource/jetbrains-mono/400.css', () => ({}));
 vi.mock('@fontsource/jetbrains-mono/700.css', () => ({}));
@@ -62,15 +62,15 @@ describe('Chooser', () => {
         expect(goto).not.toHaveBeenCalled();
     });
 
-    it('goes to the plain résumé from its link, but leaves a click with a modifier to the browser', () => {
+    it('goes to the plain résumé from its link, but leaves a click with a modifier to the browser', async () => {
         vi.useFakeTimers();
         const { target } = make();
         const link = target.querySelector<HTMLAnchorElement>('a[href$="/resume"]')!;
         link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
-        vi.advanceTimersByTime(5000);
+        await vi.advanceTimersByTimeAsync(5000);
         expect(goto).not.toHaveBeenCalled();
         link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-        vi.advanceTimersByTime(5000);
+        await vi.advanceTimersByTimeAsync(5000);
 
         expect(goto).toHaveBeenCalledWith(expect.stringContaining('/resume'));
     });

@@ -1,7 +1,7 @@
 /** The shell's words for the city, what is collected in it, and the last fight. */
 import type { Command, Terminal } from '#lib/kit/shell';
 import type { Blackout } from '#lib/visit/blackout';
-import type { CommandBus } from '#lib/core/messaging/command-bus';
+import type { CommandChannel } from '#lib/core/messaging/channels';
 import type { Commands, Replies } from '#lib/app/stage/messages';
 import { evidenceFor, REWARDS, rewardFor, type Reward } from '#lib/kit/rewards';
 import { HUB_ID, locationPath } from '#lib/content/locations';
@@ -13,7 +13,7 @@ export type GameHost = {
     inventory: Inventory;
     blackout: Blackout;
     /** For asking the director to start and stop stages, and the features to act. */
-    commands: CommandBus<Commands, Replies>;
+    commands: CommandChannel<Commands, Replies>;
     /** The location the shell is in. */
     readonly location: string;
 };

@@ -1,11 +1,11 @@
 import { flushSync, mount, unmount, type Component } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Settings } from '#lib/core/runtime/settings';
-import { WindowService } from '#lib/core/runtime/window-service';
+import { BrowserService } from '#lib/core/runtime/browser-service';
 import { LabSession } from '#lib/resume/viz/platform/platform-session';
 
-const windowService = new WindowService();
-vi.mock('#lib/core/runtime/window-context', () => ({ getWindow: () => windowService }));
+const browserService = new BrowserService();
+vi.mock('#lib/core/runtime/browser-context', () => ({ getBrowser: () => browserService }));
 
 const { default: PipelineView } = await import('#lib/resume/viz/pipeline/PipelineView.svelte');
 const { default: PlatformView } = await import('#lib/resume/viz/platform/PlatformView.svelte');

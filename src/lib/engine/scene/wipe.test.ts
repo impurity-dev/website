@@ -1,4 +1,4 @@
-import { WindowService } from '#lib/core/runtime/window-service';
+import { BrowserService } from '#lib/core/runtime/browser-service';
 import { describe, expect, it, vi } from 'vitest';
 import { VoxelWipe, wipeThresholds } from './wipe';
 
@@ -41,7 +41,7 @@ describe('VoxelWipe', () => {
 
     it('paints more tiles the higher the cover', () => {
         const { canvas, ctx } = fakeCanvas();
-        const wipe = new VoxelWipe({ canvas, window: new WindowService() });
+        const wipe = new VoxelWipe({ canvas, browser: new BrowserService() });
 
         wipe.draw(0.3, [1, 0, 0]);
         const few = ctx.fillRect.mock.calls.length;
@@ -54,7 +54,7 @@ describe('VoxelWipe', () => {
 
     it('clears once when the cover drops to zero, then does nothing', () => {
         const { canvas, ctx } = fakeCanvas();
-        const wipe = new VoxelWipe({ canvas, window: new WindowService() });
+        const wipe = new VoxelWipe({ canvas, browser: new BrowserService() });
         wipe.draw(0.5, [0, 1, 0]);
         ctx.clearRect.mockClear();
 

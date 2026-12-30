@@ -13,7 +13,7 @@ import { VOXELS, VoxelFactory } from '#lib/engine/voxels/lattice/factory';
 import { FIXED_STEP, GameLoop, RENDER_LOOP, VISIT_CLOCK } from '#lib/core/machine/game-loop';
 import { Scope } from '#lib/core/lifecycle/scope';
 import { SETTINGS, Settings } from '#lib/core/runtime/settings';
-import { WINDOW, WindowService } from '#lib/core/runtime/window-service';
+import { BROWSER, BrowserService } from '#lib/core/runtime/browser-service';
 import { CITIES, createCity, LIVE, Live } from '#lib/sims/system';
 import { MAP_VIEW, MapView } from '#lib/sims/topology';
 import { SOUND, AudioEngine, AudioRepository } from '#lib/kit/audio';
@@ -31,24 +31,33 @@ import { EventBus } from '#lib/core/messaging/bus';
 import { CommandBus } from '#lib/core/messaging/command-bus';
 import { Hub, HUB } from '#lib/visit/city/hub';
 import { AmbushDirector, AMBUSHES } from '#lib/visit/city/ambush';
-import { MESSAGES, STANDING, type Commands, type Events, type Replies } from '#lib/app/stage/messages';
+import { MessageLog } from '#lib/core/messaging/message-log';
+import { MESSAGES, MESSAGE_LOG, Messages, STANDING, type Commands, type Events, type Replies } from '#lib/app/stage/messages';
 import { WORLD_PARTS, WorldParts } from '#lib/app/host/host-parts';
 import { ATMOSPHERE, AtmosphereMachine } from '#lib/app/audio/atmosphere';
 import { AUDIO_DIRECTOR, AudioDirector } from '#lib/app/audio/audio-director';
-import { APP_LOADS, createAppLoads } from './loading';
+import { APP_BUS, APP_LOADS, APP_MESSAGES, ASSET_LOADER, AssetLoader, createAppLoads, type AppCommands, type AppReplies } from './loading';
 
-export const createAppScope = (settings: Settings, windowService: WindowService) =>
+export const createAppScope = (settings: Settings, browserService: BrowserService) =>
     new Scope()
         .provide(SETTINGS, () => settings)
-        .provide(WINDOW, () => windowService)
+        .provide(BROWSER, () => browserService)
         .provide(APP_LOADS, () => createAppLoads())
-        .provide(THEME_REPOSITORY, (scope) => new ThemeRepository({ storage: scope.get(WINDOW).storage('local') }))
+        .provide(MESSAGE_LOG, () => new MessageLog())
+        .provide(APP_BUS, (scope) => new CommandBus<AppCommands, AppReplies>({ log: scope.get(MESSAGE_LOG) }))
+        .provide(ASSET_LOADER, (scope) => new AssetLoader({ loads: scope.get(APP_LOADS), commands: scope.get(APP_BUS).as('loader') }))
+        // asked through this, the bus always has its answerers
+        .provide(APP_MESSAGES, (scope) => {
+            scope.get(ASSET_LOADER);
+            return scope.get(APP_BUS);
+        })
+        .provide(THEME_REPOSITORY, (scope) => new ThemeRepository({ storage: scope.get(BROWSER).storage('local') }))
         .provide(
             SOUND,
             (scope) =>
                 new AudioEngine({
-                    window: scope.get(WINDOW),
-                    repository: new AudioRepository({ storage: scope.get(WINDOW).storage('local') })
+                    browser: scope.get(BROWSER),
+                    repository: new AudioRepository({ storage: scope.get(BROWSER).storage('local') })
                 })
         );
 
@@ -56,10 +65,10 @@ export const createAppScope = (settings: Settings, windowService: WindowService)
 export const createVisitScope = (app: Scope) =>
     app
         .child()
-        .provide(MESSAGES, () => ({
-            events: new EventBus<Events>(),
-            commands: new CommandBus<Commands, Replies>()
-        }))
+        .provide(MESSAGES, (scope) => {
+            const log = scope.get(MESSAGE_LOG);
+            return new Messages({ events: new EventBus<Events>({ log }), commands: new CommandBus<Commands, Replies>({ log }), log });
+        })
         .provide(STANDING, (scope) => {
             const watcher = scope.get(WATCHER);
             return {
@@ -76,7 +85,7 @@ export const createVisitScope = (app: Scope) =>
             AMBUSHES,
             (scope) =>
                 new AmbushDirector({
-                    channels: scope.get(MESSAGES),
+                    channels: scope.get(MESSAGES).as('ambush'),
                     body: scope.get(AVATAR),
                     options: { watcher: scope.get(STANDING), settings: scope.get(SETTINGS) }
                 })
@@ -91,7 +100,7 @@ export const createVisitScope = (app: Scope) =>
             (scope) =>
                 new Inventory({
                     repository: new InventoryRepository({
-                        storage: scope.get(WINDOW).storage('session')
+                        storage: scope.get(BROWSER).storage('session')
                     })
                 })
         )
@@ -100,7 +109,7 @@ export const createVisitScope = (app: Scope) =>
             (scope) =>
                 new Watcher({
                     repository: new WatcherRepository({
-                        storage: scope.get(WINDOW).storage('session')
+                        storage: scope.get(BROWSER).storage('session')
                     }),
                     settings: scope.get(SETTINGS)
                 })

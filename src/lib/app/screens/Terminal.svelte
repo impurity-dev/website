@@ -31,7 +31,7 @@
     import { getLocation, HUB_ID, locationPath, toHex } from '#lib/content/locations';
     import type { Settings } from '#lib/core/runtime/settings';
     import { getScope } from '#lib/core/lifecycle/scope-context';
-    import { WINDOW } from '#lib/core/runtime/window-service';
+    import { BROWSER } from '#lib/core/runtime/browser-service';
 
     const scope = getScope();
     const audio = scope.get(SOUND);
@@ -160,7 +160,7 @@
         provoke: () => {
             if (!watcher.snapshot().ghost) dispatcher.dispatch('watcher.provoke', {});
         },
-        open: scope.get(WINDOW).open,
+        open: scope.get(BROWSER).open,
         log: (shown) => void log.send({ type: 'choose', open: shown }),
         // the owner's home is shut until the opening is over (owner, 2026-12-05)
         denied: (path) => story.active && inOwnerHome(path),

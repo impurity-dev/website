@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { getWindow } from '#lib/core/runtime/window-context';
+    import { getBrowser } from '#lib/core/runtime/browser-context';
     import { goto } from '$app/navigation';
     import { resolve } from '$app/paths';
     import { directSound } from '#lib/app/audio/sound';
@@ -41,13 +41,13 @@
     import type { Destination } from '#lib/app/admin/destinations';
     import type { Mount } from '#lib/app/admin/graph';
     import { tick } from 'svelte';
-    import type { WorldAssets } from '#lib/app/host/host';
+    import { APP_MESSAGES } from '#lib/app/game/loading';
     /** The longest the chooser waits for its needs before showing anyway. */
     const CHOOSER_PATIENCE_MS = 600;
     const appName = 'kernel://nexus/tk v9.77.105';
-    const { game, scope } = visitOf(getWindow(), getSettings());
+    const { game, scope } = visitOf(getBrowser(), getSettings());
     setScope(scope);
-    const windowService = getWindow();
+    const browserService = getBrowser();
     const audio = scope.get(SOUND);
     const scans = scope.get(SCANS);
     const scanRequest = scans.request;
@@ -59,11 +59,13 @@
     const watcher = scope.get(WATCHER);
     const wrist = scope.get(WRIST);
     const blackout = scope.get(BLACKOUT);
-    /** What the loading states handed on: the GPU's answer for the chooser, the world's code and assets for the scan. */
+    /** What the loading states handed on: the GPU's answer for the chooser, the world's code for the scan. */
     const gpu = game.gpu;
     const worldLoads = game.assets;
     const { messages } = game;
-    const { events, commands } = messages;
+    const { events, commands } = messages.as('page');
+    // `?stack=street.` keeps the stack of every message named so, in the admin log (where admin is offered)
+    if (ADMIN) messages.log.stacks = new URLSearchParams(browserService.location.search).get('stack') ?? '';
     const openResume = () => goto(resolve('/resume'));
 
     /** The chooser's loading state is over (the page font is in, or patience is out): its parts come on. */
@@ -93,14 +95,14 @@
     // a test build hands the game to the browser tests; stripped from every other build
     $effect(() => {
         if (!E2E) return;
-        windowService.expose('__game', game);
-        void import('#lib/app/admin/destinations').then(({ ALL }) => windowService.expose('__destinations', ALL));
+        browserService.expose('__game', game);
+        void import('#lib/app/admin/destinations').then(({ ALL }) => browserService.expose('__destinations', ALL));
     });
 
     // the address follows the machine: `/` on the chooser, `/hack?state=<state>` while hacking
     $effect(() => {
         const { path, search, route } = hackAddress(app, $game.stage);
-        const here = windowService.location;
+        const here = browserService.location;
         if (here.pathname === path && here.search === search) return;
         goto(resolve(route), { state: {}, shallow: true, replace: true }).catch(() => {
             // the router is not up yet; the next change of state sets it
@@ -110,7 +112,7 @@
     // Sound belongs to the terminal version only: silent on the chooser, gone on leaving.
     $effect(() => {
         if (!inside) return;
-        const off = directSound(audio, watcher, events, game.atmosphere.state, game.audioDirector, windowService);
+        const off = directSound(audio, watcher, events, game.atmosphere.state, game.audioDirector, browserService);
         return () => {
             off();
             audio.stop();
@@ -173,6 +175,12 @@
         | undefined
     >();
     let mapping = $state(false);
+    let Messages = $state.raw<typeof import('#lib/app/admin/AdminMessages.svelte').default | undefined>();
+    let reading = $state(false);
+    const openMessages = async () => {
+        Messages = (await import('#lib/app/admin/AdminMessages.svelte')).default;
+        reading = true;
+    };
     /** The 3D world's own machines, once it is built. */
     let worldMachines = $state.raw<Mount[]>([]);
     /** The break-in's stage, for the map. */
@@ -212,13 +220,11 @@
 
     let mounted = $state(false);
     let Viewport = $state.raw<typeof import('#lib/app/host/Viewport.svelte').default | null>(null);
-    let assets = $state.raw<WorldAssets | undefined>();
-    // what the loading state handed on: the 3D code, and what the street and the city are made from
+    // what the loading state handed on: the 3D code (the world asks the app for what it is built from)
     $effect(() => {
         const loaded = $worldLoads;
-        if (!loaded?.code || !loaded.cubes || !loaded.scenery || !loaded.stone) return;
+        if (!loaded?.code) return;
         Viewport = loaded.code.default;
-        assets = { cubes: loaded.cubes, scenery: loaded.scenery, stone: loaded.stone };
     });
     // and the world is only built once the break-in is over: building it is heavy, and the
     // break-in is typed into; the identity scan only plays, and covers it
@@ -230,7 +236,7 @@
         return () => off.forEach((release) => release());
     });
     $effect(() => {
-        if (Viewport && assets && (captured || $game.app === 'world')) mounted = true;
+        if (Viewport && (captured || $game.app === 'world')) mounted = true;
     });
 </script>
 
@@ -243,7 +249,7 @@
     <Interactive terminalHidden={arriving}>
         {#snippet viewport()}
             <Viewport
-                {messages}
+                messages={messages.as('world')}
                 settings={game.settings}
                 atmosphere={game.atmosphere.state}
                 intro={arriving}
@@ -256,7 +262,7 @@
                     deckPower = power;
                 }}
                 {visit}
-                assets={assets!}
+                app={scope.get(APP_MESSAGES).as('world')}
             />
             {#if spec}
                 {#if spec.watched && !inChase($story.beat)}
@@ -270,9 +276,9 @@
                     <Meter ambush={game.ambush} bound={() => (avatar().bound ? landmark(avatar().bound!).names[0] : undefined)} onrun={run} />
                 {/if}
                 {#if spec.panel === 'blackout'}
-                    <Blackout onleave={leaveStage} {commands} />
+                    <Blackout onleave={leaveStage} commands={messages.as('blackout').commands} />
                 {:else if spec.panel === 'comms'}
-                    <Comms settings={game.settings} {commands} onsound={({ kind, pitch }) => events.emit('comms.sounded', { kind, pitch })} />
+                    <Comms settings={game.settings} commands={messages.as('comms').commands} onsound={({ kind, pitch }) => events.emit('comms.sounded', { kind, pitch })} />
                 {/if}
                 {#if $story.arcade}
                     <Pocket {...$story.arcade} />
@@ -307,7 +313,7 @@
         {#snippet terminal()}
             {#if inWorld}
                 {#key visit}
-                    <Terminal settings={game.settings} {appName} {messages} username={$game.alias!} onidentity={game.grant} onresume={openResume} />
+                    <Terminal settings={game.settings} {appName} messages={messages.as('terminal')} username={$game.alias!} onidentity={game.grant} onresume={openResume} />
                 {/key}
             {/if}
         {/snippet}
@@ -360,7 +366,17 @@
 
 <!-- the volume and the way out to the plain version, before the hack: once in, the visor's own menu button pulls up the arm to the same menu -->
 {#if $game.app === 'boot' || $game.app === 'loadingScan' || (ADMIN && inside && !(inWorld && !arriving))}
-    <Menu volume={$soundSettings.volume} muted={$soundSettings.muted} busy={spec?.crowded || !!$watcher.encounter} onmap={ADMIN ? openAdmin : undefined} onvolume={setVolume} />
+    <Menu
+        volume={$soundSettings.volume}
+        muted={$soundSettings.muted}
+        busy={spec?.crowded || !!$watcher.encounter}
+        onmap={ADMIN ? openAdmin : undefined}
+        onmessages={ADMIN ? openMessages : undefined}
+        onvolume={setVolume}
+    />
+{/if}
+{#if reading && Messages}
+    <Messages log={messages.log} onclose={() => (reading = false)} />
 {/if}
 {#if mapping && admin}
     <admin.Map machines={[...game.machines(), ...worldMachines]} current={current()} onjump={jump} onclose={() => (mapping = false)} />

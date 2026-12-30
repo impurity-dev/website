@@ -17,7 +17,7 @@ stateDiagram-v2
   world --> chooser : reset
 ```
 
-Entering `boot` starts a new visit: everything is reset. `world` holds `stages`.
+Entering `boot` starts a new visit: everything is reset. `world` holds `stages`. `loadingScan` waits on the viewport code, the street's cubes, the city's scenery and stone, but hands on only the code; the world asks the app bus for the rest (`load.*`, `docs/features/messaging.md`).
 
 ## load (a loadable)
 

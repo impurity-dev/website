@@ -21,7 +21,7 @@ const setup = () => {
     events.on('hub.worked', () => heard.push('worked'));
     events.on('hub.said', ({ lines }) => heard.push(`said:${lines.join()}`));
     events.on('hub.solved', ({ toward }) => heard.push(`solved:${toward}`));
-    const stop = serveHub(commands, events, hub as unknown as Hub);
+    const stop = serveHub(commands, events.as('test'), hub as unknown as Hub);
     return { hub, commands, heard, said, solved, stop };
 };
 

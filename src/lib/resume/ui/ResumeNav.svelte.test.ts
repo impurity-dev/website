@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { press, screens } from '#lib/_test/mount';
-import { WindowService } from '#lib/core/runtime/window-service';
+import { BrowserService } from '#lib/core/runtime/browser-service';
 
-const windowService = new WindowService();
-const print = vi.spyOn(windowService, 'print').mockImplementation(() => {});
-vi.mock('#lib/core/runtime/window-context', () => ({ getWindow: () => windowService }));
+const browserService = new BrowserService();
+const print = vi.spyOn(browserService, 'print').mockImplementation(() => {});
+vi.mock('#lib/core/runtime/browser-context', () => ({ getBrowser: () => browserService }));
 const { default: ResumeNav } = await import('./ResumeNav.svelte');
 
 const { show } = screens();

@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { EventKind } from '#lib/sims/system';
-    import { getWindow } from '#lib/core/runtime/window-context';
+    import { getBrowser } from '#lib/core/runtime/browser-context';
     import type { Settings } from '#lib/core/runtime/settings';
     import '#lib/resume/viz/sim.css';
     import { INVARIANTS, SCENARIOS, type Invariant } from '#lib/sims/system';
@@ -12,7 +12,7 @@
     import type { LabSession } from './platform-session';
 
     let { session, settings }: { session: LabSession; settings: Settings } = $props();
-    const windowService = getWindow();
+    const browserService = getBrowser();
 
     /** Longest step in one frame, so a hidden tab does not fast-forward on return. */
     const MAX_FRAME = 100;
@@ -135,7 +135,7 @@
         };
 
         const sized = new ResizeObserver(() => {
-            const ratio = Math.min(2, windowService.pixelRatio);
+            const ratio = Math.min(2, browserService.pixelRatio);
             width = canvas.clientWidth;
             height = canvas.clientHeight;
             canvas.width = width * ratio;

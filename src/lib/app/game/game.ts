@@ -33,7 +33,7 @@ import { BEATS, directStory, serveOpening, SPEAKERS, type Story } from '#lib/vis
 import { serveWatcher, type Watcher } from '#lib/kit/watcher';
 import { designOf } from '#lib/kit/face';
 import { serveWrist, WristDeck } from '#lib/player/wrist';
-import type { Messaging } from '#lib/app/stage/messages';
+import type { Messages } from '#lib/app/stage/messages';
 import { publish } from './publish';
 import type { Mount } from '#lib/app/admin/graph';
 import { partMachines } from '#lib/app/admin/admin-parts';
@@ -88,7 +88,7 @@ export type GameProps = {
     /** What the visit sounds like. */
     audioDirector: AudioDirector;
     /** The visit's buses. */
-    messages: Messaging;
+    messages: Messages;
     /** The city's journey (`Hub`). */
     hub: Hub;
     /** What can happen to a visitor on the way. */
@@ -104,7 +104,7 @@ export { MAX_STEP };
  * mood of the visit, and the buses everything talks over. Only it starts or stops a stage.
  */
 export class Game {
-    readonly messages: Messaging;
+    readonly messages: Messages;
     /** Whether the 3D world has come up (or given up): it loads behind the identity scan. */
     readonly world = new WorldLinkMachine();
     readonly stages: StageMachine;
@@ -165,7 +165,7 @@ export class Game {
         this.settings = settings;
         [this.story, this.blackout, this.watcher, this.inventory] = [story, blackout, watcher, inventory];
         this.scans = scans;
-        const { events, commands } = this.messages;
+        const { events, commands } = this.messages.as('stage');
         this.hub.start();
         // nothing in the opening runs against a clock for someone who asked for less motion
         story.motion(settings.reducedMotion);
@@ -189,17 +189,18 @@ export class Game {
             events.emit('stage.changed', { from, to });
         });
 
-        publish(events, { watcher, story });
-        // what the features say to each other goes over the buses
-        serveWatcher(commands, watcher);
-        serveOpening(commands, story);
-        serveFight(commands, blackout);
-        serveRewards(commands, events, this.inventory, () => story.active);
-        serveMap(commands, mapView);
-        serveCity(commands, events, live, avatar, this.hub);
-        serveHub(commands, events, this.hub);
-        directStory(story, this.messages);
-        serveWrist(commands, events, wrist);
+        publish(this.messages.as('publish').events, { watcher, story });
+        // what the features say to each other goes over the buses, each as itself
+        const as = (name: string) => this.messages.as(name);
+        serveWatcher(as('watcher').commands, watcher);
+        serveOpening(as('opening').commands, story);
+        serveFight(as('fight').commands, blackout);
+        serveRewards(as('rewards').commands, as('rewards').events, this.inventory, () => story.active);
+        serveMap(as('map').commands, mapView);
+        serveCity(as('city').commands, as('city').events, live, avatar, this.hub);
+        serveHub(as('hub').commands, as('hub').events, this.hub);
+        directStory(story, as('story'));
+        serveWrist(as('wrist').commands, as('wrist').events, wrist);
         // what is said over the channel is kept on the wrist too
         story.subscribe(({ message, serial }) => {
             if (!message) return;
@@ -357,7 +358,7 @@ export class Game {
     /** The mood follows the visit: its machine, and what is told of it. */
     private mood = () => {
         const { atmosphere } = this;
-        const { events, commands } = this.messages;
+        const { events, commands } = this.messages.as('atmosphere');
         const where = () => (atmosphere.is('calm') ? atmosphere.where.state : undefined);
         atmosphere.onChange(({ from, to }) =>
             events.emit('atmosphere.changed', {
@@ -457,7 +458,7 @@ export class Game {
     /** What the world is made of, once it has all loaded. */
     private worldLoads = (): WorldLoads | undefined => {
         const { code, cubes, scenery, stone } = this.loads;
-        return [code, cubes, scenery, stone].every((one) => one.is('ready')) ? { code: code.value!, cubes: cubes.value!, scenery: scenery.value!, stone: stone.value! } : undefined;
+        return [code, cubes, scenery, stone].every((one) => one.is('ready')) ? { code: code.value! } : undefined;
     };
 
     private jump = (target: Target): void => {
@@ -473,7 +474,7 @@ export class Game {
         this.pending = undefined;
         this.app.stop();
         this.visit++;
-        this.messages.commands.dispatch('world.reset', { realm: this.realmOfTarget(target) });
+        this.messages.as('stage').commands.dispatch('world.reset', { realm: this.realmOfTarget(target) });
         this.fresh();
         this.atmosphere.send({ type: 'hack' });
         if (target.at === 'breakin' || target.at === 'scan') {
@@ -491,7 +492,7 @@ export class Game {
                 else this.stages.startAt(stage);
                 this.app.startAt('world', loads);
                 if (target.at === 'blackout' && target.wave !== undefined) this.blackout.jump(target.wave);
-                this.messages.events.emit('stage.changed', { from: 'waiting', to: stage });
+                this.messages.as('stage').events.emit('stage.changed', { from: 'waiting', to: stage });
             } else {
                 // the world is still on its way: wait for it, then jump
                 this.pending = target;

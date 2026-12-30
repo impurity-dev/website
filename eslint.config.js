@@ -32,7 +32,7 @@ const WRITTEN = [
     syntax("NewExpression[callee.name='DisposableManager']", 'Teardown goes through Lifecycle (core/lifecycle.ts).'),
     syntax(
         'MemberExpression[object.name=/^(window|globalThis)$/][property.name=/^(addEventListener|removeEventListener|devicePixelRatio|innerWidth|innerHeight|matchMedia|open|print|location)$/]',
-        'Speak to the page through the WindowService (core/window-service.ts).'
+        'Speak to the page through the BrowserService (core/runtime/browser-service.ts).'
     ),
     syntax(
         'MemberExpression[property.name=/^(getItem|setItem|removeItem)$/], Identifier[name=/^(localStorage|sessionStorage)$/]',

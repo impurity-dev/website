@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { WindowService } from '#lib/core/runtime/window-service';
+import { BrowserService } from '#lib/core/runtime/browser-service';
 import { watcherRepository } from '#lib/_test/repositories';
 import { EventBus } from '#lib/core/messaging/bus';
 import { Watcher } from '#lib/kit/watcher';
@@ -22,7 +22,7 @@ const setup = () => {
     const events = new EventBus<Events>();
     const director = new AudioDirector();
     const sends = vi.spyOn(director, 'send');
-    const off = directSound(audio, new Watcher({ repository: watcherRepository() }), events, 'hacking', director, new WindowService({ target: window }));
+    const off = directSound(audio, new Watcher({ repository: watcherRepository() }), events.as('test'), 'hacking', director, new BrowserService({ target: window }));
     const emit = (name: keyof Events, payload: object = {}) => (events.emit as (n: string, p: object) => void)(name, payload);
     const played = () => calls.play?.mock.calls.map(([effect]) => effect) ?? [];
     return { audio: calls, events, emit, off, played, sends, stop };

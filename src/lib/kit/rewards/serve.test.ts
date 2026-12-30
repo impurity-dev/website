@@ -18,7 +18,7 @@ const setup = (busy = () => false) => {
     const taken: string[] = [];
     events.on('rewards.said', ({ lines }) => said.push(lines));
     events.on('rewards.taken', ({ id }) => taken.push(id));
-    const stop = serveRewards(commands, events, inventory, busy);
+    const stop = serveRewards(commands, events.as('test'), inventory, busy);
     return { commands, events, inventory, said, taken, stop };
 };
 

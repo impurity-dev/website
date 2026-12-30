@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { getWindow } from '#lib/core/runtime/window-context';
+    import { getBrowser } from '#lib/core/runtime/browser-context';
     import { onMount, untrack } from 'svelte';
     import { goto } from '$app/navigation';
     import { resolve } from '$app/paths';
@@ -26,7 +26,7 @@
         onenter: () => Promise<void>;
     } = $props();
     // the page makes one lab and never swaps it
-    const windowService = getWindow();
+    const browserService = getBrowser();
     const lab = untrack(() => props.lab);
 
     let lines = $state<Line[]>([]);
@@ -68,8 +68,8 @@
         },
         reveal,
         log: (shown) => (collapsed = !shown),
-        print: windowService.print,
-        open: windowService.open,
+        print: browserService.print,
+        open: browserService.open,
         confirm: (question, yes) => confirm.ask(terminal, question, yes),
         landing: () => void goto(resolve('/')),
         hack: () => {

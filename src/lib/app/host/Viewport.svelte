@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { getWindow } from '#lib/core/runtime/window-context';
+    import { getBrowser } from '#lib/core/runtime/browser-context';
     import type { Settings } from '#lib/core/runtime/settings';
     import { untrack } from 'svelte';
     import type { Messaging } from '#lib/app/stage/messages';
     import type { Mount } from '#lib/app/admin/graph';
-    import { WorldHost, type Visor as Sees, type WorldAssets, type WristListener } from './host';
+    import { WorldHost, type Visor as Sees, type WorldApp, type WristListener } from './host';
     import { LoadableMachine } from '#lib/core/machine/loadable';
     import Visor from '#lib/app/host/visor/Visor.svelte';
     import PerfOverlay from './PerfOverlay.svelte';
@@ -52,9 +52,10 @@
         /** The mood of the visit as the world is built; it hears every change after. */
         atmosphere?: Atmosphere;
         /** What the street and the city are made from, loaded by the state's needs before this is shown. */
-        assets: WorldAssets;
+        /** Where the world asks for what it is built from. */
+        app: WorldApp;
     };
-    let { messages, settings, atmosphere = 'angry', intro = false, onintroend, onwrist, onmachines, speaker, quick, visit = 0, assets }: Props = $props();
+    let { messages, settings, atmosphere = 'angry', intro = false, onintroend, onwrist, onmachines, speaker, quick, visit = 0, app }: Props = $props();
     const { events, commands } = $derived(messages);
     let canvas = $state<HTMLCanvasElement>(null!);
     let runner = $state<WorldRunner | undefined>(undefined);
@@ -64,7 +65,7 @@
     /** How closely it watches you, for the visor to hold itself by. */
     const WATCHED = { secure: 0, ghost: 0, noticed: 1, scanning: 2, exposed: 3, traced: 3 } as const;
     const scope = getScope();
-    const windowService = getWindow();
+    const browserService = getBrowser();
     const watcher = scope.get(WATCHER);
     const wrist = scope.get(WRIST);
     let host: WorldHost | undefined;
@@ -224,7 +225,7 @@
                 const gpu = createSceneScope(world, engine);
                 const shaders = gpu.get(SHADER_LIBRARY);
                 const voxels = gpu.get(VOXELS);
-                wipe = new VoxelWipe({ canvas: wipeCanvas, window: windowService });
+                wipe = new VoxelWipe({ canvas: wipeCanvas, browser: browserService });
                 host = new WorldHost({
                     canvas,
                     scene,
@@ -233,7 +234,7 @@
                     parts: world.get(WORLD_PARTS),
                     events: messages.events,
                     settings,
-                    assets,
+                    app,
                     onCover: (cover, color) => wipe?.draw(cover, color),
                     onIntro: (overlay) => (staging = overlay),
                     onMarkers: (placed) => (markers = placed),
@@ -247,7 +248,7 @@
                     fleet: scope.get(FLEET)
                 });
                 onmachines?.([...host.machines(), { under: '', machine: life }]);
-                runner = new WorldRunner({ engine, messages, scene, host, atmosphere });
+                runner = new WorldRunner({ engine, messages: { events: messages.events.as('runner'), commands: messages.commands.as('runner') }, scene, host, atmosphere });
                 return runner.run().then(() => {
                     life.send({ type: 'loaded' });
                 });
@@ -258,7 +259,7 @@
             });
 
         const resize = () => runner?.resize();
-        const offResize = windowService.listen('resize', resize);
+        const offResize = browserService.events.on('browser.resized', resize, 'Viewport');
 
         return () => {
             life.send({ type: 'dispose' });

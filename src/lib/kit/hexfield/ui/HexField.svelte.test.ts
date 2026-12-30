@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flatContext, screens } from '#lib/_test/mount';
 import { Settings } from '#lib/core/runtime/settings';
-import { WindowService } from '#lib/core/runtime/window-service';
+import { BrowserService } from '#lib/core/runtime/browser-service';
 
-const windowService = new WindowService();
-vi.mock('#lib/core/runtime/window-context', () => ({ getWindow: () => windowService }));
+const browserService = new BrowserService();
+vi.mock('#lib/core/runtime/browser-context', () => ({ getBrowser: () => browserService }));
 const { default: HexField } = await import('./HexField.svelte');
 const { default: HexWave } = await import('./HexWave.svelte');
 

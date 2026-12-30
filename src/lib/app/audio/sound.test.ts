@@ -1,6 +1,6 @@
 import type { BeatId } from '#lib/visit/story';
 import type { DeedVerb } from '#lib/kit/explore';
-import { WindowService } from '#lib/core/runtime/window-service';
+import { BrowserService } from '#lib/core/runtime/browser-service';
 import { watcherRepository } from '#lib/_test/repositories';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '#lib/core/messaging/bus';
@@ -34,8 +34,9 @@ const setup = () => {
         depart: vi.fn(() => ({ stop }))
     } as unknown as AudioEngine;
     const events = new EventBus<Events>();
-    const off = directSound(audio, new Watcher({ repository: watcherRepository() }), events, 'hacking', new AudioDirector(), new WindowService({ target: window }));
-    return { audio, events, stop, off };
+    const browser = new BrowserService({ target: window });
+    const off = directSound(audio, new Watcher({ repository: watcherRepository() }), events.as('test'), 'hacking', new AudioDirector(), browser);
+    return { audio, events, stop, off, browser };
 };
 
 describe('the sound of travel', () => {
@@ -345,28 +346,23 @@ describe('the sound of the channel', () => {
 });
 
 describe('the sound of the page itself', () => {
-    const heard = (type: string) => (window.addEventListener as ReturnType<typeof vi.fn>).mock.calls.find(([name]) => name === type)![1] as (event: unknown) => void;
-
     it('wakes the audio on the first touch of any kind, the browser having said not before', () => {
-        const { audio, off } = setup();
-        heard('pointerdown')({});
+        const { audio, off, browser } = setup();
+        browser.events.emit('browser.pointer', {});
 
         expect(audio.start).toHaveBeenCalled();
         off();
     });
 
     it('ticks a key typed into a field, and a stroke on Enter, but not one held down or typed anywhere else', () => {
-        class Field {}
-        vi.stubGlobal('HTMLInputElement', Field);
-        const { audio, off } = setup();
-        const keydown = heard('keydown');
-        const field = new Field();
-        keydown({ target: field, key: 'a', repeat: false });
-        keydown({ target: field, key: 'Backspace', repeat: false });
-        keydown({ target: field, key: 'Enter', repeat: false });
-        keydown({ target: field, key: 'a', repeat: true });
-        keydown({ target: field, key: 'Shift', repeat: false });
-        keydown({ target: {}, key: 'a', repeat: false });
+        const { audio, off, browser } = setup();
+        const keydown = (key: string, repeat: boolean, typing: boolean) => browser.events.emit('browser.key', { key, repeat, typing });
+        keydown('a', false, true);
+        keydown('Backspace', false, true);
+        keydown('Enter', false, true);
+        keydown('a', true, true);
+        keydown('Shift', false, true);
+        keydown('a', false, false);
 
         expect(audio.play).toHaveBeenCalledWith('enter');
         expect((audio.play as ReturnType<typeof vi.fn>).mock.calls.filter(([n]) => n === 'key')).toHaveLength(2);

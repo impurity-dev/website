@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from './bus';
+import { MessageLog } from './message-log';
 
 vi.mock('#lib/core/runtime/logging');
 
@@ -94,5 +95,83 @@ describe('EventBus', () => {
         bus.emit('ping', 2);
 
         expect(persistent).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('EventBus delivery', () => {
+    it('lets every listener hear it when one throws, and says which failed', async () => {
+        const { logger } = await import('#lib/core/runtime/logging');
+        const bus = new EventBus<TestEvents>();
+        const after = vi.fn();
+        bus.on(
+            'ping',
+            () => {
+                throw new Error('broken');
+            },
+            'Hud'
+        );
+        bus.on('ping', after);
+
+        expect(() => bus.emit('ping', 1)).not.toThrow();
+
+        expect(after).toHaveBeenCalledWith(1);
+        expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('Hud failed hearing ping'), expect.any(Error));
+    });
+
+    it('does not run a listener added while it is delivered, nor one removed before its turn', () => {
+        const bus = new EventBus<TestEvents>();
+        const late = vi.fn();
+        const gone = vi.fn();
+        bus.on('ping', () => {
+            bus.on('ping', late);
+            off();
+        });
+        const off = bus.on('ping', gone);
+        bus.emit('ping', 1);
+        expect(late).not.toHaveBeenCalled();
+        expect(gone).not.toHaveBeenCalled();
+        bus.emit('ping', 2);
+        expect(late).toHaveBeenCalledWith(2);
+    });
+
+    it('delivers an event sent from a listener after the one being delivered, in the order sent', () => {
+        const bus = new EventBus<TestEvents>();
+        const order: string[] = [];
+        bus.on('ping', (n) => {
+            order.push(`first ${n}`);
+            if (n === 1) {
+                bus.emit('ping', 2);
+                bus.emit('ping', 3);
+                order.push('first done');
+            }
+        });
+        bus.on('ping', (n) => order.push(`second ${n}`));
+
+        bus.emit('ping', 1);
+
+        expect(order).toEqual(['first 1', 'first done', 'second 1', 'first 2', 'second 2', 'first 3', 'second 3']);
+    });
+
+    it('carries on after a nested send even when a listener throws', () => {
+        const bus = new EventBus<TestEvents>();
+        const heard = vi.fn();
+        bus.on('ping', (n) => {
+            if (n === 1) throw new Error('x');
+            heard(n);
+        });
+        bus.emit('ping', 1);
+        bus.emit('ping', 2);
+        expect(heard).toHaveBeenCalledWith(2);
+    });
+
+    it('logs who heard each event, as they said they were', () => {
+        const log = new MessageLog();
+        const bus = new EventBus<TestEvents>({ log });
+        bus.on('ping', () => {}, 'Hud');
+        bus.as('main').on('ping', () => {});
+        bus.emit('ping', 1, 'street');
+        expect(log.entries[0]).toMatchObject({ sender: 'street', status: 'ok', heardBy: ['Hud', 'main'] });
+        bus.emit('goto', { from: 'a', to: 'b' });
+        expect(log.entries[0]).toMatchObject({ status: 'nobody', heardBy: [] });
     });
 });

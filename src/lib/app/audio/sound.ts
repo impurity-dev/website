@@ -1,8 +1,8 @@
 import type { BeatId } from '#lib/visit/story';
-import type { WindowService } from '#lib/core/runtime/window-service';
+import type { BrowserService } from '#lib/core/runtime/browser-service';
 import { get } from 'svelte/store';
 import type { Atmosphere } from './atmosphere';
-import type { EventBus } from '#lib/core/messaging/bus';
+import type { EventChannel } from '#lib/core/messaging/channels';
 import type { Events } from '#lib/app/stage/messages';
 import type { Watcher, WatcherEvent } from '#lib/kit/watcher';
 import type { DeedVerb } from '#lib/kit/explore';
@@ -105,26 +105,25 @@ const BEAT_SOUNDS: Partial<Record<BeatId, Effect>> = {
 type SoundDirectorProps = {
     audio: AudioEngine;
     watcher: Watcher;
-    events: EventBus<Events>;
+    events: EventChannel<Events>;
     now: Atmosphere;
     audioDirector: AudioDirector;
-    windowService: WindowService;
+    browserService: BrowserService;
 };
 
 class SoundDirector extends Lifecycle {
     constructor(props: SoundDirectorProps) {
         super();
-        const { audio, watcher, events, now, audioDirector, windowService } = props;
+        const { audio, watcher, events, now, audioDirector, browserService } = props;
         // any gesture may be the first one the browser will accept
         const wake = () => audio.start();
-        const typed = (event: KeyboardEvent) => {
+        this.listen(browserService.events, 'browser.pointer', wake);
+        this.listen(browserService.events, 'browser.key', ({ key, repeat, typing }) => {
             audio.start();
-            if (!(event.target instanceof HTMLInputElement) || event.repeat) return;
-            if (event.key === 'Enter') audio.play('enter');
-            else if (event.key.length === 1 || event.key === 'Backspace') audio.play('key');
-        };
-        this.ownSubscriber(windowService.listen('pointerdown', wake, true));
-        this.ownSubscriber(windowService.listen('keydown', typed, true));
+            if (!typing || repeat) return;
+            if (key === 'Enter') audio.play('enter');
+            else if (key.length === 1 || key === 'Backspace') audio.play('key');
+        });
 
         let reaching: string | undefined;
         let warping: { trip: ReturnType<AudioEngine['warp']>; at: number } | undefined;
@@ -318,11 +317,11 @@ class SoundDirector extends Lifecycle {
 export const directSound = (
     audio: AudioEngine,
     watcher: Watcher,
-    events: EventBus<Events>,
+    events: EventChannel<Events>,
     /** The mood of the visit when this starts listening (it hears every change after). */
     now: Atmosphere = 'hacking',
     /** What the visit sounds like, as a machine (`app/audio/audio-director.ts`). */
     audioDirector: AudioDirector,
-    /** The page's window: where the first gesture and the typing are heard. */
-    windowService: WindowService
-) => new SoundDirector({ audio, watcher, events, now, audioDirector, windowService }).dispose;
+    /** The browser: where the first gesture and the typing are heard. */
+    browserService: BrowserService
+) => new SoundDirector({ audio, watcher, events, now, audioDirector, browserService }).dispose;

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Terminal } from '#lib/kit/shell/session';
+import type { CommandChannel } from '#lib/core/messaging/channels';
 import type { CommandBus } from '#lib/core/messaging/command-bus';
 import type { Inventory } from '#lib/kit/rewards';
 import type { Blackout } from '#lib/visit/blackout';
@@ -21,7 +22,12 @@ const make = (answer: (name: string) => object | undefined, extras: { location?:
     } as unknown as CommandBus<Commands, Replies>;
     const inventory = { has: vi.fn((id: string) => id === 'lens'), held: vi.fn(() => ['lens']) } as unknown as Inventory;
     const blackout = { open: extras.open ?? true, missing: Array.from({ length: extras.missing ?? 0 }) } as unknown as Blackout;
-    const table = createGameCommands(terminal, { inventory, blackout, commands, location: extras.location ?? 'experience' });
+    const table = createGameCommands(terminal, {
+        inventory,
+        blackout,
+        commands: commands as unknown as CommandChannel<Commands, Replies>,
+        location: extras.location ?? 'experience'
+    });
     const printed = () => vi.mocked(terminal.print).mock.calls.map(([l]) => l);
     const errors = () => vi.mocked(terminal.error).mock.calls.map(([l]) => l);
     return { table, terminal, commands, asked, printed, errors };

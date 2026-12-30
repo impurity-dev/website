@@ -5,6 +5,8 @@ import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { fakeVoxels } from '#lib/_test/voxels';
 import { Settings } from '#lib/core/runtime/settings';
 import { CityRealm, wardsNear } from './metropolis';
+import { CitadelStoneWork } from './skyline/citadel';
+import { SceneryWork } from './build/scenery';
 import { createAvatar } from '#lib/visit/city/metropolis/life/avatar';
 import { Live } from '#lib/sims/system';
 
@@ -13,7 +15,9 @@ vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 describeIntegration('the city realm as a list of systems', () => {
     let realm: CityRealm;
     beforeAll(async () => {
-        realm = await CityRealm.create({
+        realm = CityRealm.assemble({
+            stone: await new CitadelStoneWork().run(),
+            built: await new SceneryWork().run(),
             scene: createFakeScene(),
             shaders: new ShaderLibrary(),
             voxels: fakeVoxels(),

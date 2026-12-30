@@ -1,6 +1,6 @@
 import type { SceneContext } from '@babylonjs/lite';
 import type { Settings } from '#lib/core/runtime/settings';
-import type { EventBus } from '#lib/core/messaging/bus';
+import type { EventChannel } from '#lib/core/messaging/channels';
 import type { Events } from '#lib/app/stage/messages';
 import type { VoxelFactory } from '#lib/engine/voxels/lattice/factory';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
@@ -13,7 +13,7 @@ export type HostBaseProps = {
     canvas: HTMLCanvasElement;
     shaders: ShaderLibrary;
     voxels: VoxelFactory;
-    events: EventBus<Events>;
+    events: EventChannel<Events>;
 };
 
 export abstract class HostBase extends Lifecycle {
@@ -21,7 +21,7 @@ export abstract class HostBase extends Lifecycle {
     protected readonly canvas: HTMLCanvasElement;
     protected readonly shaders: ShaderLibrary;
     protected readonly voxels: VoxelFactory;
-    protected readonly events: EventBus<Events>;
+    protected readonly events: EventChannel<Events>;
     protected readonly settings: Settings;
     constructor(props: HostBaseProps) {
         super();

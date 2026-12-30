@@ -1306,8 +1306,8 @@ describe('directStory', () => {
         commands.handle('world.travel', goto);
         // the Watcher answers to what the opening asks of it, over the same channels
         serveWatcher(commands, watcher);
-        publish(bus, { watcher, story });
-        directStory(story, { events: bus, commands });
+        publish(bus.as('test') as never, { watcher, story });
+        directStory(story, { events: bus.as('test'), commands: commands.as('test') });
         return { story, watcher, bus, goto };
     };
 

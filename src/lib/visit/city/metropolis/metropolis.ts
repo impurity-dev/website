@@ -10,7 +10,7 @@
 import type { Deed } from '#lib/kit/explore';
 import { Tally } from '#lib/core/data/tally';
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import { buildScenery, scenery, type Scenery } from '#lib/visit/city/metropolis/build/scenery';
+import { buildScenery, type Scenery } from '#lib/visit/city/metropolis/build/scenery';
 import { LENS, lensFor } from '#lib/engine/cameras/head';
 import type { SceneContext } from '@babylonjs/lite';
 import { HUB_ID } from '#lib/content/locations';
@@ -60,7 +60,6 @@ import type { Live } from '#lib/sims/system';
 import type { Aim } from '#lib/kit/shell';
 import { type WardId } from '#lib/sims/topology';
 import { type WatcherSnapshot } from '#lib/kit/watcher';
-import { CITADEL_STONE } from '#lib/visit/city/metropolis/skyline/citadel';
 import { HARBOUR_AIR } from '#lib/visit/city/metropolis/look/city-atmosphere';
 import { Construction } from '#lib/visit/city/metropolis/build/construction';
 import { CityRig, CityView } from '#lib/visit/city/metropolis/life/cityrig';
@@ -222,12 +221,6 @@ export class CityRealm
     /** The arrival's staging: how many wards have lit so far (everything, if not staged). */
     staged: number | undefined;
     active = false;
-
-    /** The city takes a few seconds to build: this lets the page paint while it does. */
-    static readonly create = async (props: Omit<CityRealmProps, 'stone' | 'built'>) => {
-        const [stone, built] = await Promise.all([CITADEL_STONE.load(), scenery()]);
-        return CityRealm.assemble({ ...props, stone, built });
-    };
 
     /** The city from what was loaded for it (a state's `needs`): nothing is awaited here. */
     static readonly assemble = (props: CityRealmProps & { built: Scenery }) => {

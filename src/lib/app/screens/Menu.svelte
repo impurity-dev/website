@@ -10,7 +10,7 @@
         /** Something needs the whole of a narrow screen. */
         busy?: boolean;
     };
-    let { volume, muted, onvolume, onmap, busy = false }: Props = $props();
+    let { volume, muted, onvolume, onmap, onmessages, busy = false }: Props = $props();
 
     let open = $state(false);
     let root: HTMLElement;
@@ -38,6 +38,11 @@
                     (() => {
                         open = false;
                         onmap();
+                    })}
+                onmessages={onmessages &&
+                    (() => {
+                        open = false;
+                        onmessages();
                     })}
             />
         </div>

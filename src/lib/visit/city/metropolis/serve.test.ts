@@ -16,7 +16,7 @@ const setup = (journey?: Partial<Journey>) => {
     const engine = new Live({ seed: 1 });
     const body = createAvatar();
     const full = journey && ({ gate: () => undefined, departed: vi.fn(), arrived: vi.fn(), next: () => undefined, ...journey } as Journey);
-    const stop = serveCity(commands, events, engine, body, full);
+    const stop = serveCity(commands, events.as('test'), engine, body, full);
     /** The answer to a command that has one (it always does here). */
     const ask = <K extends keyof CityReplies>(name: K, payload: CityCommands[K]) => commands.ask(name, payload as never) as CityReplies[K];
     const walk = (seconds: number) => {

@@ -5,4 +5,6 @@ export type MenuProps = {
     onvolume: (volume: number) => void;
     /** Only where the admin map is offered. */
     onmap?: () => void;
+    /** Only where the admin map is offered: the log of what was said on the buses. */
+    onmessages?: () => void;
 };

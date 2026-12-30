@@ -19,7 +19,7 @@ const setup = (reduced = false) => {
         }
     };
     const walk = new Walk({ seed: 3, reduced });
-    const first = new FirstWalk({ walk, events, host });
+    const first = new FirstWalk({ walk, events: events.as('test'), host });
     const spoke = vi.fn();
     const called = vi.fn();
     const felt = vi.fn();

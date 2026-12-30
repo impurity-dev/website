@@ -3,7 +3,7 @@
  * and nothing else needs to know of them to hear what they did.
  */
 import type { BeatId } from '#lib/visit/story';
-import type { EventBus } from '#lib/core/messaging/bus';
+import type { EventChannel } from '#lib/core/messaging/channels';
 import type { Events } from '#lib/app/stage/messages';
 import type { Story } from '#lib/visit/story';
 import type { Watcher } from '#lib/kit/watcher';
@@ -21,7 +21,7 @@ const beats = (story: Story, run: (beat: BeatId | undefined) => void) => {
     });
 };
 
-export const publish = (events: EventBus<Events>, { watcher, story }: Announcers) => {
+export const publish = (events: EventChannel<Events>, { watcher, story }: Announcers) => {
     const off = [
         watcher?.on((what) => events.emit('watcher.acted', { what })),
         story?.onFact((fact) => {

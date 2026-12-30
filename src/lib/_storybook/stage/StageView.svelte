@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { getWindow } from '#lib/core/runtime/window-context';
+    import { getBrowser } from '#lib/core/runtime/browser-context';
     /**
      * What a story of a 3D part shows: the stage, filling the frame, with the controls of a story
      * (`whole`, `time`, `gameRig`) turned into the stage's options. Drag to orbit, scroll to dolly.
@@ -46,7 +46,7 @@
 
     /** The game, as `pnpm dev` serves it: Storybook is another origin. */
     const GAME = 'http://localhost:5173';
-    const windowService = getWindow();
+    const browserService = getBrowser();
 
     const options = $derived({ gameRig, time: whole ? undefined : time, pose, theme });
 </script>
@@ -56,7 +56,7 @@
     {#if href}
         <button
             type="button"
-            onclick={() => windowService.open(GAME + href)}
+            onclick={() => browserService.open(GAME + href)}
             class="absolute top-2 right-2 rounded-terminal border border-hacker-border bg-hacker-panel px-3 py-1 font-mono text-sm text-hacker-primary"
         >
             open in the game

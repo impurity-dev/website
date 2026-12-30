@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RESUME } from '#lib/content/resume';
 import { Settings } from '#lib/core/runtime/settings';
 import { MemoryStore } from '#lib/core/data/storage';
-import { WindowService } from '#lib/core/runtime/window-service';
+import { BrowserService } from '#lib/core/runtime/browser-service';
 import { ThemeRepository } from '#lib/kit/shell';
 
 const goto = vi.fn();
-const windowService = new WindowService();
+const browserService = new BrowserService();
 vi.mock('$app/navigation', () => ({ goto: (to: string) => goto(to) }));
-vi.mock('#lib/core/runtime/window-context', () => ({ getWindow: () => windowService }));
+vi.mock('#lib/core/runtime/browser-context', () => ({ getBrowser: () => browserService }));
 vi.mock('#lib/kit/hexfield/ui', () => ({ HexField: () => {} }));
 vi.mock('./ResumeLab.svelte', () => ({ default: () => {} }));
 
@@ -90,7 +90,7 @@ describe('ResumePage', () => {
     });
 
     it('prints the résumé, or saves it, through the window', () => {
-        const print = vi.spyOn(windowService, 'print').mockImplementation(() => {});
+        const print = vi.spyOn(browserService, 'print').mockImplementation(() => {});
         const { target, app } = make();
         type(target, 'print');
 

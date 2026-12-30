@@ -10,5 +10,5 @@ export { rising, sinkAll, lengthOfWay, TERRAIN } from '#lib/visit/city/metropoli
 export { exposure, type Exposure, type Mark } from '#lib/visit/city/metropolis/look/exposure';
 export { SPEED } from '#lib/visit/city/metropolis/nav/nav';
 export { pointAt, lengthOfLeg, type Leg } from '#lib/kit/waypoints';
-export { SCENERY, scenery, type Scenery } from '#lib/visit/city/metropolis/build/scenery';
-export { CITADEL_STONE } from './skyline/citadel';
+export { SceneryWork, type Scenery } from '#lib/visit/city/metropolis/build/scenery';
+export { CitadelStoneWork } from './skyline/citadel';

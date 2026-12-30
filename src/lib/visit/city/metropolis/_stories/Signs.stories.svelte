@@ -3,8 +3,8 @@
     import { defineMeta } from '@storybook/sveltekit';
     import StageView from '#lib/_storybook/stage/StageView.svelte';
     import { LIVE, PARTITIONS } from '#lib/sims/system';
-    import { storyCity, storyScope } from '#lib/_storybook/story-scope';
-    import { CityRealm, isCauseway } from '#lib/visit/city/metropolis/metropolis';
+    import { storyCity, storyRealm, storyScope } from '#lib/_storybook/story-scope';
+    import { isCauseway } from '#lib/visit/city/metropolis/metropolis';
     import { BUILDINGS, STREETS } from '#lib/visit/city/metropolis/nav/plan';
     import { podCentre, ringCells } from '#lib/visit/city/metropolis/build/pods';
     import { moverAt } from '#lib/engine/voxels/figures/movers';
@@ -25,7 +25,7 @@
         title: 'stage/City signs',
         component: StageView,
         args: {
-            build: ({ scene, shaders, voxels }) => CityRealm.create({ scene, shaders, voxels, settings, ...storyCity }),
+            build: ({ scene, shaders, voxels }) => storyRealm({ scene, shaders, voxels, settings, ...storyCity }),
             gameRig: false,
             whole: true,
             href: '/hack?state=app:world:stages:explore'
@@ -50,7 +50,7 @@
     args={{
         build: ({ scene, shaders, voxels }) => {
             play(15);
-            return CityRealm.create({ scene, shaders, voxels, settings, ...storyCity });
+            return storyRealm({ scene, shaders, voxels, settings, ...storyCity });
         },
         pose: near(rings, [-45, 18, -45])
     }}
@@ -66,7 +66,7 @@
             play(4);
             live.repair();
             play(3);
-            return CityRealm.create({ scene, shaders, voxels, settings, ...storyCity });
+            return storyRealm({ scene, shaders, voxels, settings, ...storyCity });
         },
         pose: near(rings, [-45, 18, -45])
     }}
@@ -79,7 +79,7 @@
         build: ({ scene, shaders, voxels }) => {
             live.skew(0.9);
             play(20);
-            return CityRealm.create({ scene, shaders, voxels, settings, ...storyCity });
+            return storyRealm({ scene, shaders, voxels, settings, ...storyCity });
         },
         pose: near(cache, [-60, 10, -30])
     }}
@@ -93,7 +93,7 @@
             play(12);
             live.fail('control');
             play(40);
-            return CityRealm.create({ scene, shaders, voxels, settings, ...storyCity });
+            return storyRealm({ scene, shaders, voxels, settings, ...storyCity });
         },
         pose: near(barge, [0, 150, -1])
     }}

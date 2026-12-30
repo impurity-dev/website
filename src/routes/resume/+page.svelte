@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { getWindow } from '#lib/core/runtime/window-context';
+    import { getBrowser } from '#lib/core/runtime/browser-context';
     import { ResumePage } from '#lib/resume/ui';
     import { RESUME } from '#lib/content/resume';
     import { enterTerminal } from '#lib/app/game/enter';
@@ -7,9 +7,9 @@
     import { ThemeRepository } from '#lib/kit/shell';
 
     const { profile } = RESUME;
-    const windowService = getWindow();
+    const browserService = getBrowser();
     const settings = getSettings();
-    const themes = new ThemeRepository({ storage: windowService.storage('local') });
+    const themes = new ThemeRepository({ storage: browserService.storage('local') });
 </script>
 
 <svelte:head>
@@ -17,4 +17,4 @@
     <meta name="description" content="{profile.headline}. {profile.summary}" />
 </svelte:head>
 
-<ResumePage {settings} {themes} resume={RESUME} onenter={() => enterTerminal(windowService, settings)} />
+<ResumePage {settings} {themes} resume={RESUME} onenter={() => enterTerminal(browserService, settings)} />

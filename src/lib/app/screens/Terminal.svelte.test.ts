@@ -1,16 +1,16 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Settings } from '#lib/core/runtime/settings';
-import { WindowService } from '#lib/core/runtime/window-service';
+import { BrowserService } from '#lib/core/runtime/browser-service';
 import { visitOf } from '#lib/app/index';
 import { WATCHER } from '#lib/kit/watcher/store';
 import { STORY } from '#lib/visit/story/story';
 
-const windowService = new WindowService();
+const browserService = new BrowserService();
 const settings = new Settings({ matches: () => false });
-const { game, scope } = visitOf(windowService, settings);
+const { game, scope } = visitOf(browserService, settings);
 vi.mock('#lib/core/lifecycle/scope-context', () => ({ getScope: () => scope }));
-vi.mock('#lib/core/runtime/window-context', () => ({ getWindow: () => windowService }));
+vi.mock('#lib/core/runtime/browser-context', () => ({ getBrowser: () => browserService }));
 
 const { default: Terminal } = await import('./Terminal.svelte');
 
@@ -18,7 +18,7 @@ let app: ReturnType<typeof mount> | undefined;
 const make = () => {
     const target = document.body.appendChild(document.createElement('div'));
     const onresume = vi.fn();
-    app = mount(Terminal, { target, props: { username: 'null_wraith.3f', appName: 'WINSLOW', messages: game.messages, settings, onresume, onidentity: vi.fn() } });
+    app = mount(Terminal, { target, props: { username: 'null_wraith.3f', appName: 'WINSLOW', messages: game.messages.as('test'), settings, onresume, onidentity: vi.fn() } });
     flushSync();
     return { target, onresume };
 };

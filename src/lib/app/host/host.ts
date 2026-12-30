@@ -23,7 +23,7 @@ import { CityRealm } from '#lib/visit/city/metropolis/world';
 import { StreetSet } from '#lib/visit/street/world';
 import { applyTheme, isBeatable, isFocusable, isPingable, isQuiet, isSpeaker, isWarpable, type Realm } from '#lib/engine/scene/realm';
 import { FrameSystems, SYSTEMS } from './frame-systems';
-import { buildWorld, type WorldAssets } from './world-build';
+import { buildWorld, type WorldApp } from './world-build';
 import { worldToScreen } from '#lib/engine/scene/framing';
 import {
     DODGE_MOVES,
@@ -104,11 +104,11 @@ export type WorldHostProps = HostBaseProps & {
     fleet: DroneFleet;
     /** Makes the 3D parts the host puts in its scene. */
     parts: WorldParts;
-    /** What the street and the city are built from, loaded before the world is made (`app/game/loading.ts`). */
-    assets: WorldAssets;
+    /** Where the world asks for what the street and the city are built from (`load.*`, `app/game/loading.ts`). */
+    app: WorldApp;
 };
 
-export type { WorldAssets } from './world-build';
+export type { WorldApp } from './world-build';
 
 const DEFAULTS = {
     onCover: (() => {}) as CoverListener,
@@ -181,7 +181,7 @@ export class WorldHost extends HostBase {
         this.player = this.own(
             props.parts.player({
                 settings: this.settings,
-                events: this.events,
+                events: this.events.as('player'),
                 heard: this.events,
                 canvas: this.canvas,
                 avatar: props.avatar,
@@ -198,8 +198,8 @@ export class WorldHost extends HostBase {
             else this.street?.leaveCar();
         });
         this.listen(this.events, 'city.gave', () => this.street?.board());
-        this.walk = this.own(new FirstWalk({ walk: new Walk({ seed: WALK_SEED, reduced: this.settings.reducedMotion }), events: this.events, host: this }));
-        this.frames = props.parts.frames({ host: this, events: this.events, settings: this.settings, canvas: this.canvas });
+        this.walk = this.own(new FirstWalk({ walk: new Walk({ seed: WALK_SEED, reduced: this.settings.reducedMotion }), events: this.events.as('walk'), host: this }));
+        this.frames = props.parts.frames({ host: this, events: this.events.as('frames'), settings: this.settings, canvas: this.canvas });
         this.frames.register();
         this.intro = props.parts.intro({
             camera: this.player.camera,
@@ -212,11 +212,11 @@ export class WorldHost extends HostBase {
                 view: (fov) => this.view(fov),
                 onCover: this.props.onCover,
                 onIntro: this.props.onIntro,
-                events: this.events
+                events: this.events.as('arrival')
             }
         });
         this.hud = props.parts.hud({
-            events: this.events,
+            events: this.events.as('visor'),
             listeners: { markers: this.props.onMarkers, visor: this.props.onVisor }
         });
     }
@@ -261,8 +261,8 @@ export class WorldHost extends HostBase {
                 shaders,
                 voxels,
                 settings: this.settings,
-                events: this.events,
-                assets: this.props.assets,
+                events: this.events.as('build'),
+                app: this.props.app,
                 live: this.props.live,
                 avatar: this.props.avatar,
                 time: this.perf.time
@@ -294,7 +294,7 @@ export class WorldHost extends HostBase {
         this.warp = parts.warp({
             scene,
             shaders,
-            events: this.events,
+            events: this.events.as('warp'),
             world: this,
             camera: this.player.camera,
             host: {

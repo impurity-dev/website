@@ -9,7 +9,7 @@ import type { Rgb } from '#lib/content/locations';
 import type { BodyShell, Mark } from '#lib/engine/effects/surface/target-field';
 import { toneLine } from '#lib/app/host/visor/alert/visor-log';
 import { passBegins, isChaser, isHurlSlot, WAY_AIMS } from '#lib/visit/street';
-import type { EventBus } from '#lib/core/messaging/bus';
+import type { EventChannel } from '#lib/core/messaging/channels';
 import type { Events } from '#lib/app/stage/messages';
 import type { Settings } from '#lib/core/runtime/settings';
 import { lostOf } from '#lib/app/host/visor/danger';
@@ -61,7 +61,7 @@ export const SYSTEMS = [
     'overlay'
 ] as const;
 
-export type FrameSystemsProps = { host: WorldHost; events: EventBus<Events>; settings: Settings; canvas: HTMLCanvasElement };
+export type FrameSystemsProps = { host: WorldHost; events: EventChannel<Events>; settings: Settings; canvas: HTMLCanvasElement };
 
 /** Seconds the head stays on what it was on once that is over. */
 const LINGER = 0.9;
