@@ -4,6 +4,7 @@
  * The wait is counted from then, so a slow load does not eat the early ones' turns. The font is
  * not waited on here: the chooser state's `needs` has it in before `start` is called (`app/game/loading.ts`).
  */
+import type { WindowService } from '#lib/core/runtime/window-service';
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import { writable } from 'svelte/store';
 import type { Settings } from '#lib/core/runtime/settings';
@@ -24,18 +25,14 @@ export const ARRIVAL_DELAYS_MS: Record<ArrivalStep, number> = {
 
 export type ArrivalProps = {
     delays?: Record<ArrivalStep, number>;
-    /** Run something at the next frame; the way to cancel it. */
-    nextFrame?: (run: () => void) => () => void;
+    /** The page: it runs something at the next frame. */
+    window: WindowService;
     /** What the visitor asked of the page. */
     settings: Settings;
 };
 
 const DEFAULTS = {
-    delays: ARRIVAL_DELAYS_MS,
-    nextFrame: (run: () => void) => {
-        const frame = requestAnimationFrame(run);
-        return () => cancelAnimationFrame(frame);
-    }
+    delays: ARRIVAL_DELAYS_MS
 } satisfies Partial<ArrivalProps>;
 
 const lit = (value: boolean): Record<ArrivalStep, boolean> => Object.fromEntries(ARRIVAL_STEPS.map((step) => [step, value])) as Record<ArrivalStep, boolean>;
@@ -57,7 +54,7 @@ export class Arrival extends Lifecycle {
     start = () => {
         if (this.started) return;
         this.started = true;
-        this.ownSubscriber(this.props.nextFrame(() => this.bringOn()));
+        this.ownSubscriber(this.props.window.nextFrame(() => this.bringOn()));
     };
 
     /** Light every part: at once under reduced motion, else each after its own delay. */

@@ -124,7 +124,7 @@ const yard = (blocks: Blocks) => {
 export const quayBlocks = (): Block[] => {
     const blocks = new Blocks({ origin: [0, QUAY.floor, 0] });
     // the fronts, and a lamp before every other one
-    const fronts = new Row({ buildings: ROWS, face: faceOf, lampBack: 1.5 });
+    const fronts = new Row({ buildings: ROWS, faces: { plus: faceOf(1), minus: faceOf(-1) }, lampBack: 1.5 });
     fronts.place(at([0, QUAY.floor, 0]));
     fronts.emit(blocks);
     // over the water at the north quay's west end

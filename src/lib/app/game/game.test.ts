@@ -1,3 +1,4 @@
+import { FnWork } from '#lib/_test/load-work';
 import { gameParts } from '#lib/_test/game-parts';
 import { inventoryRepository, watcherRepository } from '#lib/_test/repositories';
 import { describe, expect, it, vi } from 'vitest';
@@ -22,7 +23,7 @@ const build = (scans?: { is: () => boolean; cancel?: () => void }) => {
     const parts = {
         story: new Story(),
         blackout: new Blackout(),
-        watcher: new Watcher({ repository: watcherRepository(), random: () => 0.5 }),
+        watcher: new Watcher({ repository: watcherRepository(), dice: { next: () => 0.5 } }),
         inventory: new Inventory({ repository: inventoryRepository() }),
         ...(scans ? { scans } : {})
     };
@@ -56,7 +57,7 @@ describe('the app loading', () => {
     /** Fonts and GPU on a gate; the rest loaded already. */
     const waiting = () => {
         const gate: { open: (value: string) => void } = { open: () => undefined };
-        const fonts = new LoadableMachine({ id: 'fonts', run: () => new Promise<string>((done) => (gate.open = done)) });
+        const fonts = new LoadableMachine({ work: new FnWork({ id: 'fonts', run: () => new Promise<string>((done) => (gate.open = done)) }) });
         const gpu = LoadableMachine.loaded('gpu', { level: 'ok' as const, text: 'WebGPU ready.' });
         const base = gameParts();
         const loads = { ...base.loads, fonts, gpu } as unknown as AppLoads;
@@ -99,7 +100,7 @@ describe('the app loading', () => {
 
     it('waits for the world’s assets after the break-in, then hands them to the scan and the world', async () => {
         const gate: { open: (value: unknown) => void } = { open: () => undefined };
-        const cubes = new LoadableMachine({ id: 'street-cubes', run: () => new Promise<unknown>((done) => (gate.open = done)) });
+        const cubes = new LoadableMachine({ work: new FnWork({ id: 'street-cubes', run: () => new Promise<unknown>((done) => (gate.open = done)) }) });
         const base = gameParts();
         const game = new Game(gameParts({ loads: { ...base.loads, cubes } as unknown as AppLoads }));
         game.load();
@@ -625,7 +626,7 @@ describe('the game, on what is said to it', () => {
 
     it('waits for what the world is made of, then jumps, when asked to jump before it has loaded', async () => {
         const base = gameParts();
-        const cubes = new LoadableMachine({ id: 'cubes', run: async () => base.loads.cubes.value });
+        const cubes = new LoadableMachine({ work: new FnWork({ id: 'cubes', run: async () => base.loads.cubes.value }) });
         const game = new Game(gameParts({ loads: { ...base.loads, cubes } as unknown as AppLoads }));
         game.choose();
         game.booted();

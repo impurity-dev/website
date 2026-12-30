@@ -30,36 +30,37 @@ export type Table<Id extends string = string> = {
     ways: readonly Route[];
 };
 
-export type Layout<Id extends string = string> = {
-    ids: readonly Id[];
-    navMesh: NavMesh;
-    waypoint: (id: string) => Waypoint;
-    has: (id: string) => id is Id;
-    /** The waypoint a word names (its id, or one of its names), if one. */
-    find: (word: string) => Id | undefined;
-};
-
 /** The mesh and lookups of a table. A way to a waypoint that is not in it throws: it is a typo. */
-export const layout = <Id extends string>(table: Table<Id>): Layout<Id> => {
-    const ids = Object.keys(table.waypoints) as Id[];
-    const known = new Set<string>(ids);
-    const waypoint = (id: string) => table.waypoints[id as Id];
-    const navMesh = new NavMesh({
-        links: table.ways.map((way) => {
-            for (const end of [way.from, way.to]) if (!known.has(end)) throw new Error(`a way runs to '${end}', which is not a waypoint`);
-            const points = [waypoint(way.from).at, ...(way.via ?? []), waypoint(way.to).at];
-            return { from: way.from, to: way.to, legs: [walkThrough(points, way.kind)] };
-        })
-    });
-    const said = (text: string) => text.trim().toLowerCase();
-    return {
-        ids,
-        navMesh,
-        waypoint,
-        has: (id): id is Id => known.has(id),
-        find: (word) => ids.find((id) => id === word) ?? ids.find((id) => waypoint(id).names?.some((n) => said(n) === said(word)))
+export class Layout<Id extends string = string> {
+    readonly ids: readonly Id[];
+    readonly navMesh: NavMesh;
+    private readonly known: ReadonlySet<string>;
+
+    constructor(private readonly props: LayoutProps<Id>) {
+        const { table } = props;
+        this.ids = Object.keys(table.waypoints) as Id[];
+        this.known = new Set<string>(this.ids);
+        this.navMesh = new NavMesh({
+            links: table.ways.map((way) => {
+                for (const end of [way.from, way.to]) if (!this.known.has(end)) throw new Error(`a way runs to '${end}', which is not a waypoint`);
+                const points = [this.waypoint(way.from).at, ...(way.via ?? []), this.waypoint(way.to).at];
+                return { from: way.from, to: way.to, legs: [walkThrough(points, way.kind)] };
+            })
+        });
+    }
+
+    waypoint = (id: string) => this.props.table.waypoints[id as Id];
+
+    has = (id: string): id is Id => this.known.has(id);
+
+    /** The waypoint a word names (its id, or one of its names), if one. */
+    find = (word: string): Id | undefined => {
+        const said = (text: string) => text.trim().toLowerCase();
+        return this.ids.find((id) => id === word) ?? this.ids.find((id) => this.waypoint(id).names?.some((n) => said(n) === said(word)));
     };
-};
+}
+
+export type LayoutProps<Id extends string = string> = { table: Table<Id> };
 
 /** What a traveller needs to walk a layout: its name, where it starts and how fast it goes. */
 export const groundOf = (around: Layout, { id, start, speeds, called }: { id: string; start: string; speeds: Speeds; called?: Ground['called'] }): Ground => ({

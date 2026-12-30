@@ -61,7 +61,8 @@ export type DeedVerb =
     | 'rush'
     | 'swarm'
     | 'block'
-    | 'slide';
+    | 'climb'
+    | 'aisle';
 export type Deed = {
     verb: DeedVerb;
     thing: string;

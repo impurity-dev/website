@@ -44,11 +44,13 @@ export const peekFor = (lines: number, error: boolean) => PEEK.base + PEEK.perLi
 
 type LogProps = { viewer: LogViewer };
 
+type LogFoldedStateProps = LogProps;
+
 class LogFoldedState extends State<LogView, LogInput> {
     readonly to = ['peeking', 'open'] as const;
     override on: Handlers<LogView, LogInput>;
 
-    constructor(props: LogProps) {
+    constructor(props: LogFoldedStateProps) {
         super();
         const { viewer } = props;
         this.on = {
@@ -64,12 +66,14 @@ class LogFoldedState extends State<LogView, LogInput> {
     }
 }
 
+type LogPeekingStateProps = LogProps;
+
 class LogPeekingState extends State<LogView, LogInput> {
     // a new answer while peeking starts the peek again
     readonly to = ['folded', 'open', 'peeking'] as const;
     override on: Handlers<LogView, LogInput>;
 
-    constructor(props: LogProps) {
+    constructor(props: LogPeekingStateProps) {
         super();
         const { viewer } = props;
         this.on = {
@@ -84,11 +88,13 @@ class LogPeekingState extends State<LogView, LogInput> {
     }
 }
 
+type LogOpenStateProps = LogProps;
+
 class LogOpenState extends State<LogView, LogInput> {
     readonly to = ['folded'] as const;
     override on: Handlers<LogView, LogInput>;
 
-    constructor(props: LogProps) {
+    constructor(props: LogOpenStateProps) {
         super();
         const { viewer } = props;
         this.on = {
@@ -104,9 +110,11 @@ class LogOpenState extends State<LogView, LogInput> {
     }
 }
 
+type LogMachineProps = LogProps;
+
 /** How much of the log is on show. */
 class LogMachine extends StateMachine<LogView, LogInput> {
-    constructor(props: LogProps) {
+    constructor(props: LogMachineProps) {
         super({ id: 'log', initial: 'folded', states: { folded: new LogFoldedState(props), peeking: new LogPeekingState(props), open: new LogOpenState(props) } });
     }
 }

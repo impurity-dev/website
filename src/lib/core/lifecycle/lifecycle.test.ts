@@ -38,17 +38,19 @@ describe('Lifecycle', () => {
 describe('Lifecycle buses', () => {
     type Events = { arrived: { at: number } };
     type Commands = { walk: { to: number } };
+    type WalkerProps = { events: EventBus<Events>; commands: CommandBus<Commands> };
+
     class Walker extends Lifecycle {
         seen: number[] = [];
-        constructor(events: EventBus<Events>, commands: CommandBus<Commands>) {
+        constructor(props: WalkerProps) {
             super();
-            this.listen(events, 'arrived', (p) => this.seen.push(p.at));
-            this.handle(commands, 'walk', (p) => p.to > 0);
+            this.listen(props.events, 'arrived', (p) => this.seen.push(p.at));
+            this.handle(props.commands, 'walk', (p) => p.to > 0);
         }
     }
     it('a listener fires, and dispose unsubscribes', () => {
         const events = new EventBus<Events>();
-        const w = new Walker(events, new CommandBus<Commands>());
+        const w = new Walker({ events, commands: new CommandBus<Commands>() });
         events.emit('arrived', { at: 3 });
         w.dispose();
         events.emit('arrived', { at: 4 });
@@ -56,9 +58,9 @@ describe('Lifecycle buses', () => {
     });
     it('a command is handled once, and let go on dispose', () => {
         const commands = new CommandBus<Commands>();
-        const w = new Walker(new EventBus<Events>(), commands);
+        const w = new Walker({ events: new EventBus<Events>(), commands });
         expect(commands.dispatch('walk', { to: 1 })).toBe(true);
-        expect(() => new Walker(new EventBus<Events>(), commands)).toThrow(/already has a handler/);
+        expect(() => new Walker({ events: new EventBus<Events>(), commands })).toThrow(/already has a handler/);
         w.dispose();
         expect(commands.dispatch('walk', { to: 1 })).toBe(false);
     });

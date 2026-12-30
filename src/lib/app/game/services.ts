@@ -47,6 +47,7 @@ export const createAppScope = (settings: Settings, windowService: WindowService)
             SOUND,
             (scope) =>
                 new AudioEngine({
+                    window: scope.get(WINDOW),
                     repository: new AudioRepository({ storage: scope.get(WINDOW).storage('local') })
                 })
         );

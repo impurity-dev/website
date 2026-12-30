@@ -54,9 +54,11 @@ export type HubProps = {
 /** The city's journey: the hub's machine and the chapter in hand beside it (see the top). */
 type HubBody = { hub: Hub };
 
+type ChapterPuzzleProps = HubBody;
+
 /** The puzzle of the chapter in hand, run as the part inside `investigating`: its steps show in the path. */
 class ChapterPuzzle implements Part {
-    constructor(private readonly props: HubBody) {}
+    constructor(private readonly props: ChapterPuzzleProps) {}
 
     start = () => {
         const { hub } = this.props;
@@ -80,13 +82,15 @@ class ChapterHereState extends State<ChapterState, ChapterEvent> {
     override on = { begin: () => 'investigating' as const, ran: () => 'investigating' as const };
 }
 
+type ChapterInvestigatingStateProps = HubBody;
+
 /** Looking into what is in the way: the puzzle runs inside. */
 class ChapterInvestigatingState extends State<ChapterState, ChapterEvent> {
     readonly to = ['solved'] as const;
     override readonly child: Part;
     override on: Handlers<ChapterState, ChapterEvent>;
 
-    constructor(props: HubBody) {
+    constructor(props: ChapterInvestigatingStateProps) {
         super();
         const { hub } = props;
         this.child = new ChapterPuzzle(props);
@@ -103,12 +107,14 @@ class ChapterInvestigatingState extends State<ChapterState, ChapterEvent> {
     }
 }
 
+type ChapterSolvedStateProps = HubBody;
+
 /** What was in the way is fixed: the way opens. */
 class ChapterSolvedState extends State<ChapterState, ChapterEvent> {
     readonly to = ['emerging', 'crossing', 'there'] as const;
     override on = { tick: () => 'emerging' as const, depart: () => 'crossing' as const, arrived: () => 'there' as const };
 
-    constructor(private readonly props: HubBody) {
+    constructor(private readonly props: ChapterSolvedStateProps) {
         super();
     }
 
@@ -133,20 +139,24 @@ class ChapterCrossingState extends State<ChapterState, ChapterEvent> {
     override on = { arrived: () => 'there' as const };
 }
 
+type ChapterThereStateProps = HubBody;
+
 /** Arrived: the next crossing, if there is one, begins where this ended. */
 class ChapterThereState extends State<ChapterState, ChapterEvent> {
     readonly to = ['here'] as const;
     override on: Handlers<ChapterState, ChapterEvent>;
 
-    constructor(props: HubBody) {
+    constructor(props: ChapterThereStateProps) {
         super();
         this.on = { next: () => (CHAPTERS[props.hub.index] ? 'here' : undefined) };
     }
 }
 
+type ChapterMachineProps = HubBody;
+
 /** The crossing in hand: here, investigating, solved, emerging, crossing, there. */
 class ChapterMachine extends StateMachine<ChapterState, ChapterEvent> {
-    constructor(props: HubBody) {
+    constructor(props: ChapterMachineProps) {
         super({
             id: 'chapter',
             initial: 'here',
@@ -179,22 +189,26 @@ class HubArrivingState extends State<HubState, HubEvent> {
     override on = { begin: () => 'chapter' as const };
 }
 
+type HubChapterStateProps = HubBody;
+
 class HubChapterState extends State<HubState, HubEvent> {
     readonly to = ['at-door', 'finale'] as const;
     override on: Handlers<HubState, HubEvent>;
 
-    constructor(props: HubBody) {
+    constructor(props: HubChapterStateProps) {
         super();
         this.on = { arrive: arrive(props.hub) };
     }
 }
+
+type HubAtDoorStateProps = HubBody;
 
 /** At a door: the ground that is up sinks while you wait, so that nothing stands in front of it. */
 class HubAtDoorState extends State<HubState, HubEvent> {
     readonly to = ['chapter', 'finale'] as const;
     override on: Handlers<HubState, HubEvent>;
 
-    constructor(private readonly props: HubBody) {
+    constructor(private readonly props: HubAtDoorStateProps) {
         super();
         this.on = onWay(props.hub);
     }
@@ -208,12 +222,14 @@ class HubAtDoorState extends State<HubState, HubEvent> {
     }
 }
 
+type HubFinaleStateProps = HubBody;
+
 /** The view from the top: everything opened stands out of the water at once. */
 class HubFinaleState extends State<HubState, HubEvent> {
     readonly to = ['chapter', 'at-door'] as const;
     override on: Handlers<HubState, HubEvent>;
 
-    constructor(private readonly props: HubBody) {
+    constructor(private readonly props: HubFinaleStateProps) {
         super();
         this.on = onWay(props.hub);
     }
@@ -230,9 +246,11 @@ class HubFinaleState extends State<HubState, HubEvent> {
     }
 }
 
+type HubMachineProps = HubBody;
+
 /** Where the visitor is in the hub: arriving, at a chapter, at a door, at the finale. */
 class HubMachine extends StateMachine<HubState, HubEvent> {
-    constructor(props: HubBody) {
+    constructor(props: HubMachineProps) {
         super({
             id: 'hub',
             initial: 'arriving',

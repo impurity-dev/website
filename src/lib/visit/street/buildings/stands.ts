@@ -4,8 +4,8 @@
  * them, and the point the head turns to for everything that can be looked at. Pure.
  */
 import type { Pose } from '#lib/engine/cameras/director';
-import { wayThrough, type Way } from '#lib/engine/cameras/way';
-import { layout, type Route, type Waypoint } from '#lib/kit/waypoints';
+import { Way } from '#lib/engine/cameras/way';
+import { Layout, type Route, type Waypoint } from '#lib/kit/waypoints';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { LookId } from '#lib/visit/street/folk/roam';
 import { CHASE_WAYS, isChaseWay, LEGS, RUNS, type ChaseWay, type Mark } from '#lib/visit/street/ways/street-chase';
@@ -140,7 +140,8 @@ const VIA: Partial<Record<(typeof STANDS_IN_ORDER)[number], Vec3Tuple[]>> = {
 };
 
 /** The stands in a line, as the road runs: off the train, down from the station, to the arcade. */
-export const STREET_WAY = wayThrough<(typeof STANDS_IN_ORDER)[number]>(STANDS_IN_ORDER, FEET);
+// eslint-disable-next-line no-restricted-syntax -- pure data built once from a table, not a service
+export const STREET_WAY = new Way<(typeof STANDS_IN_ORDER)[number]>({ ids: STANDS_IN_ORDER, feet: FEET });
 
 /** When you look down at your hands, seconds into the ride: as they come together out of the warp. */
 export const HANDS = { at: 2.8, held: 1.6 } as const;
@@ -281,7 +282,7 @@ const markAt = ([u, s, lift = 0]: Mark) => streetPoint(s, u, STREET_FEET + lift)
 export const RUN_WAYS: Readonly<Record<ChaseWay, Way<string>>> = tableOf(CHASE_WAYS, (word) => {
     const marks = RUNS[word];
     const ids = marks.map((_, i) => String(i));
-    return wayThrough(ids, Object.fromEntries(marks.map((m, i) => [String(i), markAt(m)])));
+    return new Way({ ids, feet: Object.fromEntries(marks.map((m, i) => [String(i), markAt(m)])) });
 });
 
 /** The way a run of the chase takes. */
@@ -331,7 +332,8 @@ const streetTable = () => {
     });
     return { waypoints, ways };
 };
-export const STREET_LAYOUT = layout(streetTable());
+// eslint-disable-next-line no-restricted-syntax -- pure data built once from a table, not a service
+export const STREET_LAYOUT = new Layout({ table: streetTable() });
 
 /** The waypoint a run of the chase comes out at, and where it starts: its leg's two ends. */
 export const runEnds = (stand: RunStand): { from: string; to: string } => {

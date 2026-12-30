@@ -75,18 +75,20 @@ export const driveOf = (beat: string | undefined): number | undefined => {
     return leg < 0 ? undefined : leg / (LEGS.length - 1);
 };
 
+type EarSituationStateProps = { here: AudioDirectorState };
+
 /** Hearing one situation: moves on when the mood puts the visit in another. */
 class EarSituationState extends State<AudioDirectorState, MoodEvent> {
     readonly to = EAR_STATES;
 
-    constructor(private readonly here: AudioDirectorState) {
+    constructor(private readonly props: EarSituationStateProps) {
         super();
     }
 
     override on = {
         mood: ({ mood, where }: MoodEvent) => {
             const to = situationOf(mood, where);
-            return to === this.here ? undefined : to;
+            return to === this.props.here ? undefined : to;
         }
     };
 }
@@ -97,7 +99,7 @@ class EarMachine extends StateMachine<AudioDirectorState, MoodEvent> {
         super({
             id: 'ear',
             initial: 'breakin',
-            states: statesOf(EAR_STATES, (s) => new EarSituationState(s))
+            states: statesOf(EAR_STATES, (s) => new EarSituationState({ here: s }))
         });
     }
 }

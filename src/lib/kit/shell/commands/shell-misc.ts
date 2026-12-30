@@ -5,36 +5,44 @@ import { fail, ok } from '#lib/kit/shell/result';
 import { MAN } from './shell-man';
 import type { ShellContext } from '#lib/kit/shell/shell-context';
 
+export type SudoCommandProps = {
+    ctx: ShellContext;
+    /** The whole set, filled after this is made: `sudo` finds the command it runs there. */
+    commands: Readonly<Record<string, Command>>;
+};
+
 /** `sudo` runs another of the shell's commands with the grant; it needs the whole set to find it. */
-export const createSudoCommand = (ctx: ShellContext, commands: () => Record<string, Command>): Command => {
-    const { terminal, sudoer } = ctx;
-    return {
-        desc: 'run a command as root: sudo <command>',
-        parse: (args) => {
-            const { name } = elevate(['sudo', ...args].join(' '));
-            if (!name) return fail('usage: sudo <command>');
-            if (!Object.hasOwn(commands(), name) || name === 'sudo') return fail(`sudo: ${name}: command not found`);
-            return ok(args);
-        },
-        run: (args) => {
-            if (!sudoer()) {
-                terminal.error(NOT_GRANTED.error);
-                terminal.print(NOT_GRANTED.hint);
-                return;
-            }
-            const { name, args: rest } = elevate(['sudo', ...args].join(' '));
-            const command = commands()[name];
-            const parsed = command.parse(rest);
-            if (!parsed.ok) return terminal.error(parsed.error);
-            ctx.asRoot = true;
-            try {
-                command.run(rest);
-            } finally {
-                ctx.asRoot = false;
-            }
+export class SudoCommand implements Command {
+    readonly desc = 'run a command as root: sudo <command>';
+
+    constructor(private readonly props: SudoCommandProps) {}
+
+    parse = (args: string[]) => {
+        const { name } = elevate(['sudo', ...args].join(' '));
+        if (!name) return fail('usage: sudo <command>');
+        if (!Object.hasOwn(this.props.commands, name) || name === 'sudo') return fail(`sudo: ${name}: command not found`);
+        return ok(args);
+    };
+
+    run = (args: string[]) => {
+        const { ctx, commands } = this.props;
+        if (!ctx.sudoer()) {
+            ctx.terminal.error(NOT_GRANTED.error);
+            ctx.terminal.print(NOT_GRANTED.hint);
+            return;
+        }
+        const { name, args: rest } = elevate(['sudo', ...args].join(' '));
+        const command = commands[name];
+        const parsed = command.parse(rest);
+        if (!parsed.ok) return ctx.terminal.error(parsed.error);
+        ctx.asRoot = true;
+        try {
+            command.run(rest);
+        } finally {
+            ctx.asRoot = false;
         }
     };
-};
+}
 
 export const createMiscCommands = (ctx: ShellContext): Record<string, Command> => {
     const { terminal, host, find, at } = ctx;

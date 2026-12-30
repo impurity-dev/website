@@ -14,12 +14,14 @@ export type CameraHooks = {
 
 type CameraProps = { hooks: CameraHooks };
 
+type CameraRestingStateProps = CameraProps & { stance: Part };
+
 /** The camera rests: the visitor's stance runs inside it. */
 class CameraRestingState extends State<CameraMode, CameraInput> {
     readonly to = ['jumping', 'cinematic'] as const;
     override readonly child: Part;
 
-    constructor(private readonly props: CameraProps & { stance: Part }) {
+    constructor(private readonly props: CameraRestingStateProps) {
         super();
         this.child = props.stance;
     }
@@ -29,10 +31,12 @@ class CameraRestingState extends State<CameraMode, CameraInput> {
     }
 }
 
+type CameraJumpingStateProps = CameraProps;
+
 class CameraJumpingState extends State<CameraMode, CameraInput> {
     readonly to = ['resting', 'cinematic'] as const;
 
-    constructor(private readonly props: CameraProps) {
+    constructor(private readonly props: CameraJumpingStateProps) {
         super();
     }
 
@@ -41,10 +45,12 @@ class CameraJumpingState extends State<CameraMode, CameraInput> {
     }
 }
 
+type CameraCinematicStateProps = CameraProps;
+
 class CameraCinematicState extends State<CameraMode, CameraInput> {
     readonly to = ['resting'] as const;
 
-    constructor(private readonly props: CameraProps) {
+    constructor(private readonly props: CameraCinematicStateProps) {
         super();
     }
 

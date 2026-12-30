@@ -7,6 +7,7 @@
  * frame it is asked where the eyes are (`guide`); with nowhere to take them it says nothing,
  * and the realm's own view has them.
  */
+import { landingDip } from './landing';
 import { Cinema, type DodgeMove, type Hand } from '#lib/player/cinema';
 import { bearing, looking, stride, towards, turnBetween, type Gait } from '#lib/engine/cameras/head';
 import { limitedTurn, MAX_TURN, Ramp, Spring, TURN_ACCEL } from '#lib/player/feet/chase';
@@ -102,18 +103,9 @@ const STRIDE = 6;
 const BOB = 0.28;
 /** Seconds of the feet's steps on a way of the chase (a run covers a stride in a few). */
 const SLICE = 1 / 240;
-/** Seconds the eyes take to come down and up again on landing from a move, and how far down. */
 /** The height of a tread of a stair or a rung, and how far the eyes bob with each. */
 const TREAD = 0.75;
 const TREAD_BOB = 0.16;
-const LANDING = { seconds: 0.7, down: 1.3 } as const;
-
-/** How far the eyes are down, `t` seconds after landing: quickly down, then slowly up. */
-export const landingDip = (t: number) => {
-    if (!(t >= 0 && t < LANDING.seconds)) return 0;
-    const k = t / LANDING.seconds;
-    return -LANDING.down * Math.sin(Math.PI * Math.sqrt(k)) * (1 - k * 0.3);
-};
 /** The longest the walk home to the harbour takes, however far out you are (skipping, say). */
 const HOMEWARD = 8;
 
@@ -512,13 +504,15 @@ export class CharacterController {
 
 type StanceProps = { body: CharacterController };
 
+type StanceHomeStateProps = StanceProps;
+
 /** At home in the harbour, where the realm's own view has the eyes. */
 class StanceHomeState extends State<Stance, StanceInput> {
     readonly to = ['standing'] as const;
     override on: Handlers<Stance, StanceInput>;
     private readonly body: CharacterController;
 
-    constructor(props: StanceProps) {
+    constructor(props: StanceHomeStateProps) {
         super();
         const { body } = props;
         this.body = body;
@@ -540,13 +534,15 @@ class StanceHomeState extends State<Stance, StanceInput> {
     }
 }
 
+type StanceStandingStateProps = StanceProps;
+
 /** Standing where the opening put them, walking there. */
 class StanceStandingState extends State<Stance, StanceInput> {
     readonly to = ['returning'] as const;
     override on: Handlers<Stance, StanceInput>;
     private readonly body: CharacterController;
 
-    constructor(props: StanceProps) {
+    constructor(props: StanceStandingStateProps) {
         super();
         const { body } = props;
         this.body = body;
@@ -652,13 +648,15 @@ class StanceStandingState extends State<Stance, StanceInput> {
     }
 }
 
+type StanceReturningStateProps = StanceProps;
+
 /** Let go: walking home along the causeway. */
 class StanceReturningState extends State<Stance, StanceInput> {
     readonly to = ['standing', 'home'] as const;
     override on: Handlers<Stance, StanceInput>;
     private readonly body: CharacterController;
 
-    constructor(props: StanceProps) {
+    constructor(props: StanceReturningStateProps) {
         super();
         const { body } = props;
         this.body = body;
@@ -697,9 +695,11 @@ class StanceReturningState extends State<Stance, StanceInput> {
     }
 }
 
+type StanceMachineProps = StanceProps;
+
 /** Where the visitor stands while the camera rests: home, standing, returning. */
 export class StanceMachine extends StateMachine<Stance, StanceInput> {
-    constructor(props: StanceProps) {
+    constructor(props: StanceMachineProps) {
         super({
             id: 'stance',
             initial: 'home',

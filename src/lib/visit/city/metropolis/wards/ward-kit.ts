@@ -72,7 +72,7 @@ export const deck = (blocks: Blocks, d: { west: number; east: number; s0: number
 
 /** A lamp before every other building of a row: a pole, an arm out west over the way, a lantern. */
 export const lampsBefore = (blocks: Blocks, row: readonly Building[], front: number, floor: number) => {
-    const lit = new Row({ buildings: row, face: () => front, lampBack: 2 });
+    const lit = new Row({ buildings: row, faces: { plus: front, minus: front }, lampBack: 2 });
     lit.place(at([0, floor, 0]));
     lit.lamps(blocks);
 };

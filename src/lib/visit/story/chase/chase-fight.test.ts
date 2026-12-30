@@ -148,10 +148,10 @@ describe('a fight in the chase', () => {
     });
 });
 
-describe('one sliding in the wrecked car', () => {
-    const slide = () => {
+describe('one climbing the wrecked car', () => {
+    const climb = () => {
         const fight = new ChaseFight({
-            spec: { kind: 'slide', at: 0, coming: 'it slides.' },
+            spec: { kind: 'climb', at: 0, coming: 'it climbs.' },
             world: { pick: () => ({ slot: 2, pid: 77 }), clocked: true }
         });
         const pass = (seconds: number) => {
@@ -160,27 +160,20 @@ describe('one sliding in the wrecked car', () => {
         return { fight, pass };
     };
 
-    it('can be shot only while it is in reach, and one shot puts it down', () => {
-        const { fight, pass } = slide();
-        pass(FIGHT_SECONDS.slide.coming + 0.2);
+    it('comes up the car for as long as it takes, then is open to a kill like a pounce', () => {
+        const { fight, pass } = climb();
+        pass(0.05 + FIGHT_SECONDS.climb.coming - 0.1);
+        expect(fight.machine.is('coming')).toBe(true);
+        pass(0.2);
         expect(fight.machine.is('open')).toBe(true);
-        const shots: string[] = [];
-        // over several passes of it, taking a shot every tenth of a second
-        for (let t = 0; t < 12 && shots.at(-1) !== 'hit'; t += 0.1) {
-            pass(0.1);
-            shots.push(fight.shoot());
-        }
-        // shot out of reach, lost; in reach, it is hit
-        expect(shots).toContain('miss');
-        expect(shots.at(-1)).toBe('hit');
-        expect(fight.inReach).toBe(true);
+        expect(fight.word).toBe('sudo kill 77');
+        fight.send({ type: 'killed', slot: 2 });
+        expect(fight.machine.is('killed')).toBe(true);
     });
 
-    it('is out of reach as it comes, and only a kill of the last ends it', () => {
-        const { fight, pass } = slide();
-        pass(0.1);
-        expect(fight.shoot()).toBe('miss');
-        fight.send({ type: 'killed', slot: 2 });
-        expect(fight.live).toBe(false);
+    it('has you if the window runs out', () => {
+        const { fight, pass } = climb();
+        pass(0.05 + FIGHT_SECONDS.climb.coming + FIGHT_SECONDS.climb.open + 0.2);
+        expect(fight.machine.is('struck')).toBe(true);
     });
 });

@@ -62,12 +62,14 @@ const mixPose = (a: Pose, b: Pose, k: number): Pose => ({
     right: mixHand(a.right, b.right, k)
 });
 
+type IdleStateProps<S extends string> = { playing: Playing; first: S };
+
 /** Between moves: a `play` begins the first beat. */
 export class IdleState<S extends string> extends State<S, CinemaInput, BeatParams<S>> {
     readonly to: readonly S[];
     override on: Handlers<S, CinemaInput>;
 
-    constructor(private readonly props: { playing: Playing; first: S }) {
+    constructor(private readonly props: IdleStateProps<S>) {
         super();
         const { playing, first } = props;
         this.to = [first];
@@ -84,6 +86,8 @@ export class IdleState<S extends string> extends State<S, CinemaInput, BeatParam
     }
 }
 
+type BeatStateProps<S extends string> = { playing: Playing; share: number; pose: Pose; next: S; idle: S };
+
 /** One beat: it eases to its pose over its share of the move, then the next begins (`next`: none, the move is over). */
 export class BeatState<S extends string> extends State<S, CinemaInput, BeatParams<S>> {
     readonly to: readonly S[];
@@ -91,7 +95,7 @@ export class BeatState<S extends string> extends State<S, CinemaInput, BeatParam
     private from: Pose = REST;
     private elapsed = 0;
 
-    constructor(private readonly props: { playing: Playing; share: number; pose: Pose; next: S; idle: S }) {
+    constructor(private readonly props: BeatStateProps<S>) {
         super();
         const { playing, share, next, idle } = props;
         this.to = next === idle ? [idle] : [next, idle];

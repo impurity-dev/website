@@ -11,14 +11,17 @@ export const BRACE = 0.3;
 
 export type AimBeat = 'idle' | 'brace' | 'hold' | 'kick' | 'stay' | 'recoil' | 'settle';
 
+type AimMachineProps = { playing: Playing };
+
 export class AimMachine extends StateMachine<AimBeat, CinemaInput, BeatParams<AimBeat>> {
-    constructor(playing: Playing) {
-        const beat = (next: AimBeat, share: number, reached: ReturnType<typeof pose>) => new BeatState<AimBeat>({ playing, share, pose: reached, next, idle: 'idle' });
+    constructor(props: AimMachineProps) {
+        const beat = (next: AimBeat, share: number, reached: ReturnType<typeof pose>) =>
+            new BeatState<AimBeat>({ playing: props.playing, share, pose: reached, next, idle: 'idle' });
         super({
             id: 'aim',
             initial: 'idle',
             states: {
-                idle: new IdleState<AimBeat>({ playing, first: 'brace' }),
+                idle: new IdleState<AimBeat>({ playing: props.playing, first: 'brace' }),
                 brace: beat('hold', BRACE, pose(-0.35, 1.5, 0.03, hand(), hand(), -0.03)),
                 hold: beat('kick', 0.13, pose(-0.45, 2, 0.035, hand(), hand(), -0.04)),
                 kick: beat('stay', 0.06, pose(0.1, 5, -0.04, hand(), hand(), 0.02)),

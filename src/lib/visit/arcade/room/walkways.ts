@@ -7,7 +7,7 @@
  */
 import { CellGrid } from '#lib/core/data/cell-grid';
 import type { Vec3Tuple } from '#lib/engine/math/math';
-import { layout, type Route } from '#lib/kit/waypoints';
+import { Layout, type Route } from '#lib/kit/waypoints';
 import { arcadeBlocks } from './interior';
 import { EYES, ROOM, SPOTS, STANDS, type Spot } from './room';
 
@@ -154,7 +154,10 @@ const routes = (): Route[] => {
 export const ROUTES: readonly Route[] = routes();
 
 /** The room's spots as waypoints (`kit/waypoints`): where the feet stand, and what the eyes rest on. */
-export const ARCADE_LAYOUT = layout({
-    waypoints: Object.fromEntries(SPOTS.map((s) => [s, { at: STANDS[s].feet, look: STANDS[s].faces }])) as Record<Spot, { at: Vec3Tuple; look: Vec3Tuple }>,
-    ways: ROUTES
+// eslint-disable-next-line no-restricted-syntax -- pure data built once from a table, not a service
+export const ARCADE_LAYOUT = new Layout({
+    table: {
+        waypoints: Object.fromEntries(SPOTS.map((s) => [s, { at: STANDS[s].feet, look: STANDS[s].faces }])) as Record<Spot, { at: Vec3Tuple; look: Vec3Tuple }>,
+        ways: ROUTES
+    }
 });

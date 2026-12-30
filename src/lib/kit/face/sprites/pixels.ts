@@ -9,14 +9,16 @@ export const W = 64;
 export const H = 64;
 
 /** `#rgb` or `#rrggbb` as a pixel. */
-const parsed = new Memo<string, number>({
-    make: (hex) => {
+class HexPixels extends Memo<string, number> {
+    protected make(hex: string) {
         let h = hex.slice(1);
         if (h.length === 3) h = [...h].map((c) => c + c).join('');
         const n = parseInt(h, 16);
         return (0xff000000 | ((n & 0xff) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
     }
-});
+}
+
+const parsed = new HexPixels();
 
 export const rgba = (hex: string): number => parsed.get(hex);
 

@@ -8,30 +8,30 @@
  * evaded as it begins. Pure: the story says what it means, the world shows it.
  */
 import { State, StateMachine, type Handlers } from '#lib/core/machine/state-machine';
-import { POUNCE, RUSH, slideInReach } from '#lib/visit/street';
+import { CLIMB, POUNCE, RUSH } from '#lib/visit/street';
 
 /**
  * The kinds of fight. A pounce: one leaps at you, and `sudo kill <pid>` takes it in the air. A
  * strike: one gets inside your reach, and `strike` (the right hand) throws it back. A swarm: they
  * all come at once, and only `sudo pkill husk` takes them. An ambush is several at once, slowed.
  * A block: one stands in the way you are running, the world all but stopped; either word takes it,
- * and it is timed on the wall's clock.
+ * and it is timed on the wall's clock. A climb (the wrecked car): one comes up over its back end
+ * and along the aisle at you, and `sudo kill <pid>` takes it as it comes, like a pounce.
  */
-export type ChaseFightKind = 'pounce' | 'strike' | 'swarm' | 'block' | 'slide';
-
-/**
- * A slide (the wrecked car): one slides back and forth along the aisle behind you, and
- * `sudo kill <pid>` shoots it only while it is in reach (a shot out of reach is lost: the car is
- * no worse for it, and nothing locks). One shot kills it; there are `SLIDERS` of them, one after
- * another, each a different one (owner, 2026-12-17: not three hits on the one).
- */
-export const SLIDERS = 3;
+export type ChaseFightKind = 'pounce' | 'strike' | 'swarm' | 'block' | 'climb';
 
 /**
  * A fight of a leg: its kind, seconds into the leg (on the wall's clock), what is seen as it
  * comes, and how fast the world runs while it is on (an ambush slows it; else full speed).
  */
-export type ChaseFightSpec = { kind: ChaseFightKind; at: number; coming: string; slow?: number };
+export type ChaseFightSpec = {
+    kind: ChaseFightKind;
+    at: number;
+    coming: string;
+    slow?: number;
+    /** A block that is one of the wrecked car's foes: its number among them (it stands in the aisle, not on the way's own spot). */
+    foe?: number;
+};
 
 export type ChaseFightState = 'waiting' | 'coming' | 'open' | 'killed' | 'struck' | 'evaded';
 
@@ -54,7 +54,7 @@ export const FIGHT_SECONDS: Readonly<Record<ChaseFightKind, { coming: number; op
     strike: { coming: RUSH.close, open: 3 },
     swarm: { coming: 1, open: 5 },
     block: { coming: 0.3, open: 4 },
-    slide: { coming: 0.4, open: 14 }
+    climb: { coming: CLIMB.seconds, open: 4 }
 };
 
 /** The kinds the right hand can end: those within its reach. */
@@ -66,7 +66,7 @@ const WORDS: Readonly<Record<ChaseFightKind, (pid: number) => string>> = {
     strike: () => 'strike',
     swarm: () => 'sudo pkill husk',
     block: (pid) => `sudo kill ${pid}`,
-    slide: (pid) => `sudo kill ${pid}`
+    climb: (pid) => `sudo kill ${pid}`
 };
 
 /** What a fight asks of the world it is fought in. */
@@ -86,12 +86,14 @@ export type ChaseFightProps = {
 
 type ChaseBody = { fight: ChaseFight };
 
+type ChaseWaitingStateProps = ChaseBody;
+
 /** Before it comes: the leg's clock runs until it is time, if it can be. */
 class ChaseWaitingState extends State<ChaseFightState, ChaseFightEvent> {
     readonly to = ['coming', 'evaded'] as const;
     override on: Handlers<ChaseFightState, ChaseFightEvent>;
 
-    constructor(props: ChaseBody) {
+    constructor(props: ChaseWaitingStateProps) {
         super();
         const { fight } = props;
         this.on = {
@@ -107,12 +109,14 @@ class ChaseWaitingState extends State<ChaseFightState, ChaseFightEvent> {
     }
 }
 
+type ChaseLiveStateProps = ChaseBody & { next: ChaseFightState; seconds: number; to: readonly ChaseFightState[] };
+
 /** Coming (`coming`) or open to be struck at (`open`): it can be killed, or reach you. */
 class ChaseLiveState extends State<ChaseFightState, ChaseFightEvent> {
     readonly to: readonly ChaseFightState[];
     override on: Handlers<ChaseFightState, ChaseFightEvent>;
 
-    constructor(private readonly props: ChaseBody & { next: ChaseFightState; seconds: number; to: readonly ChaseFightState[] }) {
+    constructor(private readonly props: ChaseLiveStateProps) {
         super();
         const { fight, next, seconds } = props;
         this.to = props.to;
@@ -134,9 +138,11 @@ class ChaseOverState extends State<ChaseFightState, ChaseFightEvent> {
     readonly to = [] as const;
 }
 
+type ChaseFightMachineProps = ChaseBody;
+
 /** One chase fight, from waiting to its end. */
 class ChaseFightMachine extends StateMachine<ChaseFightState, ChaseFightEvent> {
-    constructor(props: ChaseBody) {
+    constructor(props: ChaseFightMachineProps) {
         const { fight } = props;
         const usual = FIGHT_SECONDS[fight.spec.kind];
         const seconds = { coming: usual.coming * fight.quickness, open: usual.open * fight.quickness };
@@ -192,17 +198,6 @@ export class ChaseFight {
     get word() {
         return this.fighter ? WORDS[this.spec.kind](this.fighter.pid) : undefined;
     }
-
-    /** Whether the one sliding is in reach now (a slide, once open). */
-    get inReach() {
-        if (this.spec.kind !== 'slide' || !this.machine.is('open')) return false;
-        const usual = FIGHT_SECONDS.slide;
-        // it began sliding as it came: the world's clock, `quickness` shorter
-        return slideInReach(usual.coming + this.since / this.quickness);
-    }
-
-    /** A shot at a slide: lost out of reach, or it hits and puts it down. */
-    shoot = (): 'miss' | 'hit' => (this.inReach ? 'hit' : 'miss');
 
     /** Whether a kill puts this fight down: a swarm only all at once; the rest, the one it is. */
     ends = ({ slot, many }: { slot: number; many?: boolean }) => (this.spec.kind === 'swarm' ? !!many : slot === this.fighter?.slot);

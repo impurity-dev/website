@@ -12,14 +12,16 @@ import { creature, stranger } from './sprite-creatures';
 export type { Pose } from './sprite-kit';
 
 /** What never moves: body, head, hair, clothes. Built once per character. */
-const bases = new Memo<Speaker, PixelGrid>({
-    make: (who) => {
+class Bases extends Memo<Speaker, PixelGrid> {
+    protected make(who: Speaker) {
         const d = designOf(who);
         const g = d.trait === 'robot' ? robotBase(d) : humanBase(d);
         g.outline(c(INK));
         return g;
     }
-});
+}
+
+const bases = new Bases();
 const base = (who: Speaker): PixelGrid => bases.get(who);
 
 const humanBase = (d: Design): PixelGrid => {

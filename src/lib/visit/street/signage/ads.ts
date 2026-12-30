@@ -4,8 +4,9 @@
  * shopfronts and alley mouths. Once the horror starts every screen shows the same thing, flickering in unison. Pure.
  */
 import type { Rgb } from '#lib/content/locations';
-import type { Hologram } from '#lib/engine/effects/surface/holograms';
+import type { Hologram } from '#lib/engine/effects/surface/hologram';
 import type { Screen, ScreenState } from '#lib/engine/effects/surface/screens';
+import { HologramSheet, at as placed } from '#lib/environment';
 import { Material, type Blocks } from '#lib/engine/voxels/town';
 import { aliveAt } from '#lib/visit/street/town/alive';
 import { ALLEYS, DARK } from '#lib/visit/street/buildings/side-alleys';
@@ -86,16 +87,12 @@ const TINTS: readonly Rgb[] = [
 ];
 
 /** A hologram at `s` along the street and `u` across it, turned toward whoever comes up it. */
-const standing = (s: number, u: number, y: number, wide: number, high: number, i: number) => {
+const standing = (s: number, u: number, y: number, wide: number, high: number, i: number): Hologram => {
     const { z, x } = STREET_FRAME;
     const lean = Math.sign(u) * 0.35;
-    return {
-        at: STREET_FRAME.at([u, FLOOR + y, s]),
-        facing: [-z[0] + x[0] * lean, -z[2] + x[2] * lean] as const,
-        wide,
-        high,
-        tint: TINTS[i % TINTS.length]
-    };
+    const sheet = new HologramSheet({ facing: [-z[0] + x[0] * lean, -z[2] + x[2] * lean], wide, high, tint: TINTS[i % TINTS.length] });
+    sheet.place(placed(STREET_FRAME.at([u, FLOOR + y, s])));
+    return sheet.hologram();
 };
 
 export const streetHolograms = (): Hologram[] => [

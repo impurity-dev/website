@@ -39,7 +39,7 @@ Package manager is **pnpm**, never bun or npm.
 pnpm dev              # port 5173
 pnpm build
 pnpm check            # svelte-check
-pnpm lint             # prettier + eslint (one config, no per-file exceptions) + knip (pnpm format fixes)
+pnpm lint             # prettier + eslint (one config; `oop/*` has no exceptions, and `eslint-suppressions.json` is empty: never add to it) + knip (pnpm format fixes)
 pnpm depcruise        # the layout: layers, chapters, doors, no Babylon in a door (scripts/dependency-cruiser.mjs)
 pnpm dup              # copy-paste, under 1 % (.jscpd.json)
 pnpm test             # unit tests, once: short, run constantly (docs/features/testing.md)
@@ -100,7 +100,7 @@ flowchart LR
   outside; `engine/math` has no `index.ts` (import the file). `*.worker.ts` keeps its suffix.
 - Imports are `#lib/...`; `./x` only inside one folder, never `../`. A _realm_ is a scene a chapter
   hands the engine, a _set_ the 3D set of one place; `create*` makes an object, `build*` returns data, `serve*` starts a unit.
-- A chapter never imports another except the `CROSSINGS` in the test. A new one needs a reason and
+- Units of one layer import only their `PEERS` (`scripts/dependency-cruiser.mjs`); a chapter never imports another except the `CROSSINGS` in the test. A new one needs a reason and
   the owner's say.
 
 ## Rules everywhere

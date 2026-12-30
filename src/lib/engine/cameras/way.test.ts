@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { walkToward, wayThrough } from './way';
+import { walkToward, Way } from './way';
 
-const way = wayThrough(['a', 'b', 'c'] as const, { a: [0, 1, 0], b: [30, 1, 40], c: [30, 3, 100] });
+const way = new Way({ ids: ['a', 'b', 'c'] as const, feet: { a: [0, 1, 0], b: [30, 1, 40], c: [30, 3, 100] } });
 
 describe('a way walked on foot', () => {
     it('measures each place along it, in order', () => {

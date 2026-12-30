@@ -10,6 +10,7 @@
  *
  * Nothing here moves or draws anyone: it is told where the visitor is, and asks its host.
  */
+import { UNSEEDED, type Draws } from '#lib/core/data/rng';
 import { State, StateMachine, type Handlers } from '#lib/core/machine/state-machine';
 import { exposure } from '#lib/visit/city/metropolis/index';
 import { Sweep, SWEEP, type Sight, type Timing } from '#lib/kit/stealth';
@@ -119,35 +120,42 @@ export type AmbushesProps = {
     watcher?: Wardens;
     /** What the visitor asked of the page: less motion means no clock. */
     settings: Settings;
-    random?: () => number;
-    zones?: () => readonly Zone[];
+    dice?: Draws;
+    /** The stretches watched; the plan's own by default. */
+    zones?: readonly Zone[];
 };
 
 const DEFAULTS = {
     watcher: { ghost: false, sheltered: false } as Wardens,
-    random: Math.random,
-    zones: theZones
+    dice: UNSEEDED,
+    get zones() {
+        return theZones();
+    }
 } satisfies Partial<AmbushesProps>;
 
 type AmbushBody = { ambushes: Ambushes };
+
+type AmbushQuietStateProps = AmbushBody;
 
 /** Nothing in hand: each step, a stretch may be noticed. */
 class AmbushQuietState extends State<Watch, Input> {
     readonly to = ['near'] as const;
     override on: Handlers<Watch, Input>;
 
-    constructor(props: AmbushBody) {
+    constructor(props: AmbushQuietStateProps) {
         super();
         this.on = { tick: () => props.ambushes.notice() };
     }
 }
+
+type AmbushNearStateProps = AmbushBody;
 
 /** Near a watched stretch: the eye sweeps, and you may be seen in it. */
 class AmbushNearState extends State<Watch, Input> {
     readonly to = ['quiet', 'challenged', 'passing'] as const;
     override on: Handlers<Watch, Input>;
 
-    constructor(props: AmbushBody) {
+    constructor(props: AmbushNearStateProps) {
         super();
         const { ambushes: a } = props;
         this.on = {
@@ -178,12 +186,14 @@ class AmbushNearState extends State<Watch, Input> {
     }
 }
 
+type AmbushChallengedStateProps = AmbushBody;
+
 /** Seen: the challenge is on, and its outcome decides what comes. */
 class AmbushChallengedState extends State<Watch, Input> {
     readonly to = ['quiet', 'stumbling', 'passing'] as const;
     override on: Handlers<Watch, Input>;
 
-    constructor(props: AmbushBody) {
+    constructor(props: AmbushChallengedStateProps) {
         super();
         const { ambushes: a } = props;
         this.on = {
@@ -212,12 +222,14 @@ class AmbushChallengedState extends State<Watch, Input> {
     }
 }
 
+type AmbushStumblingStateProps = AmbushBody;
+
 /** Reeling from a drone's hit, for a moment. */
 class AmbushStumblingState extends State<Watch, Input> {
     readonly to = ['quiet', 'passing'] as const;
     override on: Handlers<Watch, Input>;
 
-    constructor(props: AmbushBody) {
+    constructor(props: AmbushStumblingStateProps) {
         super();
         const { ambushes: a } = props;
         this.on = {
@@ -242,9 +254,11 @@ class AmbushPassingState extends State<Watch, Input> {
     override on = { tick: () => 'quiet' as const };
 }
 
+type AmbushMachineProps = AmbushBody;
+
 /** The watched stretches of the city, as the visitor walks into them. */
 class AmbushMachine extends StateMachine<Watch, Input> {
-    constructor(props: AmbushBody) {
+    constructor(props: AmbushMachineProps) {
         super({
             id: 'ambush',
             initial: 'quiet',
@@ -365,7 +379,7 @@ export class Ambushes {
     /** Is there a stretch just ahead that is to be watched this time? */
     notice = (): Watch | void => {
         if (this.props.watcher.sheltered) return;
-        for (const candidate of this.props.zones()) {
+        for (const candidate of this.props.zones) {
             const away = distance(this.walker.at, candidate.at) - candidate.radius;
             if (away > APPROACH + AWAY) this.spent.delete(candidate.id);
             if (
@@ -379,7 +393,7 @@ export class Ambushes {
             )
                 continue;
             const since = this.met.get(candidate.hunter);
-            const isWatched = watched(since, this.props.random);
+            const isWatched = watched(since, this.props.dice.next);
             this.met.set(candidate.hunter, isWatched ? 0 : since! + 1);
             if (!isWatched) {
                 this.spent.add(candidate.id);

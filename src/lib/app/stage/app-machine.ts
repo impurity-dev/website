@@ -71,6 +71,8 @@ export type AppHooks = {
 
 export type AppMachineProps = { loads: AppLoads; hooks: AppHooks; stages: Part };
 
+type ChooserLoadableStateProps = { loads: AppLoads };
+
 class ChooserLoadableState
     extends LoadableState<AppStatus, GameEvent, AppParams, 'loading', 'chooser', Pick<AppLoads, 'fonts' | 'gpu'>>
     implements AppStateOf<'loading', 'chooser'>
@@ -80,11 +82,11 @@ class ChooserLoadableState
     readonly loads: Pick<AppLoads, 'fonts' | 'gpu'>;
     override readonly warm: readonly LoadableMachine<unknown>[];
 
-    constructor(loads: AppLoads) {
+    constructor(props: ChooserLoadableStateProps) {
         // the plain résumé's way in never shows the chooser: `choose` works while it is still loading
-        super({ choose: () => 'boot' as const });
-        this.loads = { fonts: loads.fonts, gpu: loads.gpu };
-        this.warm = [loads.code, loads.cubes, loads.scenery, loads.stone, loads.face];
+        super({ also: { choose: () => 'boot' as const } });
+        this.loads = { fonts: props.loads.fonts, gpu: props.loads.gpu };
+        this.warm = [props.loads.code, props.loads.cubes, props.loads.scenery, props.loads.stone, props.loads.face];
     }
 
     protected override handOn() {
@@ -92,32 +94,38 @@ class ChooserLoadableState
     }
 }
 
+type ChooserStateProps = { hooks: AppHooks };
+
 class ChooserState extends State<AppStatus, GameEvent, AppParams, 'chooser', 'boot'> {
     readonly to = ['boot'] as const;
     override readonly on = { choose: () => 'boot' as const };
 
-    constructor(private readonly hooks: AppHooks) {
+    constructor(private readonly props: ChooserStateProps) {
         super();
     }
 
     override enter(_from: AppStatus | undefined, params: AppParams['chooser']) {
         // coming back by a reset brings nothing new: it still has the answer it was given
-        if (params?.gpu) this.hooks.chooser(params.gpu);
+        if (params?.gpu) this.props.hooks.chooser(params.gpu);
     }
 }
+
+type BootStateProps = { hooks: AppHooks };
 
 class BootState extends State<AppStatus, GameEvent, AppParams, 'boot', 'loadingScan' | 'chooser'> {
     readonly to = ['loadingScan', 'chooser'] as const;
     override readonly on = { booted: () => 'loadingScan' as const, reset: () => 'chooser' as const };
 
-    constructor(private readonly hooks: AppHooks) {
+    constructor(private readonly props: BootStateProps) {
         super();
     }
 
     override enter(from: AppStatus | undefined) {
-        this.hooks.beginVisit(from);
+        this.props.hooks.beginVisit(from);
     }
 }
+
+type ScanLoadableStateProps = { loads: AppLoads };
 
 /** Waits for the game's code and the world's assets while the break-in's last frames play, then hands them to the scan. */
 class ScanLoadableState
@@ -128,23 +136,25 @@ class ScanLoadableState
     readonly next = 'scan' as const;
     readonly loads: Pick<AppLoads, 'code' | 'cubes' | 'scenery' | 'stone'>;
 
-    constructor(loads: AppLoads) {
-        super({ reset: () => 'chooser' as const });
-        this.loads = { code: loads.code, cubes: loads.cubes, scenery: loads.scenery, stone: loads.stone };
+    constructor(props: ScanLoadableStateProps) {
+        super({ also: { reset: () => 'chooser' as const } });
+        this.loads = { code: props.loads.code, cubes: props.loads.cubes, scenery: props.loads.scenery, stone: props.loads.stone };
     }
 }
+
+type ScanStateProps = { hooks: AppHooks };
 
 class ScanState extends State<AppStatus, GameEvent, AppParams, 'scan', 'world' | 'chooser'> {
     readonly to = ['world', 'chooser'] as const;
     private loads: Partial<WorldLoads> | undefined;
 
-    constructor(private readonly hooks: AppHooks) {
+    constructor(private readonly props: ScanStateProps) {
         super();
     }
 
     override readonly on = {
         granted: ({ alias }: { alias: string }) => {
-            this.hooks.grant(alias);
+            this.props.hooks.grant(alias);
             return 'world' as const;
         },
         reset: () => 'chooser' as const
@@ -152,7 +162,7 @@ class ScanState extends State<AppStatus, GameEvent, AppParams, 'scan', 'world' |
 
     override enter(_from: AppStatus | undefined, params: AppParams['scan']) {
         this.loads = params;
-        this.hooks.assets(params);
+        this.props.hooks.assets(params);
     }
 
     /** The world gets what the scan was given. */
@@ -161,11 +171,13 @@ class ScanState extends State<AppStatus, GameEvent, AppParams, 'scan', 'world' |
     }
 }
 
+type WorldStateProps = { hooks: AppHooks; stages: Part };
+
 class WorldState extends State<AppStatus, GameEvent, AppParams, 'world', 'chooser'> {
     readonly to = ['chooser'] as const;
     readonly child: Part;
 
-    constructor(private readonly props: { hooks: AppHooks; stages: Part }) {
+    constructor(private readonly props: WorldStateProps) {
         super();
         this.child = props.stages;
     }
@@ -188,17 +200,18 @@ export class AppMachine extends StateMachine<AppStatus, GameEvent, AppParams> {
     private readonly firstLoading: ChooserLoadableState;
     private readonly scanLoading: ScanLoadableState;
 
-    constructor({ loads, hooks, stages }: AppMachineProps) {
-        const [firstLoading, scanLoading] = [new ChooserLoadableState(loads), new ScanLoadableState(loads)];
+    constructor(props: AppMachineProps) {
+        const { loads, hooks, stages } = props;
+        const [firstLoading, scanLoading] = [new ChooserLoadableState({ loads }), new ScanLoadableState({ loads })];
         super({
             id: 'app',
             initial: 'loading',
             states: {
                 loading: firstLoading,
-                chooser: new ChooserState(hooks),
-                boot: new BootState(hooks),
+                chooser: new ChooserState({ hooks }),
+                boot: new BootState({ hooks }),
                 loadingScan: scanLoading,
-                scan: new ScanState(hooks),
+                scan: new ScanState({ hooks }),
                 world: new WorldState({ hooks, stages })
             }
         });

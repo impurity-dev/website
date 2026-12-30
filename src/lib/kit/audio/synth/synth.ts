@@ -1,4 +1,5 @@
 import { Registry } from '#lib/core/lifecycle/registry';
+import { UNSEEDED, type Draws } from '#lib/core/data/rng';
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 /**
  * Every sound on the site, made from oscillators and noise at run time. No recordings or
@@ -139,7 +140,7 @@ const MUFFLED = 650;
 export type SynthProps = {
     context: BaseAudioContext;
     destination: AudioNode;
-    random?: () => number;
+    dice?: Draws;
 };
 
 /** What a `Voice` fades: the bus its cues play into. */
@@ -200,13 +201,15 @@ export class Synth extends Lifecycle {
     private readonly bedsBuilt: Set<string>;
 
     private readonly context: BaseAudioContext;
+    private readonly dice: Draws;
     private readonly random: () => number;
 
     constructor(props: SynthProps) {
         super();
-        const { context, destination, random = Math.random } = props;
+        const { context, destination, dice = UNSEEDED } = props;
         this.context = context;
-        this.random = random;
+        this.dice = dice;
+        this.random = dice.next;
         this.sampleRate = this.context.sampleRate;
 
         // everything passes through a limiter, so stacked sounds never clip
@@ -249,7 +252,7 @@ export class Synth extends Lifecycle {
             details: this.details,
             reverb: this.reverb,
             noise: this.noiseBuffer,
-            random: this.random
+            dice: this.dice
         });
 
         this.running = [];
@@ -304,13 +307,13 @@ export class Synth extends Lifecycle {
             context: this.context,
             out: this.master,
             hall: this.reverb,
-            random: this.random
+            dice: this.dice
         });
         this.band = new Band({
             context: this.context,
             mixer: this.mixer,
             noise: this.noiseBuffer,
-            random: this.random
+            dice: this.dice
         });
         this.own(this.mixer);
 

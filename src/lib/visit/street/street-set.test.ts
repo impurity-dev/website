@@ -15,7 +15,7 @@ import type { District } from '#lib/visit/city/metropolis/metropolis';
 import { StreetSet } from './street-set';
 import { SIGNS, TRAIN } from './street';
 import { LONG_AGO, SPAN, STRETCHES } from '#lib/visit/street/town/alive';
-import { TRAIN_FLOOR, WRECK, WRECKED } from '#lib/visit/street/ways/train';
+import { CAR, LOOK_BACK, SHAKE, TRAIN_FLOOR, WRECK, WRECKED } from '#lib/visit/street/ways/train';
 import { attackAt, QUICK, RIFT, riftAt } from '#lib/visit/street/fx/fall';
 import { LEGS } from '#lib/visit/street/ways/street-chase';
 import { RIDE, RIDE_SECONDS, STOP } from '#lib/visit/street/ways/train';
@@ -256,6 +256,71 @@ describe('the street coming alive, as it is drawn', () => {
         street.beat('cliff');
         street.update(0.1);
         expect(last('wreck')[1]).toBeCloseTo(WRECK.angle);
+    });
+
+    it('lies flat as you land, dips under the pounce, then turns your head into the maw as the car slides back', async () => {
+        const street = await StreetSet.create({
+            scene: createFakeScene() as never,
+            shaders,
+            voxels,
+            settings: new Settings({ matches: () => false })
+        });
+        street.mood('angry');
+        street.beat('chase6');
+        street.update(WRECKED + 0.1);
+        street.landOn();
+        street.update(CAR.landing - 0.1);
+        expect(last('wreck')[1]).toBe(0);
+        street.update(0.3);
+        expect(last('wreck')[1]).toBeGreaterThan(0);
+        expect(last('wreck')[1]).toBeLessThanOrEqual(SHAKE.dip + SHAKE.rock);
+        // the glass gives way, you are up, and the car slides: the eyes go down into the maw below its end
+        street.board();
+        street.update(CAR.collapse + CAR.getup + 0.2);
+        expect(street.train.node).toBe('WRECK-SLIDE');
+        street.update(CAR.inside + CAR.turn / 2);
+        expect(street.train.node).toBe('WRECK-TURN');
+        const [slid] = [street.train.slid];
+        const look = street.sight()!;
+        expect(look.at[1]).toBeLessThan(TRAIN_FLOOR - 10);
+        expect(look.left).toBeGreaterThan(0);
+        expect(look.left).toBeLessThan(CAR.turn);
+        expect(slid[0]).toBeLessThan(0);
+        // then the head is let go to look where it will
+        street.update(CAR.turn);
+        expect(street.train.node).not.toBe('WRECK-TURN');
+    });
+
+    it('names the aisle’s fights as they come: the tentacle guys climbing, the run between, the foes standing ahead; and the pack ride the car down once you are off it', async () => {
+        const street = await StreetSet.create({
+            scene: createFakeScene() as never,
+            shaders,
+            voxels,
+            settings: new Settings({ matches: () => false })
+        });
+        street.mood('angry');
+        street.beat('chase6');
+        street.update(WRECKED + 0.1);
+        street.landOn();
+        street.update(CAR.landing + 0.1);
+        street.board();
+        street.update(CAR.collapse + CAR.getup + CAR.inside + CAR.turn + 0.2);
+        // the head is back from the maw: running, until something comes up the car
+        expect(street.train.node).toBe('WRECK-TREADMILL');
+        street.acted({ verb: 'climb', thing: 'husk', detail: 1 });
+        expect(street.train.node).toBe('WRECK-TENTACLES');
+        street.acted({ verb: 'over', thing: 'climb', detail: 1 });
+        expect(street.train.node).toBe('WRECK-TREADMILL');
+        street.acted({ verb: 'aisle', thing: '0', detail: 1 });
+        expect(street.train.node).toBe('WRECK-FOES');
+        // nobody rides it while you are on it
+        expect(street.carRiders()).toBeUndefined();
+        street.leaveCar();
+        street.update(0.2);
+        expect(street.carRiders()).toHaveLength(3);
+        // it falls away: by the end of the look back it is gone into the maw, and they with it
+        street.update(LOOK_BACK);
+        expect(street.carRiders()).toBeUndefined();
     });
 
     it('sends those who were people after you, and they have you when you are caught', async () => {

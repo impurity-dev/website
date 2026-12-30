@@ -94,8 +94,8 @@ export const BLOCKED = [
 export const HUSKED: readonly string[] = ['turned', ...LEGS.map((l) => l.id), 'cliff'];
 /** Seconds each of the pack put down buys; and the least left, once there are none behind you. */
 export const BOUGHT = 4;
-/** Seconds (the world's) between one of the car's sliders going down and the next coming. */
-export const SLIDER_GAP = 1.4;
+/** Seconds (the world's) between one of the wrecked car's fights being over and the next coming. */
+export const AISLE_GAP = 1.4;
 export const REPRIEVE = 3;
 
 /** The Watcher, on the first bare `kill` it lets through. */
@@ -107,11 +107,14 @@ export const COMES: Readonly<Record<ChaseFightKind, DeedVerb>> = {
     strike: 'rush',
     swarm: 'swarm',
     block: 'block',
-    slide: 'slide'
+    climb: 'climb'
 };
 
-/** Seconds after the roof's drop begins that the one sliding in the car comes. */
-export const SLIDE_AFTER = 0.4;
+/** What is said as the wrecked car's fights come: the one that climbs it, then the foes standing in the aisle. */
+export const AISLE_LINES = {
+    climb: 'the one that landed on the roof was not alone. tentacles come up over the end of the car, out of the dark, along the aisle at you.',
+    foes: ['something is standing in the aisle ahead of you.', 'and another behind it, between you and the end of the car.']
+} as const;
 
 /** How fast the world runs with one standing in your way: all but stopped. */
 export const BLOCK_PACE = 0.04;
@@ -146,11 +149,11 @@ export const FIGHT_LINES: Readonly<Record<ChaseFightKind, Record<'killed' | 'eva
         struck: 'you run into it. it holds on, and something in you tears loose getting free.',
         error: 'it would not let you by.'
     },
-    slide: {
-        killed: 'the last shot takes it. it comes apart, and the car keeps sliding.',
-        evaded: 'you are up the aisle and gone before it can come back.',
-        spared: 'you throw the snow globe. it stops sliding to look into it.',
-        struck: 'it slides in on you, all of it, and the car shudders and goes red.',
+    climb: {
+        killed: 'it comes apart on the aisle floor, and the car keeps sliding.',
+        evaded: 'you are down the aisle and gone before it can reach you.',
+        spared: 'you throw the snow globe. it stops climbing to look into it.',
+        struck: 'it reaches you, all of it, and the car shudders and goes red.',
         error: 'it had you in the car.'
     }
 };

@@ -5,7 +5,14 @@ import { Pursuit } from './chase-mouth';
 
 const make = (clocked = true) => {
     const told: Extract<StoryFact, { type: 'pursued' }>[] = [];
-    const pursuit = new Pursuit({ emit: (fact) => fact.type === 'pursued' && told.push(fact), clocked: () => clocked });
+    const pursuit = new Pursuit({
+        emit: (fact) => fact.type === 'pursued' && told.push(fact),
+        story: {
+            get clocked() {
+                return clocked;
+            }
+        }
+    });
     return { pursuit, told, last: () => told.at(-1)! };
 };
 

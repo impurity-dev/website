@@ -13,7 +13,7 @@ import type { NavigationState } from './commands';
 import { ShellContext, type SystemHost } from '#lib/kit/shell/shell-context';
 import { createNavCommands } from './shell-nav';
 import { createProcCommands } from './shell-proc';
-import { createMiscCommands, createSudoCommand } from './shell-misc';
+import { createMiscCommands, SudoCommand } from './shell-misc';
 
 export { type SystemHost, type Takedowns } from '#lib/kit/shell/shell-context';
 
@@ -27,7 +27,6 @@ export const createFsCommands = (
     const ctx = new ShellContext({ terminal, navigate, state, host, root });
     const misc = createMiscCommands(ctx);
     const commands: Record<string, Command> = {
-        sudo: createSudoCommand(ctx, () => commands),
         ...createNavCommands(ctx),
         ...createProcCommands(ctx),
         man: misc.man,
@@ -35,5 +34,6 @@ export const createFsCommands = (
         open: misc.open,
         history: misc.history
     };
+    commands.sudo = new SudoCommand({ ctx, commands });
     return commands;
 };

@@ -1,4 +1,5 @@
 import { State, StateMachine, type Handlers, type Part } from '#lib/core/machine/state-machine';
+import { UNSEEDED, type Draws } from '#lib/core/data/rng';
 import { CHALLENGES, normalise, RULES, shouldIntercept, timeLimit } from '#lib/kit/watcher/hunt/rules';
 import { Settings } from '#lib/core/runtime/settings';
 import { PresenceMachine, TrialMachine } from '#lib/kit/watcher/hunt/trial';
@@ -82,14 +83,14 @@ export type GhostInput = { type: 'ghost'; on: boolean };
 export type Trial = 'free' | 'lead' | 'timed' | 'traced';
 
 export type WatcherProps = {
-    random?: () => number;
+    dice?: Draws;
     /** Where its standing is kept for the visit; the default keeps nothing. */
     repository: WatcherRepository;
     /** What the visitor asked of the page: timed typing on a touch screen is unfair. */
     settings?: Settings;
 };
 
-const DEFAULTS = { random: Math.random } satisfies Partial<WatcherProps>;
+const DEFAULTS = { dice: UNSEEDED } satisfies Partial<WatcherProps>;
 
 /**
  * The thing that is looking for you: when it appears, the timed challenges on `cd`, and
@@ -214,7 +215,7 @@ export class Watcher {
         // moving shakes off an idle sighting
         if (this.state.phase !== 'dormant') this.dismiss();
         if (this.state.ghost || this.grace > 0 || this.props.settings?.coarsePointer) return false;
-        if (!shouldIntercept(this.since, this.props.random)) {
+        if (!shouldIntercept(this.since, this.props.dice.next)) {
             this.since++;
             this.save();
             return false;
@@ -400,11 +401,11 @@ export class Watcher {
     private pickPhrase = (from: readonly string[]) => {
         const fresh = from.filter((c) => c !== this.lastPhrase);
         const options = fresh.length ? fresh : from;
-        this.lastPhrase = options[Math.floor(this.props.random() * options.length) % options.length];
+        this.lastPhrase = options[Math.floor(this.props.dice.next() * options.length) % options.length];
         return this.lastPhrase;
     };
 
-    between = ([low, high]: readonly [number, number]) => low + this.props.random() * (high - low);
+    between = ([low, high]: readonly [number, number]) => low + this.props.dice.next() * (high - low);
 
     /** Show the changes made, where no new phase is there to carry them. */
     commit = () => {
@@ -470,12 +471,14 @@ const lasting =
         return next;
     };
 
+type WatcherDormantStateProps = WatcherStateProps;
+
 /** Out of sight, until it stirs. */
 class WatcherDormantState extends State<WatcherPhase, WatchInput> {
     readonly to = ['stirring', 'searching', 'locked'] as const;
     override on: Handlers<WatcherPhase, WatchInput>;
 
-    constructor(private readonly props: WatcherStateProps) {
+    constructor(private readonly props: WatcherDormantStateProps) {
         super();
         const { watcher } = props;
         this.on = {
@@ -500,12 +503,14 @@ class WatcherDormantState extends State<WatcherPhase, WatchInput> {
     }
 }
 
+type WatcherStirringStateProps = WatcherStateProps;
+
 /** Out in the open, if only to look. */
 class WatcherStirringState extends State<WatcherPhase, WatchInput> {
     readonly to = ['searching', 'locked', 'dormant'] as const;
     override on: Handlers<WatcherPhase, WatchInput>;
 
-    constructor(private readonly props: WatcherStateProps) {
+    constructor(private readonly props: WatcherStirringStateProps) {
         super();
         const { watcher } = props;
         this.on = { ...leaving(watcher), tick: lasting(watcher, 'stirring', 'searching', 'searching') };
@@ -516,11 +521,13 @@ class WatcherStirringState extends State<WatcherPhase, WatchInput> {
     }
 }
 
+type WatcherSearchingStateProps = WatcherStateProps;
+
 class WatcherSearchingState extends State<WatcherPhase, WatchInput> {
     readonly to = ['withdrawing', 'locked', 'dormant'] as const;
     override on: Handlers<WatcherPhase, WatchInput>;
 
-    constructor(private readonly props: WatcherStateProps) {
+    constructor(private readonly props: WatcherSearchingStateProps) {
         super();
         const { watcher } = props;
         this.on = { ...leaving(watcher), tick: lasting(watcher, 'searching', 'withdrawing') };
@@ -531,13 +538,15 @@ class WatcherSearchingState extends State<WatcherPhase, WatchInput> {
     }
 }
 
+type WatcherLockedStateProps = WatcherStateProps & { trial: TrialMachine };
+
 /** Locked on you: the challenge runs inside it. */
 class WatcherLockedState extends State<WatcherPhase, WatchInput> {
     readonly to = ['withdrawing', 'searching', 'dormant'] as const;
     override readonly child: Part;
     override on: Handlers<WatcherPhase, WatchInput>;
 
-    constructor(private readonly props: WatcherStateProps & { trial: TrialMachine }) {
+    constructor(private readonly props: WatcherLockedStateProps) {
         super();
         const { watcher, trial } = props;
         this.child = trial;
@@ -568,11 +577,13 @@ class WatcherLockedState extends State<WatcherPhase, WatchInput> {
     }
 }
 
+type WatcherWithdrawingStateProps = WatcherStateProps;
+
 class WatcherWithdrawingState extends State<WatcherPhase, WatchInput> {
     readonly to = ['dormant', 'searching', 'locked'] as const;
     override on: Handlers<WatcherPhase, WatchInput>;
 
-    constructor(private readonly props: WatcherStateProps) {
+    constructor(private readonly props: WatcherWithdrawingStateProps) {
         super();
         const { watcher } = props;
         this.on = {
@@ -591,9 +602,11 @@ class WatcherWithdrawingState extends State<WatcherPhase, WatchInput> {
     }
 }
 
+type WatcherMachineProps = WatcherStateProps & { trial: TrialMachine };
+
 /** Its round: dormant, stirring, searching, locked, withdrawing. */
 export class WatcherMachine extends StateMachine<WatcherPhase, WatchInput> {
-    constructor(props: WatcherStateProps & { trial: TrialMachine }) {
+    constructor(props: WatcherMachineProps) {
         const { watcher, trial } = props;
         super({
             id: 'watcher',

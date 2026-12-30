@@ -4,13 +4,15 @@
  * its own `Math.min(1, now + dt / seconds)`. Pure.
  */
 
+type StopwatchProps = { seconds?: number };
+
 /** A clock that has not begun until it is started, and counts seconds from then. */
 export class Stopwatch {
     /** Seconds since it began (none: it has not). */
     seconds: number | undefined;
 
-    constructor(seconds?: number) {
-        this.seconds = seconds;
+    constructor(props: StopwatchProps = {}) {
+        this.seconds = props.seconds;
     }
 
     get running() {
@@ -27,25 +29,29 @@ export class Stopwatch {
     tick = (dt: number) => void (this.seconds = this.seconds === undefined ? undefined : this.seconds + dt);
 }
 
+type EaseProps = { seconds: number };
+
 /** A value from 0 to 1 that eases toward 1 while `on` and toward 0 while not, over `seconds`. */
 export class Ease {
     value = 0;
 
-    constructor(private readonly seconds: number) {}
+    constructor(private readonly props: EaseProps) {}
 
-    toward = (on: boolean, dt: number) => (this.value = on ? Math.min(1, this.value + dt / this.seconds) : Math.max(0, this.value - dt / this.seconds));
+    toward = (on: boolean, dt: number) => (this.value = on ? Math.min(1, this.value + dt / this.props.seconds) : Math.max(0, this.value - dt / this.props.seconds));
 }
+
+type CooldownProps = { first: number };
 
 /** Goes off `first` seconds after it begins, then every `every` seconds. */
 export class Cooldown {
     private left: number;
 
-    constructor(private readonly first: number) {
-        this.left = first;
+    constructor(private readonly props: CooldownProps) {
+        this.left = props.first;
     }
 
     /** Begin again: the first wait over. */
-    reset = () => void (this.left = this.first);
+    reset = () => void (this.left = this.props.first);
 
     /** A frame passes: whether it goes off now (the next wait being `every`). */
     tick = (dt: number, every: number) => {

@@ -13,28 +13,33 @@ const TIP_SECONDS = 12;
 type TipInput = { type: 'tick'; dt: number } | { type: 'notify'; id: TipId } | { type: 'dismiss' };
 
 export type TipsProps = {
-    snapshot: () => StorySnapshot;
+    /** The story, as far as it is read: its snapshot now. */
+    story: { readonly current: StorySnapshot };
     set: (patch: Partial<StorySnapshot>) => void;
 };
 
 type TipLine = 'quiet' | 'showing';
 type TipsBody = { tips: Tips };
 
+type TipsQuietStateProps = TipsBody;
+
 class TipsQuietState extends State<TipLine, TipInput> {
     readonly to = ['showing'] as const;
     override on: Handlers<TipLine, TipInput>;
 
-    constructor(props: TipsBody) {
+    constructor(props: TipsQuietStateProps) {
         super();
         this.on = { notify: ({ id }) => props.tips.mention(id) };
     }
 }
 
+type TipsShowingStateProps = TipsBody;
+
 class TipsShowingState extends State<TipLine, TipInput> {
     readonly to = ['quiet', 'showing'] as const;
     override on: Handlers<TipLine, TipInput>;
 
-    constructor(props: TipsBody) {
+    constructor(props: TipsShowingStateProps) {
         super();
         const { tips } = props;
         this.on = {
@@ -47,9 +52,11 @@ class TipsShowingState extends State<TipLine, TipInput> {
     }
 }
 
+type TipsMachineProps = TipsBody;
+
 /** Whether the crew has a tip on show. */
 class TipsMachine extends StateMachine<TipLine, TipInput> {
-    constructor(props: TipsBody) {
+    constructor(props: TipsMachineProps) {
         super({ id: 'crew', initial: 'quiet', states: { quiet: new TipsQuietState(props), showing: new TipsShowingState(props) } });
     }
 }
@@ -86,10 +93,10 @@ export class Tips {
 
     /** The crew has something to say about `id`, if it has not said it. */
     mention = (id: TipId): 'showing' | void => {
-        if (!this.props.snapshot().finished || this.told.has(id)) return;
+        if (!this.props.story.current.finished || this.told.has(id)) return;
         this.told.add(id);
         this.left = TIP_SECONDS;
-        this.props.set({ message: TIPS[id], serial: this.props.snapshot().serial + 1 });
+        this.props.set({ message: TIPS[id], serial: this.props.story.current.serial + 1 });
         return 'showing';
     };
 

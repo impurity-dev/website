@@ -60,12 +60,14 @@ const NEXT: Readonly<Record<Timed, ShotPhase>> = {
 
 type ShotBody = { shot: Shot };
 
+type ShotIdleStateProps = ShotBody;
+
 /** Ready: a kill typed starts the charge. */
 class ShotIdleState extends State<ShotPhase, ShotEvent> {
     readonly to = ['charging'] as const;
     override on: Handlers<ShotPhase, ShotEvent>;
 
-    constructor(private readonly props: ShotBody) {
+    constructor(private readonly props: ShotIdleStateProps) {
         super();
         this.on = {
             kill: ({ target }) => {
@@ -81,12 +83,14 @@ class ShotIdleState extends State<ShotPhase, ShotEvent> {
     }
 }
 
+type ShotRunningStateProps = ShotBody & { phase: Timed };
+
 /** One timed part of the shot: it runs its seconds, then the next begins. A kill typed now is lost. */
 class ShotRunningState extends State<ShotPhase, ShotEvent> {
     readonly to: readonly ShotPhase[];
     override on: Handlers<ShotPhase, ShotEvent>;
 
-    constructor(private readonly props: ShotBody & { phase: Timed }) {
+    constructor(private readonly props: ShotRunningStateProps) {
         super();
         const { shot, phase } = props;
         const next = NEXT[phase];
@@ -107,8 +111,10 @@ class ShotRunningState extends State<ShotPhase, ShotEvent> {
     }
 }
 
+type ShotMachineProps = ShotBody;
+
 class ShotMachine extends StateMachine<ShotPhase, ShotEvent> {
-    constructor(props: ShotBody) {
+    constructor(props: ShotMachineProps) {
         const running = (phase: Timed) => new ShotRunningState({ ...props, phase });
         super({
             id: 'shot',

@@ -12,7 +12,7 @@ describe('the city’s holograms', () => {
     });
 
     it('turns each to look out west over the water', () => {
-        for (const h of CITY_HOLOGRAMS) expect(h.facing[0]).toBeLessThan(0);
+        for (const h of CITY_HOLOGRAMS) expect(Math.sin(h.transform.rotation[1])).toBeLessThan(0);
     });
 
     it('hangs each over the ground, none at the same place as another', () => {

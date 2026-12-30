@@ -1,10 +1,11 @@
+import { FnWork } from '#lib/_test/load-work';
 import { describe, expect, it, vi } from 'vitest';
 import { LoadableMachine } from '#lib/core/machine/loadable';
 import type { Part } from '#lib/core/machine/state-machine';
 import { AppMachine, type AppHooks } from './app-machine';
 import type { AppLoads } from '#lib/app/game/loading';
 
-const ok = <T>(id: string, value: T) => new LoadableMachine<T>({ id, run: () => value });
+const ok = <T>(id: string, value: T) => new LoadableMachine<T>({ work: new FnWork({ id, run: () => value }) });
 const loads = (over: Partial<Record<keyof AppLoads, LoadableMachine<unknown>>> = {}) =>
     ({
         fonts: ok('fonts', true),
@@ -52,7 +53,7 @@ describe('AppMachine', () => {
     });
 
     it('moves on with what is in when patience runs out, and goes on past a failed load', async () => {
-        const slow = new LoadableMachine<boolean>({ id: 'fonts', run: () => new Promise<boolean>(() => {}) });
+        const slow = new LoadableMachine<boolean>({ work: new FnWork({ id: 'fonts', run: () => new Promise<boolean>(() => {}) }) });
         const a = make({ fonts: slow });
         a.machine.start();
         a.machine.arm();
@@ -60,7 +61,7 @@ describe('AppMachine', () => {
         expect(a.machine.state).toBe('loading');
         a.machine.send({ type: 'patience' });
         expect(a.machine.state).toBe('chooser');
-        const broken = new LoadableMachine<boolean>({ id: 'fonts', run: () => Promise.reject(new Error('no font')) });
+        const broken = new LoadableMachine<boolean>({ work: new FnWork({ id: 'fonts', run: () => Promise.reject(new Error('no font')) }) });
         const b = make({ fonts: broken });
         b.machine.start();
         b.machine.arm();
@@ -112,7 +113,7 @@ describe('AppMachine', () => {
     });
 
     it('can be reset while the game is loading', async () => {
-        const hang = new LoadableMachine<unknown>({ id: 'code', run: () => new Promise(() => {}) });
+        const hang = new LoadableMachine<unknown>({ work: new FnWork({ id: 'code', run: () => new Promise(() => {}) }) });
         const { machine } = make({ code: hang });
         machine.start();
         machine.arm();

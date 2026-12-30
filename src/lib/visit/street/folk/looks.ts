@@ -79,6 +79,8 @@ const between = (body: LookBody, [from, to]: readonly [number, number] | readonl
 
 const NEXT: Record<LookNode, LookNode | undefined> = { normal: 'turning', turning: 'staring', staring: 'glitching', glitching: 'normal', noticed: 'normal' };
 
+type LookStateProps = { node: LookNode; body: LookBody };
+
 /** One of the ways a person is with you: a normal one, or a look at some part of its course. */
 class LookState extends State<LookNode, LookInput> {
     readonly to: readonly LookNode[];
@@ -86,7 +88,7 @@ class LookState extends State<LookNode, LookInput> {
     private readonly body: LookBody;
     private readonly node: LookNode;
 
-    constructor(props: { node: LookNode; body: LookBody }) {
+    constructor(props: LookStateProps) {
         super();
         const { node, body } = props;
         [this.node, this.body] = [node, body];
@@ -141,9 +143,11 @@ class LookState extends State<LookNode, LookInput> {
     }
 }
 
+type LookBackMachineProps = { body: LookBody };
+
 /** How a look is going. */
 class LookBackMachine extends StateMachine<LookNode, LookInput> {
-    constructor(props: { body: LookBody }) {
+    constructor(props: LookBackMachineProps) {
         super({ id: 'looks', initial: 'normal', states: statesOf(NODES, (node) => new LookState({ node, body: props.body })) });
     }
 }

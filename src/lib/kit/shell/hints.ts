@@ -66,3 +66,27 @@ export const availableCommands = <T>(commands: Readonly<Record<string, T>>, word
     const allowed = new Set<string>([...words, ...ALWAYS]);
     return Object.fromEntries(Object.entries(commands).filter(([name]) => allowed.has(name)));
 };
+
+/** A line completed by Tab: the whole line now, and the choices when there are several. */
+export type Completion = { line: string; options: string[] };
+
+export type PromptHelpProps = HintSourceBase;
+type HintSourceBase = Pick<HintSource, 'commands' | 'words' | 'idle'>;
+
+/** What the prompt asks of its screen as a line is typed: how Tab completes it, and what is suggested. */
+export abstract class PromptHelp {
+    constructor(protected readonly props: PromptHelpProps) {}
+
+    /** The paths a partial word could be, as Tab takes it. */
+    protected abstract paths(partial: string): Completion;
+
+    /** Tab on a half-typed line. */
+    complete(line: string): Completion {
+        return this.paths(line);
+    }
+
+    /** What to suggest for what has been typed. */
+    hint(line: string): Hint {
+        return hintFor(line, { ...this.props, complete: (partial) => this.paths(partial) });
+    }
+}

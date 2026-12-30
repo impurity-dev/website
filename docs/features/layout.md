@@ -22,7 +22,7 @@ A path says what a file is before it is opened: a **layer**, a **unit** (or grou
 | `kit/`         | Units shared by chapters: `audio/{effects,synth,mixer,beds}`, `shell/{commands,themes,ui}`, `watcher/{body,hunt,ui}` ...                                                                     |
 | `visit/`       | One chapter per folder; each splits into groups of what it does (`street/{plunge,rail,town}`, `arcade/{play,look,ui}`)                                                                       |
 | `player/`      | The visitor's body (docs/features/player.md)                                                                                                                                                 |
-| `resume/`      | `ui/`, `rules/`, `viz/{pipeline,platform}`: the plain page, its terminal and its two sim views                                                                                               |
+| `resume/`      | `ui/{sections,lab}` (the page and nav at its root), `rules/`, `viz/{pipeline,platform}`: the plain page, its terminal and its two sim views                                                  |
 | `app/`         | `game/`, `audio/`, `stage/`, `host/` (the 3D host; `arrival/`, `visor/`), `screens/`, `admin/`                                                                                               |
 
 ## Rules (each is a test)
@@ -31,6 +31,7 @@ A path says what a file is before it is opened: a **layer**, a **unit** (or grou
 - **A file name means one thing** across `src/lib`; only the role files (`index`, `messages`, `ui`, `world`, `serve`, `stages`) repeat. A clash is renamed with its unit's noun (`arcade-lights.ts`, `street-lamps.ts`).
 - **Stories and exhibits live in `_stories/`** of the unit they show; the game never imports them. Tests sit beside their file.
 - **Doors stay at the unit root**: `index.ts`, `ui.ts`, `world.ts` re-export from the groups, so outside imports do not change. Groups are one deep and never imported from outside.
+- **Peers talk over the buses, not by import.** Units of one layer (`kit`, `sims`, `player`, the city's parts) may import only the `PEERS` edges in `scripts/dependency-cruiser.mjs` (about a dozen; no loops: `CYCLES` is empty, a new one fails the test). A new edge fails `pnpm depcruise`; send a command or event through `messages.ts` instead, or ask the owner.
 - Imports are `#lib/...`; `./x` only inside one folder, never `../`.
 
 ## Where does a new file go?

@@ -8,6 +8,7 @@
  * Simplification: this traffic is only counted, never sent through the machines of the
  * request path; it is the apps' own load, shown beside the city's.
  */
+import type { Draws } from '#lib/core/data/rng';
 import type { AppName } from '#lib/sims/system/services/fleet/fleet';
 import { Tally } from '#lib/core/data/tally';
 import type { StateMachineId } from '#lib/sims/topology';
@@ -36,7 +37,7 @@ export type ServingProps = {
     step: number;
     /** Requests a second each app is sent. */
     load: Tally<AppName>;
-    random: () => number;
+    dice: Draws;
     /** The machines: which are up, and which can reach which (and how much is lost). */
     cluster: {
         isUp: (id: StateMachineId) => boolean;
@@ -94,7 +95,7 @@ export class Serving {
         if (!this.props.cluster.isUp(node) || !this.props.cluster.network.reachable(edge, node)) return false;
         const c = this.props.city.containersOn(node)?.running.find(name);
         if (!c || c.phase !== 'Running' || !c.ready || c.hungAt !== undefined) return false;
-        if (this.props.random() < this.props.cluster.network.loss ** 2) return false;
+        if (this.props.dice.next() < this.props.cluster.network.loss ** 2) return false;
         const carried = this.carried.get(name);
         if (carried >= SERVING.capacity) return false;
         this.carried.set(name, carried + 1);

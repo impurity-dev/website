@@ -8,17 +8,17 @@
     import { jobSlugs } from '#lib/content/fs';
     import { HexField } from '#lib/kit/hexfield/ui';
     import { pagePalette, type ThemeRepository } from '#lib/kit/shell';
-    import ResumeTerminal from './ResumeTerminal.svelte';
+    import ResumeTerminal from '#lib/resume/ui/lab/ResumeTerminal.svelte';
     import ResumeNav from './ResumeNav.svelte';
-    import ResumeHero from './ResumeHero.svelte';
-    import ResumeLab from './ResumeLab.svelte';
-    import ResumeDistributed from './ResumeDistributed.svelte';
-    import ResumeExpertise from './ResumeExpertise.svelte';
-    import ResumeExperience from './ResumeExperience.svelte';
-    import ResumeProjects from './ResumeProjects.svelte';
-    import ResumeSkills from './ResumeSkills.svelte';
-    import ResumeCredentials from './ResumeCredentials.svelte';
-    import ResumeContact from './ResumeContact.svelte';
+    import ResumeHero from '#lib/resume/ui/sections/ResumeHero.svelte';
+    import ResumeLab from '#lib/resume/ui/lab/ResumeLab.svelte';
+    import ResumeDistributed from '#lib/resume/ui/sections/ResumeDistributed.svelte';
+    import ResumeExpertise from '#lib/resume/ui/sections/ResumeExpertise.svelte';
+    import ResumeExperience from '#lib/resume/ui/sections/ResumeExperience.svelte';
+    import ResumeProjects from '#lib/resume/ui/sections/ResumeProjects.svelte';
+    import ResumeSkills from '#lib/resume/ui/sections/ResumeSkills.svelte';
+    import ResumeCredentials from '#lib/resume/ui/sections/ResumeCredentials.svelte';
+    import ResumeContact from '#lib/resume/ui/sections/ResumeContact.svelte';
     import { Lab } from '#lib/resume/rules/lab';
     import './resume.css';
 

@@ -45,12 +45,14 @@ export type SweepProps = {
 /** What a part of the round does to the sweep. */
 type SweepBody = { elapsed: number; before: Sight | undefined; sights: StateMachine<Sight, SweepEvent> };
 
+type SweepSightStateProps = { sight: Sight; body: SweepBody; timing: Timing };
+
 /** One part of the eye's round: it runs its time and goes on to the next. */
 class SweepSightState extends State<Sight, SweepEvent> {
     readonly to: readonly Sight[];
     override on: Handlers<Sight, SweepEvent>;
 
-    constructor(private readonly props: { sight: Sight; body: SweepBody; timing: Timing }) {
+    constructor(private readonly props: SweepSightStateProps) {
         super();
         const { sight, body, timing } = props;
         this.to = [NEXT[sight], 'clear'];
@@ -75,9 +77,11 @@ class SweepSightState extends State<Sight, SweepEvent> {
     }
 }
 
+type SweepMachineProps = { body: SweepBody; timing: Timing };
+
 /** The eye's round: clear, turning, sweeping. */
 class SweepMachine extends StateMachine<Sight, SweepEvent> {
-    constructor(props: { body: SweepBody; timing: Timing }) {
+    constructor(props: SweepMachineProps) {
         const { body, timing } = props;
         super({
             id: 'sweep',

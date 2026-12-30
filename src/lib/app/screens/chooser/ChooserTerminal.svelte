@@ -5,10 +5,11 @@
      */
     import { onMount } from 'svelte';
     import { TerminalView } from '#lib/kit/shell/ui';
-    import { THEME_REPOSITORY, pagePalette, TerminalSession, hintFor, type Line, type Terminal } from '#lib/kit/shell';
+    import { THEME_REPOSITORY, pagePalette, TerminalSession, type Line, type Terminal } from '#lib/kit/shell';
     import { getScope } from '#lib/core/lifecycle/scope-context';
     import type { CardName, Chosen } from './cards';
-    import { completeLine, createChooserCommands, WELCOME } from './chooser-commands';
+    import { createChooserCommands, WELCOME } from './chooser-commands';
+    import { ChooserHelp } from './chooser-help';
 
     let { choose }: { choose: (card: CardName) => Chosen } = $props();
 
@@ -32,6 +33,7 @@
     const commands = createChooserCommands(terminal, { choose: (card) => choose(card) });
     const shell = new TerminalSession({ terminal, commands });
     const names = Object.keys(commands);
+    const assist = new ChooserHelp({ commands, names, idle: "try 'resume', 'hack' or 'help'" });
     WELCOME.forEach((line) => terminal.print(line));
 
     const enter = () => {
@@ -58,18 +60,12 @@
             {theme}
             accent={pagePalette(theme).accent}
             history={typed}
-            complete={(line) => completeLine(line, names)}
+            {assist}
             onenter={enter}
             onoptions={(options) => {
                 terminal.print(options.join('  '));
                 collapsed = false;
             }}
-            hint={(line) =>
-                hintFor(line, {
-                    commands,
-                    complete: (partial) => completeLine(partial, names),
-                    idle: "try 'resume', 'hack' or 'help'"
-                })}
         />
     </div>
 {/if}

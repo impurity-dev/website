@@ -192,7 +192,10 @@ export class WorldHost extends HostBase {
         this.listen(this.events, 'camera.left', ({ mode }) => (mode === 'jumping' ? this.warp?.end() : this.intro.clear()));
         // the street answers what the body does: off the wrecked car, and onto its roof as it gives way
         this.listen(this.events, 'city.moved', ({ move, way }) => {
-            if (way === WRECK_WAY && move === 'leap') this.street?.leaveCar();
+            if (way !== WRECK_WAY || move !== 'leap') return;
+            // the first leap is onto the roof, the last off the car's end
+            if (this.street?.train.broke === undefined) this.street?.landOn();
+            else this.street?.leaveCar();
         });
         this.listen(this.events, 'city.gave', () => this.street?.board());
         this.walk = this.own(new FirstWalk({ walk: new Walk({ seed: WALK_SEED, reduced: this.settings.reducedMotion }), events: this.events, host: this }));

@@ -26,7 +26,31 @@ class LoadFailedState extends State<LoadPhase, LoadEvent> {
     readonly to = [] as const;
 }
 
-export type LoadableProps<T> = { id: string; run: () => Promise<T> | T };
+/** One piece of work to wait on: its name on the state map, and how it is done. */
+export abstract class LoadWork<T> {
+    abstract readonly id: string;
+    abstract run(): Promise<T> | T;
+}
+
+type LoadedWorkProps<T> = { id: string; value: T };
+
+/** The work of something already in hand. */
+class LoadedWork<T> extends LoadWork<T> {
+    readonly id: string;
+    private readonly value: T;
+
+    constructor(props: LoadedWorkProps<T>) {
+        super();
+        this.id = props.id;
+        this.value = props.value;
+    }
+
+    run() {
+        return this.value;
+    }
+}
+
+type LoadableMachineProps<T> = { work: LoadWork<T> };
 
 /** One piece of work as a machine, so it has a place on the state map. */
 export class LoadableMachine<T> extends StateMachine<LoadPhase, LoadEvent> {
@@ -34,9 +58,9 @@ export class LoadableMachine<T> extends StateMachine<LoadPhase, LoadEvent> {
     private failure: unknown;
     private promise: Promise<T> | undefined;
 
-    constructor(private readonly work: LoadableProps<T>) {
+    constructor(private readonly props: LoadableMachineProps<T>) {
         super({
-            id: `load-${work.id}`,
+            id: `load-${props.work.id}`,
             initial: 'idle',
             states: { idle: new LoadIdleState(), running: new LoadRunningState(), ready: new LoadReadyState(), failed: new LoadFailedState() }
         });
@@ -45,7 +69,7 @@ export class LoadableMachine<T> extends StateMachine<LoadPhase, LoadEvent> {
 
     /** A loadable that is already loaded, for what is known at once (a test's stand-in). */
     static readonly loaded = <T>(id: string, value: T): LoadableMachine<T> => {
-        const one = new LoadableMachine<T>({ id, run: () => value });
+        const one = new LoadableMachine<T>({ work: new LoadedWork({ id, value }) });
         one.result = value;
         one.promise = Promise.resolve(value);
         one.send({ type: 'begin' });
@@ -54,7 +78,7 @@ export class LoadableMachine<T> extends StateMachine<LoadPhase, LoadEvent> {
     };
 
     get name() {
-        return this.work.id;
+        return this.props.work.id;
     }
     get value() {
         return this.result;
@@ -76,7 +100,7 @@ export class LoadableMachine<T> extends StateMachine<LoadPhase, LoadEvent> {
     private begin = async (): Promise<T> => {
         this.send({ type: 'begin' });
         try {
-            this.result = await this.work.run();
+            this.result = await this.props.work.run();
             this.send({ type: 'done' });
             return this.result;
         } catch (error) {

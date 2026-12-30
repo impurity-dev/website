@@ -17,7 +17,7 @@ const build = () => {
     const parts = {
         story: new Story(),
         blackout: new Blackout(),
-        watcher: new Watcher({ repository: watcherRepository(), random: () => 0.5 }),
+        watcher: new Watcher({ repository: watcherRepository(), dice: { next: () => 0.5 } }),
         inventory: new Inventory({ repository: inventoryRepository() })
     };
     const game = new Game(gameParts(parts));

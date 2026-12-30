@@ -43,21 +43,25 @@ export type ExpressionProps = {
     initial?: Emotion;
 };
 
+type ExpressionEmotionStateProps = { emotion: Emotion };
+
 /** Feeling one emotion: any other can follow. */
 class ExpressionEmotionState extends State<Emotion, Feel> {
     readonly to = EMOTIONS;
     override on: Handlers<Emotion, Feel>;
 
-    constructor(emotion: Emotion) {
+    constructor(props: ExpressionEmotionStateProps) {
         super();
-        this.on = { feel: (event) => (event.emotion === emotion ? undefined : event.emotion) };
+        this.on = { feel: (event) => (event.emotion === props.emotion ? undefined : event.emotion) };
     }
 }
 
+type ExpressionMachineProps = { initial: Emotion };
+
 /** A face's emotion, as a machine. */
 class ExpressionMachine extends StateMachine<Emotion, Feel> {
-    constructor(initial: Emotion) {
-        super({ id: 'expression', initial, states: statesOf(EMOTIONS, (emotion) => new ExpressionEmotionState(emotion)) });
+    constructor(props: ExpressionMachineProps) {
+        super({ id: 'expression', initial: props.initial, states: statesOf(EMOTIONS, (emotion) => new ExpressionEmotionState({ emotion })) });
     }
 }
 
@@ -69,7 +73,7 @@ export class Expression {
 
     constructor(props: ExpressionProps = {}) {
         const { initial = 'calm' } = props;
-        this.machine = new ExpressionMachine(initial);
+        this.machine = new ExpressionMachine({ initial });
         this.machine.start();
         this.store.set(initial);
         this.machine.onChange(({ to }) => this.store.set(to));

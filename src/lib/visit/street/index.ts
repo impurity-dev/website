@@ -4,9 +4,9 @@ export { ESPRESSO_FACTS, NOODLE_FACTS, TEACHES, type Fed } from '#lib/visit/stre
 export { STREET_CUBES, streetCubes, type StreetCubes } from './cubes';
 export { digitalAt, KILL, KILL_SECONDS, killPhase } from '#lib/visit/street/fx/kill';
 export { HUSKS, isChaser, Processes, type Husk } from '#lib/visit/street/town/processes';
-export { POUNCE, POUNCE_SECONDS, quicknessOf, RUSH, SLIDER, slideInReach, TIGHTER } from '#lib/visit/street/plunge/pack';
+export { POUNCE, POUNCE_SECONDS, quicknessOf, RUSH, CLIMB, TIGHTER } from '#lib/visit/street/plunge/pack';
 export { LOCALES, localeOf, streetRoom, type Locale } from './street-sounds';
-export { passBegins, RIDE_BRAKES, RIDE_SECONDS, WRECK } from '#lib/visit/street/ways/train';
+export { CAR, passBegins, RIDE_BRAKES, RIDE_SECONDS, WRECK } from '#lib/visit/street/ways/train';
 export {
     LANDS,
     moveOn,
@@ -20,6 +20,8 @@ export {
     runSeconds,
     secondsTo,
     blockOf,
+    AISLE,
+    aisleHoldAt,
     BLOCKS,
     BLOCK_LEAD,
     stretchAt,

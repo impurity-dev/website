@@ -145,8 +145,8 @@ export const LEG_LINES: Record<(typeof LEGS)[number]['id'], Pick<Beat, 'who' | '
         way: 'train',
         look: 'wreck',
         landed: [
-            'the arches go out from under the train. its front car comes off its rail and tips, nose first, down past the edge of your roof.',
-            'it hangs from the car behind, still in the tunnel, and it is still coming down.'
+            'the arches go out from under the train. its front car comes off its rail and stops over the pit, flat, level with your roof.',
+            'it hangs from the car behind, still in the tunnel. the roof of it is glass.'
         ],
         counter: [{ who: 'watcher', at: 3, way: 'gantry', text: 'Under it. Under it. Under it.' }]
     },

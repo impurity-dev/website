@@ -74,8 +74,8 @@ const wait = (story: Story, seconds: number) => {
 /** Run on to the next leg, killing whatever stands in the way. */
 const finish = (story: Story) => {
     const { beat } = story.snapshot();
-    for (let t = 0; story.snapshot().beat === beat && t < 30; t += 0.1) {
-        const word = story.snapshot().quick?.word;
+    for (let t = 0; story.snapshot().beat === beat && t < 90; t += 0.1) {
+        const word = story.snapshot().quick?.word ?? story.snapshot().command;
         if (word) story.command(word);
         story.tick(0.1);
     }
@@ -107,7 +107,7 @@ const upToStart = (story: Story, id: string) => {
         const { command, beat, choices } = story.snapshot();
         if (command) {
             story.command(command);
-            // a shot at one sliding in the car may miss: time goes on
+            // a word typed while the deck is still on its target waits: time goes on
             if (beat?.startsWith('chase')) story.tick(0.1);
         }
         // in the chase, the first way offered, then run it
@@ -545,7 +545,7 @@ describe('the opening', () => {
         wait(story, LEGS.find((l) => l.id === 'chase6')!.waits!);
         off1();
         expect(story.snapshot().choices).toEqual(['cd train', 'cd gantry']);
-        expect(JSON.stringify(landed)).toMatch(/nose first/);
+        expect(JSON.stringify(landed)).toMatch(/flat/);
         // the ways are aimed at, and the world slows while you choose
         expect(landed).toContainEqual({
             type: 'offered',
@@ -1299,7 +1299,7 @@ describe('tips', () => {
 describe('directStory', () => {
     const setup = () => {
         const story = new Story();
-        const watcher = new Watcher({ repository: watcherRepository(), random: () => 0.5 });
+        const watcher = new Watcher({ repository: watcherRepository(), dice: { next: () => 0.5 } });
         const bus = new EventBus<WorldEvents & WatcherEvents & StoryEvents & OpeningEvents>();
         const commands = new CommandBus<WorldCommands & WatcherCommands, WatcherReplies>();
         const goto = vi.fn();
@@ -1681,27 +1681,47 @@ describe('a bowl and a cup on the street', () => {
 });
 
 describe('the wrecked car', () => {
-    it('sends three of them up the aisle, one after another, one after another and each put down by one shot', () => {
+    it('sends one up the car after you, then two to stand in the aisle ahead, each put down by one kill, the run held mid-aisle till all are down', () => {
         const story = new Story();
         upTo(story, 'chase6');
         wait(story, LEGS.find((l) => l.id === 'chase6')!.waits! + 0.1);
         story.command('cd train');
-        const slots: number[] = [];
-        const facts: StoryFact[] = [];
-        story.onFact((f) => facts.push(f));
-        for (let t = 0; t < 120 && slots.length < 3; t += 0.1) {
+        const deeds: string[] = [];
+        // the visor is told of each as one thing coming at you (it locks on it by its pid), and the deck's beam takes each
+        const locked: number[] = [];
+        let zapped = 0;
+        story.onFact((f) => {
+            if (f.type === 'acted' && f.deed && ['climb', 'aisle'].includes(f.deed.verb)) deeds.push(`${f.deed.verb}:${f.deed.thing}`);
+            if (f.type === 'incoming' && f.slots.length === 1) locked.push(f.slots[0]);
+            if (f.type === 'acted' && f.deed?.verb === 'zap') zapped++;
+        });
+        // the car lets you off only when all three are down: the run is held, and ends once they are
+        for (let t = 0; t < 240 && story.snapshot().beat === 'chase6'; t += 0.1) {
             const { command } = story.snapshot();
-            const comes = facts.splice(0).filter((f) => f.type === 'acted' && f.deed?.verb === 'slide');
-            for (const f of comes) slots.push((f as { deed: { detail: number } }).deed.detail);
-            // shoot whenever it is shown: a miss out of reach costs nothing
             if (command) story.command(command);
             story.tick(0.1);
         }
-        const more = facts.filter((f) => f.type === 'acted' && f.deed?.verb === 'slide');
-        for (const f of more) slots.push((f as { deed: { detail: number } }).deed.detail);
-        expect(slots).toHaveLength(3);
-        // one after another: the next is never the one just put down (a killed one's place is filled by a new husk a moment later)
-        slots.slice(1).forEach((slot, k) => expect(slot).not.toBe(slots[k]));
+        // the one that climbs, then each foe by its number
+        expect(deeds).toEqual(['climb:' + HUSKS.name, 'aisle:0', 'aisle:1']);
+        // the visor locked on each (one thing coming at you, by its pid) and the deck's beam took each (and the one in the second car's way after)
+        expect(locked.length).toBeGreaterThanOrEqual(3);
+        expect(zapped).toBe(locked.length);
+        expect(story.snapshot().beat).not.toBe('chase6');
+    });
+
+    it('holds you for nothing under reduced motion: none of the car’s fights come, and the run ends as it is run', () => {
+        const story = new Story();
+        story.motion(true);
+        upTo(story, 'chase6');
+        wait(story, LEGS.find((l) => l.id === 'chase6')!.waits! + 0.1);
+        const deeds: string[] = [];
+        story.onFact((f) => {
+            if (f.type === 'acted' && f.deed && ['climb', 'aisle'].includes(f.deed.verb)) deeds.push(f.deed.verb);
+        });
+        story.command('cd train');
+        wait(story, runSeconds('train') + 2);
+        expect(deeds).toEqual([]);
+        expect(story.snapshot().beat).not.toBe('chase6');
     });
 });
 

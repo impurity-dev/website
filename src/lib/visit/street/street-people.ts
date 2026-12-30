@@ -1,5 +1,5 @@
 import type { Deed } from '#lib/kit/explore';
-import { blockOf } from '#lib/visit/street/ways/moves';
+import { AISLE, blockOf } from '#lib/visit/street/ways/moves';
 import { isChaseWay, LEGS } from '#lib/visit/street/ways/street-chase';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { posedFigure, posedStances, type Person } from '#lib/engine/voxels/figures/person';
@@ -22,7 +22,9 @@ import type { StreetSet } from './street-set';
 const PUFF = 1.12;
 
 /** The deeds that begin a fight (`COMES` in the story). */
-const FIGHT_DEEDS = ['pounce', 'rush', 'swarm', 'block', 'slide'];
+const FIGHT_DEEDS = ['pounce', 'rush', 'swarm', 'block', 'climb', 'aisle'];
+/** Which of the pack ride the wrecked car in the flyby: the last of them, far back in the mass. */
+const RIDERS = [PACK.many - 2, PACK.many - 3, PACK.many - 4];
 /** The seconds over which the street empties once the city has woken. */
 const EMPTIES = 2;
 /** Seconds those staying put take to come round to you, and how far back the pack comes from. */
@@ -38,8 +40,10 @@ const FIRST_FROM = ARCADE.s - 20;
 /** A husk over ground that has fallen drops (`g` units a second squared) and is gone after `gone` seconds. */
 const DROP = { g: 40, gone: 0.9 } as const;
 
+type StreetPeopleProps = { host: StreetSet };
+
 export class StreetPeople {
-    constructor(private readonly props: { host: StreetSet }) {}
+    constructor(private readonly props: StreetPeopleProps) {}
 
     private get host() {
         return this.props.host;
@@ -231,7 +235,7 @@ export class StreetPeople {
                 return { at: [0, 0, 0], facing: [1, 0], hidden: true, turn: 1 };
             }
             // over ground that has fallen, one drops and is gone, never walking on nothing (owner, 2026-12-26)
-            const over = this.host.fallen(chaser.at);
+            const over = !chaser.carried && this.host.fallen(chaser.at);
             const down = over ? (this.droppedAt[i] ??= this.host.time) : (this.droppedAt[i] = undefined);
             const fell = down === undefined ? 0 : this.host.time - down;
             if (fell > DROP.gone) return { at: [0, 0, 0], facing: [1, 0], hidden: true, turn: 1 };
@@ -279,6 +283,7 @@ export class StreetPeople {
         this.host.pack.press(leg < 0 ? 0 : leg / (LEGS.length - 1));
         this.host.pack.see(feet);
         this.perch(feet);
+        this.ride();
         this.host.pack.step(dt);
         this.host.parts.chasers.update(dt, this.chaserStances());
     };
@@ -287,6 +292,17 @@ export class StreetPeople {
     pouncer = (): Vec3Tuple | undefined => {
         const at = this.host.pack.pouncer();
         return at && [at[0], at[1] + EYES * 0.8, at[2]];
+    };
+
+    /** Whether some of the pack are riding the wrecked car as it falls away. */
+    private riding = false;
+
+    /** As you look back at the wrecked car, some of the pack ride it down into the maw; the car gone, they come back among the rest. */
+    private ride = () => {
+        const spots = this.host.carRiders();
+        if (spots) spots.forEach((at, n) => this.host.pack.ride(RIDERS[n], at));
+        else if (this.riding) for (const slot of RIDERS) this.host.pack.land(slot);
+        this.riding = !!spots;
     };
 
     /** Whether leg 3's husk has been put on its ledge yet. */
@@ -321,6 +337,12 @@ export class StreetPeople {
         return -Math.max(ENCOUNTER.clear + 6, Math.min(CHARGE.behind, FIRST_FROM - this.host.along));
     };
 
+    /** One of them comes up the wrecked car after you; the car's graph is told (`WRECK-TENTACLES`). */
+    private climbed = (slot: number) => {
+        this.host.pack.climb(slot);
+        this.host.carFight('tentacles');
+    };
+
     /** Something done in the opening: caught in the chase; in the fall, an attack dodged or landed. */
     acted = ({ verb, thing, detail, pulse }: Deed) => {
         if (FIGHT_DEEDS.includes(verb)) this.host.engaged++;
@@ -333,7 +355,12 @@ export class StreetPeople {
         // they all come at once; over, any still coming goes back among the rest
         if (verb === 'pounce' && detail !== undefined) return this.host.pack.pounce(detail, this.charging());
         if (verb === 'rush' && detail !== undefined) return this.host.pack.rush(detail, this.charging());
-        if (verb === 'slide' && detail !== undefined) return this.host.pack.slide(detail);
+        if (verb === 'climb' && detail !== undefined) return this.climbed(detail);
+        // a foe in the wrecked car's aisle: `thing` is its number among them
+        if (verb === 'aisle' && detail !== undefined) {
+            this.host.carFight('foes');
+            return this.host.pack.stand(detail, AISLE.foes[Math.min(Number(thing), AISLE.foes.length - 1)]);
+        }
         if (verb === 'punch' && detail !== undefined) return this.host.fightFx.kill(detail, verb);
         if (verb === 'swarm') return this.host.pack.take();
         // one in your way: the deed names the way it stands in
@@ -342,6 +369,7 @@ export class StreetPeople {
             return block && this.host.pack.block(detail, block.spot);
         }
         if (verb === 'over') {
+            if (thing === 'climb') this.host.carFight('treadmill');
             if (thing === 'swarm') return this.host.pack.loose();
             return detail === undefined ? undefined : this.host.pack.land(detail);
         }

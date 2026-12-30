@@ -37,20 +37,33 @@ export const isChaser = (slot: number) => slot < HUSKS.chasers;
 
 type Slot = { machine: HuskMachine; pid: number; left: number };
 
+type HuskLifeStateProps = { to: readonly HuskState[] };
+
 /** One husk's life, and where it may go from each part of it. */
 class HuskLifeState extends State<HuskState> {
-    constructor(readonly to: readonly HuskState[]) {
+    constructor(private readonly props: HuskLifeStateProps) {
         super();
+    }
+
+    get to(): readonly HuskState[] {
+        return this.props.to;
     }
 }
 
+type HuskMachineProps = { index: number };
+
 /** A husk: dead, spawning, running, dying. */
 class HuskMachine extends StateMachine<HuskState> {
-    constructor(index: number) {
+    constructor(props: HuskMachineProps) {
         super({
-            id: `husk.${index}`,
+            id: `husk.${props.index}`,
             initial: 'dead',
-            states: { dead: new HuskLifeState(['spawning']), spawning: new HuskLifeState(['running']), running: new HuskLifeState(['dying']), dying: new HuskLifeState(['dead']) }
+            states: {
+                dead: new HuskLifeState({ to: ['spawning'] }),
+                spawning: new HuskLifeState({ to: ['running'] }),
+                running: new HuskLifeState({ to: ['dying'] }),
+                dying: new HuskLifeState({ to: ['dead'] })
+            }
         });
     }
 }
@@ -76,7 +89,7 @@ export class Processes {
         this.random = rng(HUSKS.first);
         const many = HUSKS.chasers + HUSKS.walkers + HUSKS.regulars;
         this.slots = Array.from({ length: many }, (_, i) => {
-            const machine = new HuskMachine(i);
+            const machine = new HuskMachine({ index: i });
             // the rest of the pack comes one at a time
             const late = isChaser(i) && i >= HUSKS.opening;
             const slot: Slot = {

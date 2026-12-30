@@ -82,8 +82,8 @@ export type ThrownProps = {
     swarm: MoverSwarm;
     /** Lets the deck lock on the thing in the air (by slot), or let go (none). */
     throwing: (slot: number, at: Vec3Tuple | undefined) => void;
-    /** Whether the street is on show. */
-    shown: () => boolean;
+    /** The street: whether it is on show. */
+    street: { readonly shown: boolean };
 };
 
 /** The thing thrown at you now (`RUN-HURL`): where it is, and its flight drawn. */
@@ -107,7 +107,7 @@ export class Thrown {
     /** Where it is now, and the seconds before it reaches you (none: nothing is in the air). */
     at = () => {
         const on = this.on;
-        if (!on || !this.props.shown() || on.phase === 'shot' || on.phase === 'gone') return undefined;
+        if (!on || !this.props.street.shown || on.phase === 'shot' || on.phase === 'gone') return undefined;
         return { at: hurlAt(on.path, on.hurl, on.t), left: Math.max(0, on.hurl.tell + on.hurl.window - on.t), slot: on.slot, from: on.path.from };
     };
 
@@ -115,7 +115,7 @@ export class Thrown {
     fly = (wall: number) => {
         const { swarm, movers, throwing } = this.props;
         const on = this.on;
-        const shown = this.props.shown();
+        const shown = this.props.street.shown;
         if (on) on.t += wall * (on.t < on.hurl.tell + on.hurl.window ? on.rate : 1);
         const reach = on ? on.hurl.tell + on.hurl.window : 0;
         const over =

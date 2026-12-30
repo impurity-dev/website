@@ -181,12 +181,14 @@ class IntrusionBiometricState extends State<Stage, Input> {
     readonly to = [] as const;
 }
 
+type IntrusionStageStateProps = IntrusionBody & { stage: Stage };
+
 /** A stage of the break-in: each line typed is taken by its step, or answered kindly. */
 class IntrusionStageState extends State<Stage, Input> {
     readonly to: readonly Stage[];
     override on: Handlers<Stage, Input>;
 
-    constructor(private readonly props: IntrusionBody & { stage: Stage }) {
+    constructor(private readonly props: IntrusionStageStateProps) {
         super();
         const { intrusion, stage } = props;
         const next = after(stage);
@@ -217,9 +219,11 @@ class IntrusionStageState extends State<Stage, Input> {
     }
 }
 
+type IntrusionMachineProps = IntrusionBody;
+
 /** A stage per thing to type. */
 class IntrusionMachine extends StateMachine<Stage, Input> {
-    constructor(props: IntrusionBody) {
+    constructor(props: IntrusionMachineProps) {
         super({
             id: 'intrusion',
             initial: 'cold',

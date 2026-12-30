@@ -78,6 +78,8 @@ for a pure rule with a short statement; a whole system over time stays a seeded 
 
 ## Guards (scripts)
 
+- **OOP lint ratchet (baseline now empty):** ESLint 10 bulk suppressions. `eslint . --suppress-rule <id>` writes `eslint-suppressions.json` (prettier-ignored); a fixed break makes `eslint` fail until `eslint . --prune-suppressions`; `--pass-on-unpruned-suppressions` ignores that. `scripts/check-suppressions.mjs` (`pnpm suppressions:check`, pre-commit) fails if a count rose against `HEAD`. Rules: `scripts/eslint-oop.mjs`, tested in `scripts/eslint-oop.test.ts`.
+
 | Script                    | Fails when                                                                                                                         | Where      |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | `scripts/slow-tests.mjs`  | an untagged unit test takes over 2.5 s (`pnpm check:slow report.json`)                                                             | CI `unit`  |

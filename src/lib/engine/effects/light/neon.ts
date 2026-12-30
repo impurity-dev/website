@@ -5,7 +5,7 @@
  */
 import { Registry } from '#lib/core/lifecycle/registry';
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import { LoadableMachine } from '#lib/core/machine/loadable';
+import { LoadableMachine, LoadWork } from '#lib/core/machine/loadable';
 import {
     addToScene,
     createBox,
@@ -125,8 +125,8 @@ export type NeonSignsProps = {
     font: { family: string; url: string };
     /** Under a roof: no fog or banks on it. */
     indoors?: boolean;
-    /** Brings the face in; the page's by default (a test hands in its own, or none). */
-    loadFace?: (font: { family: string; url: string }) => Promise<void>;
+    /** The face coming in; the page's own by default (a test hands in a loaded or a failing one). */
+    face?: LoadableMachine<void>;
 };
 
 type SignFont = { family: string; url: string };
@@ -141,19 +141,35 @@ const addToPage = async ({ family, url }: SignFont) => {
 /** The face the street's and the arcade's signs are lettered in. */
 export const SIGN_FONT: SignFont = { family: 'Noto Sans JP Signs', url: '/fonts/noto-sans-jp-subset.woff2' };
 
+type FaceWorkProps = { font: SignFont };
+
+/** Bringing a face onto the page. */
+class FaceWork extends LoadWork<void> {
+    readonly id: string;
+    private readonly font: SignFont;
+
+    constructor(props: FaceWorkProps) {
+        super();
+        this.font = props.font;
+        this.id = `face-${props.font.family.toLowerCase().replaceAll(' ', '-')}`;
+    }
+
+    run() {
+        return addToPage(this.font);
+    }
+}
+
 const FACES = new Map<string, LoadableMachine<void>>();
 
 /** A face as a `LoadableMachine`, once per family: a loading state warms it, the signs await it. */
 export const signFace = (font: SignFont): LoadableMachine<void> => {
     let face = FACES.get(font.family);
     if (!face) {
-        face = new LoadableMachine({ id: `face-${font.family.toLowerCase().replaceAll(' ', '-')}`, run: () => addToPage(font) });
+        face = new LoadableMachine({ work: new FaceWork({ font }) });
         FACES.set(font.family, face);
     }
     return face;
 };
-
-const loadInPage = (font: SignFont) => signFace(font).load();
 
 export class NeonSigns extends Lifecycle {
     private readonly mesh: Mesh;
@@ -168,14 +184,17 @@ export class NeonSigns extends Lifecycle {
     private shown = true;
     private time = 0;
     private disposed = false;
-    private readonly loadFace: (font: { family: string; url: string }) => Promise<void>;
+    private readonly face: LoadableMachine<void>;
+    /** A face was handed in, so there is something to draw on even where there is no page. */
+    private readonly facedAlready: boolean;
     private last = '';
 
     constructor(props: NeonSignsProps) {
         super();
         this.ownSubscriber(() => (this.disposed = true));
-        const { scene, shaders, name, signs, font, indoors = false, loadFace = loadInPage } = props;
-        this.loadFace = loadFace;
+        const { scene, shaders, name, signs, font, indoors = false, face } = props;
+        this.face = face ?? signFace(font);
+        this.facedAlready = face !== undefined;
         this.engine = scene.surface.engine;
         this.cells = signs.map(cellOf);
         this.index = new Registry({ what: 'sign' });
@@ -219,11 +238,11 @@ export class NeonSigns extends Lifecycle {
     setIndoors = (clear: number) => setShaderFloat(this.material, 'clear', clear);
 
     /** Draw the words, once the face to draw them in has come. */
-    private letter = async (places: readonly { x: number; y: number }[], { family, url }: { family: string; url: string }) => {
+    private letter = async (places: readonly { x: number; y: number }[], { family }: { family: string }) => {
         // no page and no loader handed in: nothing to draw the words on
-        if (typeof document === 'undefined' && this.loadFace === loadInPage) return;
+        if (typeof document === 'undefined' && !this.facedAlready) return;
         try {
-            await this.loadFace({ family, url });
+            await this.face.load();
         } catch {
             // no face of our own: the system's will do
         }

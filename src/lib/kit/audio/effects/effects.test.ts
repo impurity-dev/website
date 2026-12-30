@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { Dice } from '#lib/core/data/rng';
 import { fakeAudio } from '#lib/_test/audio-context';
-import { seededRandom } from '#lib/_test/random';
 import { EFFECTS } from './effects';
 import { Primitives } from '#lib/kit/audio/synth/primitives';
 
 const primitives = () => {
     const { context, node, calls, buffer } = fakeAudio();
-    return { calls, primitives: new Primitives({ context, effects: node, details: node, reverb: node, noise: buffer, random: seededRandom(5) }) };
+    return { calls, primitives: new Primitives({ context, effects: node, details: node, reverb: node, noise: buffer, dice: new Dice({ seed: 5 }) }) };
 };
 
 describe('EFFECTS', () => {

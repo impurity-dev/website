@@ -70,23 +70,27 @@ const again = (blackout: Blackout): Handlers<Phase, FightInput> => ({
     blackout: ({ held }) => blackout.walkUp(held)
 });
 
+type FightClosedStateProps = FightBody;
+
 /** Not at the fight: a walk up to it starts it. */
 class FightClosedState extends State<Phase, FightInput> {
     readonly to = ['door'] as const;
     override on: Handlers<Phase, FightInput>;
 
-    constructor(props: FightBody) {
+    constructor(props: FightClosedStateProps) {
         super();
         this.on = again(props.blackout);
     }
 }
+
+type FightArrivalStateProps = FightBody & { on: Phase; to: readonly Phase[] };
 
 /** At the door (`door`), or being briefed (`briefing`): a wave begins afresh on arriving. */
 class FightArrivalState extends State<Phase, FightInput> {
     readonly to: readonly Phase[];
     override on: Handlers<Phase, FightInput>;
 
-    constructor(private readonly props: FightBody & { on: Phase; to: readonly Phase[] }) {
+    constructor(private readonly props: FightArrivalStateProps) {
         super();
         this.to = props.to;
         this.on = { ...again(props.blackout), ...away, proceed: () => props.on };
@@ -97,12 +101,14 @@ class FightArrivalState extends State<Phase, FightInput> {
     }
 }
 
+type FightFightingStateProps = FightBody;
+
 /** The wave is on. */
 class FightFightingState extends State<Phase, FightInput> {
     readonly to = ['lost', 'cleared', 'door', 'closed'] as const;
     override on: Handlers<Phase, FightInput>;
 
-    constructor(props: FightBody) {
+    constructor(props: FightFightingStateProps) {
         super();
         const { blackout } = props;
         this.on = {
@@ -115,21 +121,25 @@ class FightFightingState extends State<Phase, FightInput> {
     }
 }
 
+type FightLostStateProps = FightBody;
+
 class FightLostState extends State<Phase, FightInput> {
     readonly to = ['briefing', 'door', 'closed'] as const;
     override on: Handlers<Phase, FightInput>;
 
-    constructor(props: FightBody) {
+    constructor(props: FightLostStateProps) {
         super();
         this.on = { ...again(props.blackout), ...away, proceed: () => 'briefing' };
     }
 }
 
+type FightClearedStateProps = FightBody;
+
 class FightClearedState extends State<Phase, FightInput> {
     readonly to = ['briefing', 'review', 'door', 'closed'] as const;
     override on: Handlers<Phase, FightInput>;
 
-    constructor(props: FightBody) {
+    constructor(props: FightClearedStateProps) {
         super();
         const { blackout } = props;
         this.on = {
@@ -145,19 +155,23 @@ class FightClearedState extends State<Phase, FightInput> {
     }
 }
 
+type FightReviewStateProps = FightBody;
+
 class FightReviewState extends State<Phase, FightInput> {
     readonly to = ['door', 'closed'] as const;
     override on: Handlers<Phase, FightInput>;
 
-    constructor(props: FightBody) {
+    constructor(props: FightReviewStateProps) {
         super();
         this.on = { ...again(props.blackout), ...away };
     }
 }
 
+type FightMachineProps = FightBody;
+
 /** The fight's phases: closed, door, briefing, fight, lost, cleared, review. */
 class FightMachine extends StateMachine<Phase, FightInput> {
-    constructor(props: FightBody) {
+    constructor(props: FightMachineProps) {
         super({
             id: 'fight',
             initial: 'closed',

@@ -6,7 +6,7 @@
 import { bearing, level, looking } from '#lib/engine/cameras/head';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Vec3Tuple } from '#lib/engine/math/math';
-import { layout, type Route } from '#lib/kit/waypoints';
+import { Layout, type Route } from '#lib/kit/waypoints';
 import { ARCADE_ROUTES, ARCADE_SPOTS, ARCADE_STANDS, ARCADE_THINGS, type ArcadeSpot } from '#lib/visit/arcade';
 import { standAt, STREET_EYES, STREET_LAYOUT } from '#lib/visit/street';
 import { arcadeFrame } from '#lib/visit/street/world';
@@ -47,18 +47,21 @@ export const arcadeStandAt = (stand: ArcadeStand): Pose => {
     return level(eye, target);
 };
 
-export const ARCADE_GROUND = layout({
-    waypoints: {
-        ...Object.fromEntries(
-            ARCADE_SPOTS.map((spot) => [
-                spot,
-                {
-                    at: floorAt(ARCADE_STANDS[spot].feet),
-                    look: arcadeFrame.at(ARCADE_STANDS[spot].faces)
-                }
-            ])
-        ),
-        [OUTSIDE]: { at: STREET_LAYOUT.waypoint('door').at, look: standAt('door').target }
-    },
-    ways: [{ from: OUTSIDE, to: 'door' }, ...ARCADE_ROUTES.map((route: Route) => ({ ...route, via: route.via?.map(floorAt) }))]
+// eslint-disable-next-line no-restricted-syntax -- pure data built once from a table, not a service
+export const ARCADE_GROUND = new Layout({
+    table: {
+        waypoints: {
+            ...Object.fromEntries(
+                ARCADE_SPOTS.map((spot) => [
+                    spot,
+                    {
+                        at: floorAt(ARCADE_STANDS[spot].feet),
+                        look: arcadeFrame.at(ARCADE_STANDS[spot].faces)
+                    }
+                ])
+            ),
+            [OUTSIDE]: { at: STREET_LAYOUT.waypoint('door').at, look: standAt('door').target }
+        },
+        ways: [{ from: OUTSIDE, to: 'door' }, ...ARCADE_ROUTES.map((route: Route) => ({ ...route, via: route.via?.map(floorAt) }))]
+    }
 });

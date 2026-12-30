@@ -40,12 +40,18 @@ class WristLoweredState extends State<WristState, Input> {
     override on = { look };
 }
 
+type WristRaisedStateProps = { to: readonly WristState[] };
+
 /** Raised, on one of its pages. */
 class WristRaisedState extends State<WristState, Input> {
     override on = { look, away: () => 'lowered' as const };
 
-    constructor(readonly to: readonly WristState[]) {
+    constructor(private readonly props: WristRaisedStateProps) {
         super();
+    }
+
+    get to(): readonly WristState[] {
+        return this.props.to;
     }
 }
 
@@ -55,7 +61,7 @@ class WristMachine extends StateMachine<WristState, Input> {
         super({
             id: 'wrist',
             initial: 'lowered',
-            states: { lowered: new WristLoweredState(), talk: new WristRaisedState(['menu', 'lowered']), menu: new WristRaisedState(['talk', 'lowered']) }
+            states: { lowered: new WristLoweredState(), talk: new WristRaisedState({ to: ['menu', 'lowered'] }), menu: new WristRaisedState({ to: ['talk', 'lowered'] }) }
         });
     }
 }

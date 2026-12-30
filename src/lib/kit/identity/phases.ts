@@ -5,12 +5,14 @@ export type ScanPhase = 'acquire' | 'analyze' | 'alias' | 'granted';
 
 type Next = { type: 'next' };
 
+type ScanPhaseStateProps = { onward: ScanPhase | undefined };
+
 /** One phase of the scan: only ever on to the next. */
 class ScanPhaseState extends State<ScanPhase, Next> {
     readonly to: readonly ScanPhase[];
     override on: Handlers<ScanPhase, Next> = {};
 
-    constructor(props: { onward: ScanPhase | undefined }) {
+    constructor(props: ScanPhaseStateProps) {
         super();
         const { onward } = props;
         this.to = onward ? [onward] : [];

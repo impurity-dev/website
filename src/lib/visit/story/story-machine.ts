@@ -7,11 +7,13 @@ import type { Step, StoryInput } from './story-types';
 
 type StoryBody = { story: Story };
 
+type StoryOverStateProps = StoryBody;
+
 /** The end: the opening is over. */
 class StoryOverState extends State<Step, StoryInput> {
     readonly to = [] as const;
 
-    constructor(private readonly props: StoryBody) {
+    constructor(private readonly props: StoryOverStateProps) {
         super();
     }
 
@@ -20,13 +22,15 @@ class StoryOverState extends State<Step, StoryInput> {
     }
 }
 
+type StoryBeatStateProps = StoryBody & { beat: Beat; index: number; inside: Partial<Record<BeatId, Part>> };
+
 /** One beat of the opening: it runs its time, and goes on (or is skipped past). */
 class StoryBeatState extends State<Step, StoryInput> {
     readonly to: readonly Step[];
     override readonly child: Part | undefined;
     override on: Handlers<Step, StoryInput>;
 
-    constructor(private readonly props: StoryBody & { beat: Beat; index: number; inside: Partial<Record<BeatId, Part>> }) {
+    constructor(private readonly props: StoryBeatStateProps) {
         super();
         const { story, beat, index, inside } = props;
         const next = (BEATS[index + 1]?.id ?? 'over') as Step;
@@ -67,9 +71,11 @@ class StoryBeatState extends State<Step, StoryInput> {
     }
 }
 
+type StoryMachineProps = StoryBody & { inside: Partial<Record<BeatId, Part>> };
+
 /** The opening: a state per beat, then `over`. */
 export class StoryMachine extends StateMachine<Step, StoryInput> {
-    constructor(props: StoryBody & { inside: Partial<Record<BeatId, Part>> }) {
+    constructor(props: StoryMachineProps) {
         const states = { over: new StoryOverState(props) } as unknown as Record<Step, State<Step, StoryInput>>;
         BEATS.forEach((beat, index) => {
             states[beat.id] = new StoryBeatState({ ...props, beat, index });

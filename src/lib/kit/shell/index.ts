@@ -3,7 +3,7 @@ export { type Aim, aimFor } from './aim';
 export { type NavigationState, arrivalLines, createCommands } from '#lib/kit/shell/commands/commands';
 export { Confirm } from '#lib/kit/shell/commands/confirm';
 export { FpsMeter, toneOf } from './fps';
-export { ALWAYS, availableCommands, hintFor } from './hints';
+export { ALWAYS, availableCommands, hintFor, PromptHelp, type Completion, type PromptHelpProps } from './hints';
 export { linkParts } from './links';
 export { LogViewer, PEEK, type LogView } from '#lib/kit/shell/ui/log-view';
 export { tabOffer, type Countdown, type Offer } from './shell-offers';

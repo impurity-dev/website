@@ -13,11 +13,11 @@ describe('the small behaviours', () => {
         expect(watch.running).toBe(true);
         watch.stop();
         expect(watch.running).toBe(false);
-        expect(new Stopwatch(2).seconds).toBe(2);
+        expect(new Stopwatch({ seconds: 2 }).seconds).toBe(2);
     });
 
     it('an ease goes to one while on and back to nought while off, over its seconds, never past', () => {
-        const ease = new Ease(0.8);
+        const ease = new Ease({ seconds: 0.8 });
         expect(ease.toward(true, 0.4)).toBeCloseTo(0.5);
         expect(ease.toward(true, 5)).toBe(1);
         expect(ease.toward(false, 0.4)).toBeCloseTo(0.5);
@@ -25,7 +25,7 @@ describe('the small behaviours', () => {
     });
 
     it('a cooldown goes off after its first wait, then every wait it is given, and begins again on reset', () => {
-        const cool = new Cooldown(1.2);
+        const cool = new Cooldown({ first: 1.2 });
         expect(cool.tick(1, 7)).toBe(false);
         expect(cool.tick(0.3, 7)).toBe(true);
         expect(cool.tick(6.9, 3)).toBe(false);

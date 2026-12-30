@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '#lib/engine/math/math';
-import { DROP, ENCOUNTER, RUSH, SLIDER, THROWN } from './encounters';
-import { Aim, Block, Drop, Perch, Pounce, Rush, Slide, Thrown, type Chaser, type Runner } from './lunges';
+import { CLIMB, DROP, ENCOUNTER, RUSH, THROWN } from './encounters';
+import { Aim, Block, Climb, Drop, Perch, Pounce, Ride, Rush, Thrown, type Chaser, type Runner } from './lunges';
 
 const runner: Runner = { you: [0, 0, 0], ahead: [1, 0] };
 const pack: Chaser = { at: [-30, 0, 4], facing: [1, 0], walked: 5, glitch: 0.1 };
@@ -27,15 +27,23 @@ describe('each way one comes for you is an object that knows its own moves', () 
         expect(pounce.struck()).toBeUndefined();
     });
 
+    it('a rider is wherever the car puts it, carried, never killed or tracked, and moves as it is told', () => {
+        const ride = new Ride({ at: [3, 4, 5] });
+        expect(ride.place({ ...pack })).toMatchObject({ at: [3, 4, 5], carried: true });
+        ride.at = [6, 7, 8];
+        expect(ride.place({ ...pack }).at).toEqual([6, 7, 8]);
+        expect([ride.stops, ride.attacks, ride.lands]).toEqual([false, false, true]);
+    });
+
     it('a rush runs in to stand in your reach, and being struck makes it a thrown one that keeps where it came from', () => {
-        const rush = new Rush(20);
+        const rush = new Rush({ out: 20 });
         rush.t = RUSH.close + 1;
         expect(far(rush.place({ ...pack }, runner).at, runner.you)).toBeCloseTo(RUSH.reach);
         const thrown = rush.struck();
         expect(thrown).toBeInstanceOf(Thrown);
         // charging: it sets out `out` along your way, ahead
-        expect(new Rush(20).place({ ...pack }, runner).at[0]).toBeCloseTo(20);
-        expect(new Rush(-20).place({ ...pack }, runner).at[0]).toBeCloseTo(-20);
+        expect(new Rush({ out: 20 }).place({ ...pack }, runner).at[0]).toBeCloseTo(20);
+        expect(new Rush({ out: -20 }).place({ ...pack }, runner).at[0]).toBeCloseTo(-20);
     });
 
     it('a thrown one goes back, up and down again, tearing, and is neither killed nor landed nor tracked', () => {
@@ -50,12 +58,16 @@ describe('each way one comes for you is an object that knows its own moves', () 
         expect([thrown.stops, thrown.lands, thrown.attacks]).toEqual([false, false, false]);
     });
 
-    it('a slide goes in and out of your reach along its period, and cannot be killed', () => {
-        const slide = new Slide();
-        const at = (t: number) => ((slide.t = t), far(slide.place({ ...pack }, runner).at, runner.you));
-        expect(at(0)).toBeCloseTo(SLIDER.far);
-        expect(at(SLIDER.period / 2)).toBeCloseTo(SLIDER.near);
-        expect(slide.stops).toBe(false);
+    it('a climb comes up out of the dark below the car, behind you, and along the aisle to stand just short of you; a kill stops it', () => {
+        const climb = new Climb({ out: -CLIMB.from });
+        const at = (t: number) => ((climb.t = t), climb.place({ ...pack }, runner));
+        expect(at(0).at[0]).toBeCloseTo(-CLIMB.from);
+        expect(at(0).at[1]).toBeCloseTo(-CLIMB.depth);
+        expect(at(CLIMB.seconds / 2).at[1]).toBeGreaterThan(at(0).at[1]);
+        expect(far(at(CLIMB.seconds).at, runner.you)).toBeCloseTo(CLIMB.short);
+        expect(at(CLIMB.seconds).at[1]).toBeCloseTo(0);
+        expect(at(CLIMB.seconds / 2).whip).toBeGreaterThan(0);
+        expect(climb.stops && climb.lands && climb.attacks).toBe(true);
     });
 
     it('a blocker waits unseen, and only runs its clock once it is shown', () => {
@@ -70,7 +82,7 @@ describe('each way one comes for you is an object that knows its own moves', () 
     });
 
     it('one on a ledge crouches there out of the pack, drops when let go, and is done once it has fallen', () => {
-        const perch = new Perch([-10, 8, 2]);
+        const perch = new Perch({ from: [-10, 8, 2] });
         expect(perch.perched).toBe(true);
         expect(perch.attacks).toBe(false);
         expect(perch.place({ ...pack }).at).toEqual([-10, 8, 2]);

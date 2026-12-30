@@ -5,5 +5,5 @@
 export { GaitMachine } from './nav-agent';
 export { lengthOfLeg, pointAt, remaining, secondsFor, turnedAbout, upTo, walkThrough, type Leg, type LegKind, type Speeds } from './waypoint-legs';
 export { NavMesh, type Hop } from './nav-mesh';
-export { groundOf, layout, type Layout, type Route, type Table, type Waypoint } from './waypoint-table';
+export { groundOf, Layout, type LayoutProps, type Route, type Table, type Waypoint } from './waypoint-table';
 export { NavAgent, type Ground, type Passage, type Stance, type Told } from './nav-agent';

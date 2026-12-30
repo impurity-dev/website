@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fixture } from '#lib/_test/shell';
 import { MAN } from './shell-man';
-import { createMiscCommands, createSudoCommand } from './shell-misc';
+import { createMiscCommands, SudoCommand } from './shell-misc';
 
 describe('misc commands', () => {
     it('shows a man page, and refuses a command with none', () => {
@@ -43,7 +43,7 @@ describe('sudo', () => {
         const f = fixture();
         let seen = false;
         const commands = { echo: { desc: '', parse: (a: string[]) => ({ ok: true as const, args: a }), run: () => void (seen = f.ctx.asRoot) } };
-        const sudo = createSudoCommand(f.ctx, () => commands);
+        const sudo = new SudoCommand({ ctx: f.ctx, commands });
         sudo.run(['echo']);
 
         expect(seen).toBe(true);
@@ -52,7 +52,7 @@ describe('sudo', () => {
 
     it('refuses what is not a command, and itself', () => {
         const f = fixture();
-        const sudo = createSudoCommand(f.ctx, () => ({}));
+        const sudo = new SudoCommand({ ctx: f.ctx, commands: {} });
 
         expect(sudo.parse([])).toMatchObject({ ok: false });
         expect(sudo.parse(['ghost'])).toMatchObject({ ok: false });
@@ -61,7 +61,7 @@ describe('sudo', () => {
 
     it('is refused until the grant is held, with a hint', () => {
         const f = fixture({ sudoer: false });
-        createSudoCommand(f.ctx, () => ({})).run(['x']);
+        new SudoCommand({ ctx: f.ctx, commands: {} }).run(['x']);
 
         expect(f.errors()).toHaveLength(1);
         expect(f.printed()).toHaveLength(1);

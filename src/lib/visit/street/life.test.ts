@@ -14,7 +14,8 @@ import { CARRIAGE, SEAT_U, TRAIN, TRAIN_DECK, TRAIN_FLOOR, windowAt, YOUR_DOOR, 
 import { integration } from '#lib/_test/integration';
 
 describe('the glass in the train’s windows', () => {
-    const panes = trainPanes();
+    const all = trainPanes();
+    const panes = all.filter((p) => !p.roof);
 
     it('fills every window of both sides, and your own bay with one wide sheet', () => {
         expect(panes.length).toBeGreaterThan(20);

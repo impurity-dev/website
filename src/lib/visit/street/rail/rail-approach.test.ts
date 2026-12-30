@@ -152,7 +152,7 @@ describe('the town along the way', () => {
     });
 
     it('hangs its holograms under your eyes, so the city is seen over them', () => {
-        for (const h of townHolograms()) expect(h.at[1] + h.high / 2).toBeLessThan(CARRIAGE[1] + EYES - 3);
+        for (const h of townHolograms()) expect(h.hologram.at[1] + h.hologram.high / 2).toBeLessThan(CARRIAGE[1] + EYES - 3);
     });
 });
 

@@ -33,6 +33,20 @@ export class WindowService {
         return () => this.target?.removeEventListener(type, handler, capture);
     };
 
+    /** Run `run` at the next frame; the returned function calls it off. Nothing runs on the server. */
+    nextFrame = (run: () => void): (() => void) => {
+        const frame = this.target?.requestAnimationFrame(run);
+        return () => {
+            if (frame !== undefined) this.target?.cancelAnimationFrame(frame);
+        };
+    };
+
+    /** A new audio context, where the page has sound; none on the server. */
+    audioContext = (): AudioContext | undefined => {
+        const Context = (this.target as (Window & typeof globalThis) | undefined)?.AudioContext;
+        return Context ? new Context() : undefined;
+    };
+
     /** The inner size in CSS pixels; zero on the server. */
     get size(): { width: number; height: number } {
         return { width: this.target?.innerWidth ?? 0, height: this.target?.innerHeight ?? 0 };

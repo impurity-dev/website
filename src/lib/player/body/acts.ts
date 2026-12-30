@@ -342,12 +342,14 @@ type ArmInput = { type: 'act'; name: ArmActName; seconds?: number } | { type: 't
 /** Seconds into the act now, on its usual timeline, and how much faster than usual it is played (given its own time). */
 type ArmTiming = { time: number; speed: number };
 
+type ArmActStateProps = { name: ArmState; timing: ArmTiming };
+
 /** One state of the arms: still, or doing an act. Any may be cut off by another. */
 class ArmActState extends State<ArmState, ArmInput> {
     readonly to: readonly ArmState[] = ['still', ...ARM_ACTS];
     override on: Handlers<ArmState, ArmInput>;
 
-    constructor(private readonly props: { name: ArmState; timing: ArmTiming }) {
+    constructor(private readonly props: ArmActStateProps) {
         super();
         const { name, timing } = props;
         this.on = {
@@ -369,10 +371,12 @@ class ArmActState extends State<ArmState, ArmInput> {
     }
 }
 
+type ArmActsMachineProps = { timing: ArmTiming };
+
 /** What the arms are doing, as a machine. */
 class ArmActsMachine extends StateMachine<ArmState, ArmInput> {
-    constructor(timing: ArmTiming) {
-        super({ id: 'arm-acts', initial: 'still', states: statesOf(['still', ...ARM_ACTS], (name) => new ArmActState({ name, timing })) });
+    constructor(props: ArmActsMachineProps) {
+        super({ id: 'arm-acts', initial: 'still', states: statesOf(['still', ...ARM_ACTS], (name) => new ArmActState({ name, timing: props.timing })) });
     }
 }
 
@@ -388,7 +392,7 @@ export class ArmActor {
     aim: Vec3Tuple = [0, 0, 1];
 
     constructor() {
-        this.machine = new ArmActsMachine(this.timing);
+        this.machine = new ArmActsMachine({ timing: this.timing });
         this.machine.start();
     }
 

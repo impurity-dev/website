@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { Settings } from '#lib/core/runtime/settings';
 import { HostBase, type HostBaseProps } from './host-base';
 
+type ProbeProps = HostBaseProps;
+
 class Probe extends HostBase {
     freed = vi.fn();
-    constructor(props: HostBaseProps) {
+    constructor(props: ProbeProps) {
         super(props);
         this.own({ dispose: this.freed });
     }

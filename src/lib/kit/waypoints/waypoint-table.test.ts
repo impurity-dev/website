@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groundOf, layout, type Table } from './waypoint-table';
+import { groundOf, Layout, type Table } from './waypoint-table';
 
 const table: Table<'door' | 'desk' | 'roof'> = {
     waypoints: {
@@ -15,7 +15,7 @@ const table: Table<'door' | 'desk' | 'roof'> = {
 
 describe('layout', () => {
     it('lists its waypoints, and knows which are there', () => {
-        const around = layout(table);
+        const around = new Layout({ table });
 
         expect(around.ids).toEqual(['door', 'desk', 'roof']);
         expect(around.has('desk')).toBe(true);
@@ -23,7 +23,7 @@ describe('layout', () => {
     });
 
     it('finds a waypoint by id or by any of its names, ignoring case and spacing', () => {
-        const around = layout(table);
+        const around = new Layout({ table });
 
         expect(around.find('roof')).toBe('roof');
         expect(around.find('  writing DESK ')).toBe('desk');
@@ -31,13 +31,13 @@ describe('layout', () => {
     });
 
     it('throws for a way to a waypoint that is not in the table', () => {
-        expect(() => layout({ ...table, ways: [{ from: 'door', to: 'moon' }] })).toThrow("'moon'");
+        expect(() => new Layout({ table: { ...table, ways: [{ from: 'door', to: 'moon' }] } })).toThrow("'moon'");
     });
 });
 
 describe('groundOf', () => {
     it('hands a traveller the layout, its name, where it starts and how fast it goes', () => {
-        const around = layout(table);
+        const around = new Layout({ table });
         const speeds = { walk: 1 } as never;
         const ground = groundOf(around, { id: 'tyler', start: 'door', speeds });
 

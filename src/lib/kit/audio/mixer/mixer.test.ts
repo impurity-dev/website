@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { Dice } from '#lib/core/data/rng';
 import { fakeAudio } from '#lib/_test/audio-context';
-import { seededRandom } from '#lib/_test/random';
 import { Mixer } from './mixer';
 
 const make = () => {
     const audio = fakeAudio();
-    return { ...audio, mixer: new Mixer({ context: audio.context, out: audio.node, hall: audio.node, random: seededRandom(1) }) };
+    return { ...audio, mixer: new Mixer({ context: audio.context, out: audio.node, hall: audio.node, dice: new Dice({ seed: 1 }) }) };
 };
 
 describe('Mixer', () => {

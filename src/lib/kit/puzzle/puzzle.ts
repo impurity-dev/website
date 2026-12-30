@@ -30,12 +30,14 @@ export type PuzzleProps<W> = {
 /** What a step asks of the puzzle: the first step the world has not done. */
 type PuzzleBody = { firstUndone(): string };
 
+type PuzzleStepStateProps = { id: string; ids: readonly string[]; body: PuzzleBody };
+
 /** One step of the puzzle (or `solved`): it follows the world, and solved is for good. */
 class PuzzleStepState extends State<string, Input> {
     readonly to: readonly string[];
     override on: Handlers<string, Input>;
 
-    constructor(props: { id: string; ids: readonly string[]; body: PuzzleBody }) {
+    constructor(props: PuzzleStepStateProps) {
         super();
         const { id, ids, body } = props;
         this.to = ids.filter((other) => other !== id);
@@ -48,11 +50,13 @@ class PuzzleStepState extends State<string, Input> {
     }
 }
 
+type PuzzleMachineProps = { ids: string[]; body: PuzzleBody };
+
 /** How far the puzzle has come. */
 class PuzzleMachine extends StateMachine<string, Input> {
-    constructor(props: { ids: string[]; firstUndone(): string }) {
-        const { ids, firstUndone } = props;
-        super({ id: 'puzzle', initial: ids[0], states: statesOf(ids, (id) => new PuzzleStepState({ id, ids, body: { firstUndone } })) });
+    constructor(props: PuzzleMachineProps) {
+        const { ids, body } = props;
+        super({ id: 'puzzle', initial: ids[0], states: statesOf(ids, (id) => new PuzzleStepState({ id, ids, body })) });
     }
 }
 
@@ -71,7 +75,7 @@ export class Puzzle<W> {
         this.spec = spec;
         this.world = world;
         const ids = [...spec.steps.map((s) => s.id), 'solved'];
-        this.machine = new PuzzleMachine({ ids, firstUndone: () => this.firstUndone() });
+        this.machine = new PuzzleMachine({ ids, body: { firstUndone: () => this.firstUndone() } });
         this.machine.onChange((c) => this.listeners.forEach((f) => f(c.to)));
     }
 

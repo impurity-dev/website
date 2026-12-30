@@ -8,7 +8,7 @@ import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { Rgb } from '#lib/content/locations';
 import type { BodyShell, Mark } from '#lib/engine/effects/surface/target-field';
 import { toneLine } from '#lib/app/host/visor/alert/visor-log';
-import { passBegins, isChaser, isHurlSlot, WAY_AIMS, WRECK } from '#lib/visit/street';
+import { passBegins, isChaser, isHurlSlot, WAY_AIMS } from '#lib/visit/street';
 import type { EventBus } from '#lib/core/messaging/bus';
 import type { Events } from '#lib/app/stage/messages';
 import type { Settings } from '#lib/core/runtime/settings';
@@ -82,8 +82,8 @@ export class FrameSystems {
 
     /** How fast the world runs: what the story wants, and where it has eased to. */
     readonly pace = { want: 1, now: 1 };
-    /** How far the wrecked car had come down last frame, to feel it land. */
-    private tilt = 0;
+    /** Whether the one that follows had landed on the wrecked car last frame, to feel it land. */
+    private pounce = false;
     /** The game is paused behind the menu: the world stands still (the arms and the head still move). */
     paused = false;
     /** The panel's state last seen, which the visor's colour is. */
@@ -464,12 +464,14 @@ export class FrameSystems {
         street.spectate(wall);
     };
 
-    /** The wrecked car hitting the ground: felt, if you are on it or near. */
+    /** The one that follows landing on the wrecked car: the car dips and shakes (`SHAKE`), the glass flashes red, and it is felt. */
     private landed = () => {
         const train = this.host.street?.train;
-        const tilt = train?.run === 'wrecking' ? train.tilt : 0;
-        const down = WRECK.angle - 1e-4;
-        if (this.tilt < down && tilt >= down && this.host.player.feet.standing) this.host.player.gesture('jolt');
-        this.tilt = tilt;
+        const pounced = train?.run === 'wrecking' && train.pounced !== undefined && train.pounced >= 0;
+        if (pounced && !this.pounce && !this.props.settings.reducedMotion) {
+            this.host.alerted({ kind: 'hit' });
+            if (this.host.player.feet.standing) this.host.player.gesture('jolt');
+        }
+        this.pounce = pounced;
     };
 }

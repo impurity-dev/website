@@ -63,7 +63,7 @@ topology's `LINKS` and live health); the old lab's per-region alert counts.
 
 ## Theme
 
-- `ResumePage` is the frame (the theme, the hex field, the lab's state); each part of the page is a component (`ResumeNav`, `-Hero`, `-Lab`, `-Distributed`, `-Expertise`, `-Experience`, `-Projects`, `-Skills`, `-Credentials`, `-Contact`) and the whole look is `resume.css`, every rule under `.resume` (element rules skip `.sim-panel`, which has its own). It still renders without JavaScript.
+- `ResumePage` is the frame (the theme, the hex field, the lab's state); each part of the page is a component in `ui/sections/` (`ui/lab/` holds `-Lab`, `ResumeTerminal` and its `ResumeHelp`; `ResumeNav` stays beside the page) (`ResumeNav`, `-Hero`, `-Lab`, `-Distributed`, `-Expertise`, `-Experience`, `-Projects`, `-Skills`, `-Credentials`, `-Contact`) and the whole look is `resume.css`, every rule under `.resume` (element rules skip `.sim-panel`, which has its own). It still renders without JavaScript.
 - The terminal's theme colours the whole page: `ResumePage` owns it (`loadTheme`), binds it into
   `ResumeTerminal`, and sets `--bg`, `--text`, `--strong`, `--green` from `pagePalette(theme)`
   (`kit/shell/themes/palette.ts`); panel, line and dim colours are mixed from those in CSS. Print stays

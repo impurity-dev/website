@@ -138,12 +138,14 @@ type PostureInput =
 /** Seconds in the state now. */
 type Held = { time: number };
 
+type PostureStateProps = { name: Posture; held: Held };
+
 /** One state of the head: still, a gesture, or rising out of a crouch. Any may be cut off by a gesture of its own, or let go. */
 class PostureState extends State<Posture, PostureInput> {
     readonly to: readonly Posture[] = ['still', ...GESTURES, 'rising'];
     override on: Handlers<Posture, PostureInput>;
 
-    constructor(private readonly props: { name: Posture; held: Held }) {
+    constructor(private readonly props: PostureStateProps) {
         super();
         const { name, held } = props;
         this.on = {
@@ -164,10 +166,16 @@ class PostureState extends State<Posture, PostureInput> {
     }
 }
 
+type PostureMachineProps = { held: Held };
+
 /** The posture of the head, as a machine. */
 class PostureMachine extends StateMachine<Posture, PostureInput> {
-    constructor(held: Held) {
-        super({ id: 'posture', initial: 'still', states: statesOf<Posture, PostureState>(['still', ...GESTURES, 'rising'], (name) => new PostureState({ name, held })) });
+    constructor(props: PostureMachineProps) {
+        super({
+            id: 'posture',
+            initial: 'still',
+            states: statesOf<Posture, PostureState>(['still', ...GESTURES, 'rising'], (name) => new PostureState({ name, held: props.held }))
+        });
     }
 }
 
@@ -183,7 +191,7 @@ export class HeadActor {
     private readonly held = { time: 0 };
 
     constructor() {
-        this.machine = new PostureMachine(this.held);
+        this.machine = new PostureMachine({ held: this.held });
         this.machine.start();
     }
 

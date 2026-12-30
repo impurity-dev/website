@@ -253,7 +253,6 @@ export class CityRealm
         this.scene = scene;
 
         this.parts = buildCityParts({
-            own: this.own,
             scene,
             shaders,
             voxels,
@@ -267,6 +266,7 @@ export class CityRealm
             ways: this.ways,
             construction: this.construction
         });
+        for (const part of this.parts.owned) this.own(part);
         this.standing.start();
         this.parts.citadel.setNecropolis(false);
         this.ownSubscriber(() => void this.standing.stop());

@@ -1,8 +1,18 @@
 import { audioRepository } from '#lib/_test/repositories';
+import { WindowService } from '#lib/core/runtime/window-service';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AudioEngine, AudioParts } from './engine';
 import { soundMood } from '#lib/kit/audio/mixer/mood';
 import { STEPS_PER_BAR, stepSeconds } from '#lib/kit/audio/synth/groove';
+
+/** A page that makes the one audio context a test hands it. */
+class ContextWindow extends WindowService {
+    constructor(private readonly made: AudioContext) {
+        super();
+    }
+
+    override audioContext = () => this.made;
+}
 
 const grooveStep = vi.fn();
 vi.mock('#lib/kit/audio/synth/synth', () => ({
@@ -27,7 +37,7 @@ const playable = () => {
     const context = { currentTime: 0, state: 'running', close: vi.fn() };
     const engine = new AudioEngine({
         repository: audioRepository(),
-        createContext: () => context as unknown as AudioContext
+        window: new ContextWindow(context as unknown as AudioContext)
     });
     const play = (seconds: number) => {
         for (let t = 0; t < seconds; t += 0.2) {
@@ -82,7 +92,7 @@ describe('the turn', () => {
         const context = { currentTime: 0, state: 'running', close: vi.fn() };
         const engine = new AudioEngine({
             repository: audioRepository(),
-            createContext: () => context as unknown as AudioContext
+            window: new ContextWindow(context as unknown as AudioContext)
         });
         const play = (seconds: number) => {
             for (let t = 0; t < seconds; t += 0.1) {
@@ -114,7 +124,7 @@ describe('the turn', () => {
 
 describe('AudioEngine without audio', () => {
     it('does nothing, safely, before it is started or without audio support', () => {
-        const engine = new AudioEngine({ repository: audioRepository() });
+        const engine = new AudioEngine({ repository: audioRepository(), window: new WindowService() });
         engine.play('key');
         engine.setMood(soundMood(undefined));
         engine.start();
@@ -123,7 +133,7 @@ describe('AudioEngine without audio', () => {
     });
 
     it('remembers settings and keeps the volume in range', () => {
-        const engine = new AudioEngine({ repository: audioRepository() });
+        const engine = new AudioEngine({ repository: audioRepository(), window: new WindowService() });
         engine.configure({ volume: 7, muted: true });
         expect(engine.config).toEqual({ volume: 1, muted: true });
     });
@@ -136,7 +146,7 @@ describe('the parts of a run', () => {
         const context = { currentTime: 0, state: 'running', close: vi.fn(), destination: {} };
         const engine = new AudioEngine({
             repository: audioRepository(),
-            createContext: () => context as unknown as AudioContext,
+            window: new ContextWindow(context as unknown as AudioContext),
             parts: Object.assign(new AudioParts(), { session })
         });
         engine.start();

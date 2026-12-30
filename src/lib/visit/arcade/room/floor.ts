@@ -104,13 +104,15 @@ class Notes implements Progress {
 
 const LESSON_STATES: Lessoned[] = [...LESSON_IDS, 'done'];
 
+type LessonStateProps = { id: Lessoned; floor: ArcadeFloor };
+
 /** The lesson on offer (or `done`): the attendant names it, and its puzzle follows the room. */
 class LessonState extends State<Lessoned, Check> {
     readonly to: readonly Lessoned[];
     override readonly child: Part | undefined;
     override on: Handlers<Lessoned, Check>;
 
-    constructor(private readonly props: { id: Lessoned; floor: ArcadeFloor }) {
+    constructor(private readonly props: LessonStateProps) {
         super();
         const { id, floor } = props;
         this.to = LESSON_STATES.filter((other) => other !== id);
@@ -125,9 +127,11 @@ class LessonState extends State<Lessoned, Check> {
     }
 }
 
+type LessonsMachineProps = { floor: ArcadeFloor };
+
 /** Which lesson the attendant has on offer. */
 class LessonsMachine extends StateMachine<Lessoned, Check> {
-    constructor(props: { floor: ArcadeFloor }) {
+    constructor(props: LessonsMachineProps) {
         const { floor } = props;
         super({ id: 'lessons', initial: 'look', states: statesOf(LESSON_STATES, (id) => new LessonState({ id, floor })) });
     }

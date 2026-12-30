@@ -1,3 +1,4 @@
+import { FnWork } from '#lib/_test/load-work';
 import { describe, expect, it } from 'vitest';
 import { LoadableMachine } from './loadable';
 import { LoadableState } from './loadable-state';
@@ -16,8 +17,8 @@ class Done extends State<S, E, P, 'done'> {
 }
 
 const make = () => {
-    const a = new LoadableMachine<number>({ id: 'a', run: async () => 1 });
-    const b = new LoadableMachine<string>({ id: 'b', run: async () => 'x' });
+    const a = new LoadableMachine<number>({ work: new FnWork({ id: 'a', run: async () => 1 }) });
+    const b = new LoadableMachine<string>({ work: new FnWork({ id: 'b', run: async () => 'x' }) });
     class Loading extends LoadableState<S, E, P, 'loading', 'done', { a: typeof a; b: typeof b }> {
         readonly to = ['done'] as const;
         readonly next = 'done' as const;
@@ -56,8 +57,8 @@ describe('LoadableState', () => {
     });
 
     it('goes on with what is in when patience runs out', async () => {
-        const slow = new LoadableMachine<string>({ id: 'b', run: () => new Promise<string>(() => {}) });
-        const a = new LoadableMachine<number>({ id: 'a', run: async () => 1 });
+        const slow = new LoadableMachine<string>({ work: new FnWork({ id: 'b', run: () => new Promise<string>(() => {}) }) });
+        const a = new LoadableMachine<number>({ work: new FnWork({ id: 'a', run: async () => 1 }) });
         class Loading extends LoadableState<S, E, P, 'loading', 'done', { a: typeof a; b: typeof slow }> {
             readonly to = ['done'] as const;
             readonly next = 'done' as const;
@@ -77,8 +78,8 @@ describe('LoadableState', () => {
     });
 
     it('goes on past a failed load, with what did load', async () => {
-        const a = new LoadableMachine<number>({ id: 'a', run: async () => 1 });
-        const bad = new LoadableMachine<string>({ id: 'b', run: async () => Promise.reject(new Error('no')) });
+        const a = new LoadableMachine<number>({ work: new FnWork({ id: 'a', run: async () => 1 }) });
+        const bad = new LoadableMachine<string>({ work: new FnWork({ id: 'b', run: async () => Promise.reject(new Error('no')) }) });
         class Loading extends LoadableState<S, E, P, 'loading', 'done', { a: typeof a; b: typeof bad }> {
             readonly to = ['done'] as const;
             readonly next = 'done' as const;
@@ -95,8 +96,8 @@ describe('LoadableState', () => {
     });
 
     it('also warms what a later state will want, without waiting on it', async () => {
-        const warm = new LoadableMachine<number>({ id: 'w', run: async () => 9 });
-        const a = new LoadableMachine<number>({ id: 'a', run: async () => 1 });
+        const warm = new LoadableMachine<number>({ work: new FnWork({ id: 'w', run: async () => 9 }) });
+        const a = new LoadableMachine<number>({ work: new FnWork({ id: 'a', run: async () => 1 }) });
         class Loading extends LoadableState<S, E, P, 'loading', 'done', { a: typeof a }> {
             readonly to = ['done'] as const;
             readonly next = 'done' as const;
@@ -118,7 +119,7 @@ describe('LoadableState', () => {
             readonly next = 'done' as const;
             readonly loads = {};
             constructor() {
-                super({ other: () => 'done' as const });
+                super({ also: { other: () => 'done' as const } });
             }
         }
         const done = new Done();

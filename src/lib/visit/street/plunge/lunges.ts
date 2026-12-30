@@ -5,7 +5,7 @@
  * (`stops`, `lands`, `attacks`, `done`), so the pack asks it and never looks at what it is. Pure: where each one is, nothing more.
  */
 import type { Vec3Tuple } from '#lib/engine/math/math';
-import { DROP, ENTER, leapOf, PACK, POUNCE, RUSH, slideDistance, THROWN } from './encounters';
+import { CLIMB, climbedAt, DROP, ENTER, leapOf, PACK, POUNCE, RUSH, THROWN } from './encounters';
 
 /** One of them as the pack places it: where, which way, how far it has run, how torn, how hard its tentacles whip. */
 export type Chaser = {
@@ -16,6 +16,8 @@ export type Chaser = {
     glitch: number;
     /** How hard its tentacles whip at you, 0 (as it runs) to 1 (a fight coming for you). */
     whip?: number;
+    /** Riding something that is not the ground (the wrecked car): not pushed from you, and not dropped over ground that has fallen. */
+    carried?: boolean;
 };
 
 /** What every lunge is told of you: where your feet are, and the way you run. */
@@ -32,7 +34,8 @@ export class Aim {
     readonly ux: number;
     readonly uz: number;
 
-    constructor({ from, to }: AimProps) {
+    constructor(props: AimProps) {
+        const { from, to } = props;
         [this.dx, this.dz] = [to[0] - from[0], to[2] - from[2]];
         this.far = Math.hypot(this.dx, this.dz) || 1;
         [this.ux, this.uz] = [this.dx / this.far, this.dz / this.far];
@@ -91,10 +94,15 @@ export abstract class Lunge {
     }
 }
 
+type ChargeProps = { out?: number };
+
 /** Coming at you out of the pack, or charging from `out` along your way (ahead: positive, behind: negative). */
 abstract class Charge extends Lunge {
-    constructor(readonly out?: number) {
+    readonly out?: number;
+
+    constructor(props: ChargeProps = {}) {
         super();
+        this.out = props.out;
     }
 
     /** How near your feet it ends. */
@@ -158,7 +166,7 @@ export class Rush extends Charge {
     }
 
     override struck(): Lunge {
-        return new Thrown(this.out);
+        return new Thrown({ out: this.out });
     }
 }
 
@@ -186,18 +194,34 @@ export class Thrown extends Charge {
     }
 }
 
-/** Sliding back and forth along the aisle of the wrecked car behind you, into your reach and out. */
-export class Slide extends Lunge {
-    override readonly stops = false;
+/** It comes up over the wrecked car's back end, out of the dark below it, and along the aisle to your reach. */
+export class Climb extends Charge {
+    protected readonly short = CLIMB.short;
+    protected progress() {
+        return climbedAt(this.t);
+    }
+    /** Below the floor as it starts, up through it as it comes. */
+    protected arc(k: number) {
+        return -CLIMB.depth * (1 - k) ** 2;
+    }
+}
 
-    place(chaser: Chaser, { you }: Runner): Chaser {
-        const aim = new Aim({ from: you, to: chaser.at });
-        return {
-            at: [you[0] + aim.ux * slideDistance(this.t), you[1], you[2] + aim.uz * slideDistance(this.t)],
-            facing: [-aim.ux, -aim.uz],
-            walked: this.t * PACK.speed,
-            glitch: POUNCE.torn
-        };
+type RideProps = { at: Vec3Tuple };
+
+/** Riding the wrecked car as it falls away behind you: wherever the car puts it, until the car is gone. */
+export class Ride extends Lunge {
+    override readonly stops = false;
+    override readonly attacks = false;
+
+    at: Vec3Tuple;
+
+    constructor(props: RideProps) {
+        super();
+        this.at = props.at;
+    }
+
+    place(chaser: Chaser): Chaser {
+        return { at: this.at, facing: [-1, 0], walked: 0, glitch: Math.max(chaser.glitch, POUNCE.torn), whip: 0.6, carried: true };
     }
 }
 
@@ -211,8 +235,9 @@ export class Block extends Lunge {
     /** How far beyond it it sets out. */
     private readonly back: number;
 
-    constructor({ spot, back }: BlockProps) {
+    constructor(props: BlockProps) {
         super();
+        const { spot, back } = props;
         [this.spot, this.back] = [spot, back];
     }
 
@@ -229,12 +254,17 @@ export class Block extends Lunge {
     }
 }
 
+type PerchProps = { from: Vec3Tuple };
+
 /** On its ledge at `from`, crouched, out of the pack, until it is let go. */
 export class Perch extends Lunge {
     override readonly attacks: boolean = false;
 
-    constructor(protected readonly from: Vec3Tuple) {
+    protected readonly from: Vec3Tuple;
+
+    constructor(props: PerchProps) {
         super();
+        this.from = props.from;
     }
 
     override get perched() {
@@ -242,7 +272,7 @@ export class Perch extends Lunge {
     }
 
     override released(): Lunge | undefined {
-        return new Drop(this.from);
+        return new Drop({ from: this.from });
     }
 
     place(chaser: Chaser): Chaser {

@@ -8,7 +8,7 @@ import { Row } from './row';
 const spec = (s0: number, seed: number): Building => ({ side: 1, s0, s1: s0 + 15, storeys: 4, depth: 12, seed, style: styleOf(rng(seed), 4) });
 const buildings = [spec(0, 1), spec(15, 2), spec(30, 3)];
 const row = () => {
-    const made = new Row({ buildings, face: () => 10, lampBack: 2 });
+    const made = new Row({ buildings, faces: { plus: 10, minus: 10 }, lampBack: 2 });
     made.place(at([0, 0, 0]));
     return made;
 };

@@ -32,7 +32,7 @@ import type { RealmTheme } from '#lib/engine/scene/realm';
 import { CITY_HOLOGRAMS } from '#lib/visit/city/metropolis/look/city-holograms';
 import { waterfrontCubes } from '#lib/visit/city/metropolis/skyline/waterfront';
 import { circuitCubes } from './circuits';
-import { Holograms } from '#lib/engine/effects/surface/holograms';
+import { HologramBatch } from '#lib/engine/effects/surface/hologram-batch';
 import { Beam } from '#lib/engine/effects/light/beam';
 import { SEARCHLIGHTS } from '#lib/visit/city/metropolis/weather/searchlights';
 import { MoverSwarm } from '#lib/engine/voxels/figures/movers';
@@ -57,7 +57,6 @@ export const SEA = { spacing: 3, size: 290 } as const;
 export type CityParts = ReturnType<typeof buildCityParts>;
 
 export type CityPartsProps = {
-    own: <T extends { dispose(): void }>(part: T) => T;
     scene: SceneContext;
     shaders: ShaderLibrary;
     voxels: VoxelFactory;
@@ -72,8 +71,16 @@ export type CityPartsProps = {
     construction: Construction;
 };
 
+type Disposable = { dispose(): void };
+
 export const buildCityParts = (props: CityPartsProps) => {
-    const { scene, shaders, voxels, random, engine, districts, stone, built, eyes, turn, ways, construction, own } = props;
+    const { scene, shaders, voxels, random, engine, districts, stone, built, eyes, turn, ways, construction } = props;
+    /** What it makes and the city is to let go, in the order made. */
+    const owned: Disposable[] = [];
+    const own = <T extends Disposable>(part: T): T => {
+        owned.push(part);
+        return part;
+    };
     const citadel = new Citadel({ scene, shaders, voxels: stone });
     const ocean = new Ocean({
         scene,
@@ -311,7 +318,7 @@ export const buildCityParts = (props: CityPartsProps) => {
         view: eyes
     });
 
-    const holograms = new Holograms({
+    const holograms = new HologramBatch({
         scene,
         shaders,
         name: 'city-holograms',
@@ -349,6 +356,7 @@ export const buildCityParts = (props: CityPartsProps) => {
     ])
         own(part);
     return {
+        owned,
         latticeCubes,
         citadel,
         ocean,

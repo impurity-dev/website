@@ -1,4 +1,6 @@
 import { flushSync } from 'svelte';
+import { PromptHelp, type Completion } from '#lib/kit/shell/hints';
+import type { Hint } from '#lib/kit/shell/hints';
 import { describe, expect, it, vi } from 'vitest';
 import { press, screens } from '#lib/_test/mount';
 import TerminalView from './TerminalView.svelte';
@@ -9,8 +11,27 @@ const { show } = screens();
 const THEME = { id: 't', name: 't', background: '#000', foreground: '#0f0', input: '#fff', prompt: '#0ff', error: '#f00' };
 const line = (id: number, type: Line['type'], text: string): Line => ({ id, type, text });
 
+/** A prompt whose completing and suggesting a test says. */
+class FakeHelp extends PromptHelp {
+    constructor(private readonly fakes: { complete?: (line: string) => Completion; hint?: (line: string) => Hint }) {
+        super({ commands: {} });
+    }
+
+    protected paths(partial: string): Completion {
+        return { line: partial, options: [] };
+    }
+
+    override complete(line: string): Completion {
+        return this.fakes.complete?.(line) ?? super.complete(line);
+    }
+
+    override hint(line: string): Hint {
+        return this.fakes.hint?.(line) ?? { ghost: '', about: undefined, options: [] };
+    }
+}
+
 /** A terminal with what it needs, `input` kept where the test can read and set it. */
-const mountTerminal = (over: Record<string, unknown> = {}) => {
+const mountTerminal = ({ complete, hint, ...over }: Record<string, unknown> & { complete?: (line: string) => Completion; hint?: (line: string) => Hint } = {}) => {
     const state = $state({ input: '' });
     const props = {
         lines: [] as Line[],
@@ -22,7 +43,7 @@ const mountTerminal = (over: Record<string, unknown> = {}) => {
         theme: THEME,
         accent: '#0f8',
         history: [] as string[],
-        complete: vi.fn((l: string) => ({ line: l, options: [] as string[] })),
+        assist: new FakeHelp({ complete, hint }),
         onenter: vi.fn(),
         onoptions: vi.fn(),
         get input() {

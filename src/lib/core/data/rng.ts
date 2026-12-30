@@ -19,3 +19,22 @@ export const hashString = (text: string) => {
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
     return h >>> 0;
 };
+
+/** Where a thing gets its draws, 0 to 1: a `Dice` in a visit or a test (the same numbers for the same seed), `UNSEEDED` when nothing is held to one. */
+export type Draws = { next: () => number };
+
+export type DiceProps = { seed: number };
+
+/** Seeded draws: `new Dice({ seed })`. */
+export class Dice implements Draws {
+    private readonly draw: () => number;
+
+    constructor(props: DiceProps) {
+        this.draw = rng(props.seed);
+    }
+
+    next = () => this.draw();
+}
+
+/** Unseeded draws, for what is not held to a seed. */
+export const UNSEEDED: Draws = { next: () => Math.random() };

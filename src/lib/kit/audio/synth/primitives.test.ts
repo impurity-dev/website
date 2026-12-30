@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { Dice } from '#lib/core/data/rng';
 import { fakeAudio } from '#lib/_test/audio-context';
-import { seededRandom } from '#lib/_test/random';
 import { filterNode, gainNode, pannerNode, Primitives } from './primitives';
 import type { ScoreEvent } from '#lib/kit/audio/beds/score';
 
 const make = () => {
     const audio = fakeAudio();
-    const primitives = new Primitives({ context: audio.context, effects: audio.node, details: audio.node, reverb: audio.node, noise: audio.buffer, random: seededRandom(2) });
+    const primitives = new Primitives({ context: audio.context, effects: audio.node, details: audio.node, reverb: audio.node, noise: audio.buffer, dice: new Dice({ seed: 2 }) });
     return { ...audio, primitives };
 };
 const starts = (calls: { name: string; args: unknown[] }[]) => calls.filter((c) => c.name.endsWith('.start')).map((c) => c.args[0] as number);

@@ -29,7 +29,7 @@ const testVisitScope = (overrides: (scope: Scope) => void = () => {}) => {
         WATCHER,
         (s) =>
             new Watcher({
-                random: () => 0.5,
+                dice: { next: () => 0.5 },
                 repository: watcherRepository(),
                 settings: s.get(SETTINGS)
             })

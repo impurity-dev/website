@@ -66,6 +66,11 @@ export class Story {
     private fumbled = 0;
     /** Whether the chase's legs run against a clock (not under reduced motion). */
     private isClocked = true;
+
+    /** Whether the chase's legs run against a clock, read by what it hands itself to. */
+    get clocked() {
+        return this.isClocked;
+    }
     /** How fast the world runs now (`PACE`): slowed while you choose a way, and up the falling train. */
     rate = 1;
     private catches = 0;
@@ -85,7 +90,7 @@ export class Story {
 
     constructor(props: StoryProps = {}) {
         this.husks = new Processes();
-        this.pursuit = new Pursuit({ emit: this.emit, clocked: () => this.isClocked });
+        this.pursuit = new Pursuit({ emit: this.emit, story: this });
         const explorers = props.explorers ?? createExplorer;
         this.street = explorers({
             def: STREET,
@@ -103,7 +108,7 @@ export class Story {
         });
         this.steps = new StoryMachine({ story: this, inside: { roam: this.street, arcade: this.arcade } });
 
-        this.tips = new Tips({ snapshot: this.snapshot, set: this.set });
+        this.tips = new Tips({ story: this, set: this.set });
         this.chase = (props.chases ?? new Chases()).start({
             host: {
                 snapshot: this.snapshot,
@@ -124,6 +129,11 @@ export class Story {
     }
 
     snapshot = () => this.state;
+
+    /** The snapshot now, as a value (what `Tips` reads). */
+    get current() {
+        return this.state;
+    }
 
     /** The opening is playing. */
     get active() {

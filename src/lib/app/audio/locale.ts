@@ -29,11 +29,13 @@ const OF_MOOD = (mood: Atmosphere, where?: Where): LocaleState | undefined => {
     return undefined;
 };
 
+type LocalePlaceStateProps = { here: LocaleState };
+
 /** Standing in one place of the ear's map: moves on when told of another. */
 class LocalePlaceState extends State<LocaleState, LocaleEvent> {
     readonly to = LOCALE_STATES;
 
-    constructor(private readonly here: LocaleState) {
+    constructor(private readonly props: LocalePlaceStateProps) {
         super();
     }
 
@@ -41,15 +43,15 @@ class LocalePlaceState extends State<LocaleState, LocaleEvent> {
         stood: ({ place, station }: Extract<LocaleEvent, { type: 'stood' }>) => {
             if (place === 'arcade') return 'quiet';
             // the hunted city's own ground (the causeway's stations) stays the city's
-            if (this.here === 'city' && typeof station !== 'string' && place !== 'safehouse') return;
+            if (this.props.here === 'city' && typeof station !== 'string' && place !== 'safehouse') return;
             const to = localeOf(place, station);
-            return to === this.here ? undefined : to;
+            return to === this.props.here ? undefined : to;
         },
         // the city's ground, from the first waypoint of it: its own bed, whatever the mood was
-        ward: () => (this.here === 'city' ? undefined : 'city'),
+        ward: () => (this.props.here === 'city' ? undefined : 'city'),
         mood: ({ mood, where }: Extract<LocaleEvent, { type: 'mood' }>) => {
-            const to = OF_MOOD(mood, where) ?? (this.here === 'quiet' ? 'street' : undefined);
-            return to === this.here ? undefined : to;
+            const to = OF_MOOD(mood, where) ?? (this.props.here === 'quiet' ? 'street' : undefined);
+            return to === this.props.here ? undefined : to;
         }
     };
 }
@@ -60,7 +62,7 @@ export class LocaleMachine extends StateMachine<LocaleState, LocaleEvent> {
         super({
             id: 'locale',
             initial: 'quiet',
-            states: statesOf(LOCALE_STATES, (s) => new LocalePlaceState(s))
+            states: statesOf(LOCALE_STATES, (s) => new LocalePlaceState({ here: s }))
         });
     }
 }

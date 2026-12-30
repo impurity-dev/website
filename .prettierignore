@@ -14,3 +14,4 @@ bun.lockb
 /.stryker-tmp/
 stryker-setup-*.js
 /.husky/_/
+eslint-suppressions.json

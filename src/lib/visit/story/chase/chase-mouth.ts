@@ -47,21 +47,21 @@ type MouthBody = { pursuit: Pursuit };
 const others = (not: MouthPhase): readonly MouthPhase[] =>
     (['shut', 'opening', 'gnashing', 'gaining', 'lookback', 'hidden', 'returning', 'gone'] as const).filter((p) => p !== not);
 
+type MouthStateProps = MouthBody & {
+    phase: MouthPhase;
+    /** What a hit and a win do to the phase. */
+    hit?: MouthPhase;
+    won?: MouthPhase;
+    /** What time does to it: moves it on, or nothing. */
+    tick?: (pursuit: Pursuit, dt: number) => MouthPhase | undefined;
+};
+
 /** One phase of it: what a beat does to it, and what a hit and a win do, are the same everywhere. */
 class MouthState extends State<MouthPhase, MouthEvent> {
     readonly to: readonly MouthPhase[];
     override on: Handlers<MouthPhase, MouthEvent>;
 
-    constructor(
-        private readonly props: MouthBody & {
-            phase: MouthPhase;
-            /** What a hit and a win do to the phase. */
-            hit?: MouthPhase;
-            won?: MouthPhase;
-            /** What time does to it: moves it on, or nothing. */
-            tick?: (pursuit: Pursuit, dt: number) => MouthPhase | undefined;
-        }
-    ) {
+    constructor(private readonly props: MouthStateProps) {
         super();
         const { pursuit, phase, hit, won, tick } = props;
         this.to = others(phase);
@@ -78,8 +78,10 @@ class MouthState extends State<MouthPhase, MouthEvent> {
     }
 }
 
+type MouthMachineProps = MouthBody;
+
 class MouthMachine extends StateMachine<MouthPhase, MouthEvent> {
-    constructor(props: MouthBody) {
+    constructor(props: MouthMachineProps) {
         const s = (phase: MouthPhase, more: Omit<ConstructorParameters<typeof MouthState>[0], 'pursuit' | 'phase'> = {}) =>
             new MouthState({ pursuit: props.pursuit, phase, ...more });
         super({
@@ -102,8 +104,8 @@ class MouthMachine extends StateMachine<MouthPhase, MouthEvent> {
 export type PursuitProps = {
     /** Tells the world what the mouth does. */
     emit: (fact: StoryFact) => void;
-    /** Whether anything runs against a clock (not under reduced motion). */
-    clocked: () => boolean;
+    /** The story: whether anything runs against a clock (not under reduced motion). */
+    story: { readonly clocked: boolean };
 };
 
 export class Pursuit {
@@ -136,7 +138,7 @@ export class Pursuit {
     arrive = (beat: string, now: MouthPhase): MouthPhase | undefined => {
         this.beat = beat;
         const next = phaseOf(beat, now);
-        if (next === 'lookback' && !this.props.clocked()) return now === 'hidden' ? undefined : 'hidden';
+        if (next === 'lookback' && !this.props.story.clocked) return now === 'hidden' ? undefined : 'hidden';
         return next === now ? undefined : next;
     };
 
@@ -150,7 +152,7 @@ export class Pursuit {
 
     /** Time passes (the wall's seconds): the run closes it, and the look back at the turn plays. */
     tick = (dt: number) => {
-        if (!this.props.clocked()) return;
+        if (!this.props.story.clocked) return;
         const before = this.gap;
         this.machine.send({ type: 'tick', dt });
         if (this.gap !== before) this.tell();
@@ -181,7 +183,7 @@ export class Pursuit {
             type: 'pursued',
             phase,
             gap: this.gap,
-            closing: this.props.clocked() ? (({ gnashing: GAP.closing, gaining: GAP.closing * GAP.rush } as Partial<Record<MouthPhase, number>>)[phase] ?? 0) : 0,
+            closing: this.props.story.clocked ? (({ gnashing: GAP.closing, gaining: GAP.closing * GAP.rush } as Partial<Record<MouthPhase, number>>)[phase] ?? 0) : 0,
             shown: drawn,
             running: this.beat.startsWith('chase')
         };

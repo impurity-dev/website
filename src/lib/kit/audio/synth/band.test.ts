@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { Dice } from '#lib/core/data/rng';
 import { fakeAudio } from '#lib/_test/audio-context';
-import { seededRandom } from '#lib/_test/random';
 import { Band } from './band';
 import type { GrooveEvent } from './groove';
 import { Mixer } from '#lib/kit/audio/mixer/mixer';
@@ -35,8 +35,8 @@ const EVENTS: GrooveEvent[] = [
 
 const make = () => {
     const audio = fakeAudio();
-    const mixer = new Mixer({ context: audio.context, out: audio.node, hall: audio.node, random: seededRandom(1) });
-    return { ...audio, band: new Band({ context: audio.context, mixer, noise: audio.buffer, random: seededRandom(3) }) };
+    const mixer = new Mixer({ context: audio.context, out: audio.node, hall: audio.node, dice: new Dice({ seed: 1 }) });
+    return { ...audio, band: new Band({ context: audio.context, mixer, noise: audio.buffer, dice: new Dice({ seed: 3 }) }) };
 };
 
 describe('Band', () => {

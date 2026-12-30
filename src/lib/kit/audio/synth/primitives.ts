@@ -3,6 +3,7 @@
  * sound of the score, each a few Web Audio nodes that play once and are let go. Effects
  * (`effects.ts`) are written in these.
  */
+import type { Draws } from '#lib/core/data/rng';
 import { pitch, type ScoreEvent } from '#lib/kit/audio/beds/score';
 
 /** Seconds of the dive's rush before its light (`FLASH` in `visit/breakin/dive.ts`). */
@@ -43,14 +44,14 @@ export type PrimitivesProps = {
     reverb: AudioNode;
     /** Looping white noise. */
     noise: AudioBuffer;
-    random: () => number;
+    dice: Draws;
 };
 
 export class Primitives {
     constructor(private readonly props: PrimitivesProps) {}
 
     /** A number from the seeded random: effects draw on it so a test hears the same thing twice. */
-    readonly random = () => this.props.random();
+    readonly random = () => this.props.dice.next();
 
     /** A tone with a quick rise and an exponential fall, optionally sliding in pitch. */
     readonly tone = (o: {

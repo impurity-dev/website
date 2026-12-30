@@ -18,7 +18,7 @@ import type { VoxelFactory } from '#lib/engine/voxels/lattice/factory';
 import { streetCubes, type StreetCubes } from './cubes';
 import { bendAt } from '#lib/visit/street/ways/line';
 import type { CrewWho } from '#lib/visit/street/crew/crew';
-import { arcadeDoors, paneMatrices, trainPanes } from '#lib/visit/street/fx/street-glass';
+import { arcadeDoors, glassShards, paneMatrices, trainPanes } from '#lib/visit/street/fx/street-glass';
 import { passengerStances } from '#lib/visit/street/folk/passengers';
 import { Crowd } from '#lib/visit/street/folk/crowd';
 import { Pack } from '#lib/visit/street/plunge/pack';
@@ -46,13 +46,13 @@ import { LONG_AGO, hole, landedOnSecond, quietAt, since, SHUTTER, SPAN, streetLi
 import { type Husk } from '#lib/visit/street/town/processes';
 import { burstAt, mouthSeen } from '#lib/visit/street/plunge/mouth';
 import { QUARTER, shotengaiRoof, inRow, rowRoof } from '#lib/visit/street/town/quarter';
-import { CARRIAGE, ROCK, rockAt, trainBuiltAt, tunnelLightAt, YOUR_DOOR } from '#lib/visit/street/ways/train';
+import { CARRIAGE, ROCK, rockAt, trainBuiltAt, tunnelLightAt, YOUR_DOOR, RIDERS, type AisleStage } from '#lib/visit/street/ways/train';
 import { attackCompanions, fallingBodies, fallingDebris, legAt, riftAt, type Outcome } from '#lib/visit/street/fx/fall';
 import { friendlyAt } from '#lib/visit/street/plunge/plunge';
 import { stages } from '#lib/visit/street/plunge/plunge-stages';
 import { riftForm, riftOpen } from '#lib/visit/street/fx/rift';
-import { standAt } from '#lib/visit/street/buildings/stands';
-import { ARCADE, FLOOR, HALF, SIGNS, LOOK_BACK, STALL_STEAM, CAFE_STEAM, CUP_STEAM, STOP, streetPoint, TRAIN_FLOOR, TrainRun, WRECK } from './street';
+import { onFallingCar, standAt } from '#lib/visit/street/buildings/stands';
+import { ARCADE, FLOOR, HALF, SIGNS, STALL_STEAM, CAFE_STEAM, CUP_STEAM, STOP, streetPoint, TRAIN_FLOOR, TrainRun, WRECK } from './street';
 import type { Settings } from '#lib/core/runtime/settings';
 import { Ease } from '#lib/visit/street/entity/timers';
 
@@ -127,8 +127,8 @@ export class StreetSet extends Lifecycle {
     readonly looks: Looks;
     /** What has happened to it in the opening, and how far each has got on screen (0..1). */
     private marks: Marks = marksAt(undefined);
-    private readonly shut = new Ease(MARKING);
-    private readonly watched = new Ease(MARKING);
+    private readonly shut = new Ease({ seconds: MARKING });
+    private readonly watched = new Ease({ seconds: MARKING });
     /** Where the opening is, and how the world looks: what the city coming alive follows. */
     at: string | undefined;
     private turned: Mood = 'angry';
@@ -187,7 +187,7 @@ export class StreetSet extends Lifecycle {
         this.folk = new Crowd();
         this.whiff = new Whiff();
         this.pack = new Pack();
-        this.train = new TrainRun();
+        this.train = new TrainRun({ calm: props.settings.reducedMotion });
         const { scene, shaders, voxels, cubes } = props;
         this.cubes = cubes;
         this.steadyLight = props.settings.reducedMotion;
@@ -195,7 +195,6 @@ export class StreetSet extends Lifecycle {
         this.fightFx = new FightFx({ pack: this.pack, steady: this.steadyLight, takes: { begin: this.take } });
         this.people = new StreetPeople({ host: this });
         this.parts = buildStreetParts({
-            own: this.own,
             scene,
             shaders,
             voxels,
@@ -213,10 +212,11 @@ export class StreetSet extends Lifecycle {
             townAds: this.townAds,
             panes: this.panes,
             steadyLight: this.steadyLight,
-            chaserStances: () => this.people.chaserStances()
+            people: this.people
         });
+        for (const part of this.parts.owned) this.own(part);
         this.parts.crew.cleared = (slot, who) => this.fightFx.clear(slot, who);
-        this.thrown = new Thrown({ movers: this.parts.hurlMovers, swarm: this.parts.hurls, throwing: this.fightFx.throwing, shown: () => this.shown });
+        this.thrown = new Thrown({ movers: this.parts.hurlMovers, swarm: this.parts.hurls, throwing: this.fightFx.throwing, street: this });
     }
 
     /** A body the shot has hit begins to dissolve, as its own cubes were drawn. */
@@ -294,7 +294,7 @@ export class StreetSet extends Lifecycle {
         const { run, offset } = this.train;
         const yours = run === 'riding' || run === 'standing' || run === 'departing';
         this.parts.passengers.skin.setActive(this.shown && yours);
-        this.parts.glass.setActive(this.shown && run !== 'wrecking' && offset !== undefined);
+        this.parts.glass.setActive(this.shown && offset !== undefined && (run !== 'wrecking' || this.train.left === undefined));
         // the town and its cars are laid down ahead of you as you ride into them
         const front = run === 'riding' && offset !== undefined ? CARRIAGE[0] + offset - STOP : undefined;
         this.parts.approach.setFront(front);
@@ -302,7 +302,7 @@ export class StreetSet extends Lifecycle {
         this.parts.passengers.skin.setTrain(offset === undefined ? undefined : -offset);
         const light = this.tunnelLight();
         this.parts.passengers.skin.setTunnel(light);
-        this.parts.glass.place(paneMatrices(this.panes, offset, this.building, this.train.doors, this.paneData), light === undefined ? 1 : 0.06 + 1.6 * light);
+        this.parts.glass.place(paneMatrices(this.panes, offset, this.building, this.train.doors, this.paneData, this.train.glass), light === undefined ? 1 : 0.06 + 1.6 * light);
         const rocking = run === 'riding' && !this.steadyLight ? rockAt(this.train.clock).side : 0;
         this.parts.passengers.update(dt, passengerStances(STREET_FRAME, this.idle(), rocking / ROCK.side));
         this.parts.glass.update(dt);
@@ -425,14 +425,8 @@ export class StreetSet extends Lifecycle {
     sight = () => {
         const maw = this.shown && !quietAt(this.at, this.pit) ? mouthSeen(this.at, this.at === 'chase5' ? this.pit! : this.momentClock.seconds) : undefined;
         if (maw) return { at: streetPoint(maw.at[2], maw.at[0], maw.at[1]), left: maw.left, t: maw.t, maw: true };
-        // off the wrecked car's end: look back at it going
-        const { left, slid } = this.train;
-        if (left !== undefined && left < LOOK_BACK)
-            return {
-                at: streetPoint(RAIL.s, WRECK.pivot + slid[0] - 6, TRAIN_FLOOR + slid[1] + 3),
-                left: LOOK_BACK - left,
-                t: left
-            };
+        // in the wreck: the car's end going over, then the car falling away behind you
+        if (this.train.looking) return this.train.looking;
         // the first legs run with the eyes ahead: what happens is seen, but the head is not flicked to it
         const on = STEADY_LEGS.includes(this.at ?? '') ? undefined : this.moment;
         return on && { at: focusOf(on.spectacle, on.t), left: on.spectacle.seconds - on.t, t: on.t };
@@ -442,11 +436,23 @@ export class StreetSet extends Lifecycle {
     strain = (lost: number) => void (this.strained = lost);
     private strained = 0;
 
-    /** You land on the falling car's roof: it gives way, and the car slides back. */
+    /** You leap onto the flat car's glass roof: the one that follows pounces after a moment. */
+    landOn = () => this.train.land();
+
+    /** The glass gives way under you: you drop into the car, and when you are up it slides back. */
     board = () => this.train.board();
 
     /** You leap off the wrecked car's back end: the eyes look back at it (`sight`). */
     leaveCar = () => this.train.leave();
+
+    /** Where the pack ride the car while it falls away behind you, as the head looks back at it (nothing: they do not). */
+    carRiders = (): Vec3Tuple[] | undefined =>
+        this.train.riding
+            ? RIDERS.spots.map(({ along, side }) => onFallingCar(streetPoint(RAIL.s + side, WRECK.pivot - along, TRAIN_FLOOR + 1), this.train.tilt, this.train.slid))
+            : undefined;
+
+    /** The aisle's fights have moved on (`TrainRun.fight`). */
+    carFight = (stage: AisleStage) => this.train.fight(stage);
 
     /** The processes as they are now. */
     husks = (list: readonly Husk[]) => this.fightFx.husks(list);
@@ -492,7 +498,7 @@ export class StreetSet extends Lifecycle {
      */
     private fallStream = () => {
         const t = this.falling;
-        if (t === undefined) return this.parts.debris.place([]);
+        if (t === undefined) return this.parts.debris.place(glassShards(this.train.broke));
         const frozen = this.steadyLight ? (legAt(t)?.from ?? 0) : t;
         this.parts.debris.place([...fallingDebris(t, frozen), ...fallingBodies(t), ...attackCompanions(t)]);
     };

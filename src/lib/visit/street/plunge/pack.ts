@@ -5,11 +5,11 @@
  */
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { inView } from '#lib/engine/cameras/head';
-import { ENCOUNTER, ENTER, PACK, pressed, quicknessOf } from './encounters';
+import { CLIMB, ENCOUNTER, ENTER, PACK, pressed, quicknessOf } from './encounters';
 import { keepApart } from '#lib/visit/street/entity/spacing';
-import { Block, Perch, Pounce, Rush, Slide, type Chaser, type Lunge, type Runner } from './lunges';
+import { Block, Climb, Perch, Pounce, Ride, Rush, type Chaser, type Lunge, type Runner } from './lunges';
 
-export { CHARGE, ENCOUNTER, ENTER, PACK, POUNCE, POUNCE_SECONDS, quicknessOf, RUSH, SLIDER, slideInReach, TIGHTER, THROWN, DROP, leapOf, pressed } from './encounters';
+export { CHARGE, ENCOUNTER, ENTER, PACK, POUNCE, POUNCE_SECONDS, quicknessOf, RUSH, CLIMB, TIGHTER, THROWN, DROP, leapOf, pressed } from './encounters';
 export type { Chaser } from './lunges';
 
 /** A step is kept once this far from the last; further than `LEAP` at once, you were put there. */
@@ -88,18 +88,31 @@ export class Pack {
     /** Where the head is and looks now. */
     watch = (eyes: Vec3Tuple, target: Vec3Tuple) => void (this.view = { eyes, target });
     /** The one in place `slot` pounces on you. */
-    pounce = (slot: number, out?: number) => void this.lunges.set(slot, new Pounce(out));
-    /** The one in place `slot` slides about the car behind you, into your reach and out. */
-    slide = (slot: number) => void this.lunges.set(slot, new Slide());
+    pounce = (slot: number, out?: number) => void this.lunges.set(slot, new Pounce({ out }));
+    /** The one in place `slot` climbs the wrecked car up to you, from behind and below. */
+    climb = (slot: number) => void this.lunges.set(slot, new Climb({ out: -CLIMB.from }));
     /** The one in place `slot` rushes in, inside your reach. */
-    rush = (slot: number, out?: number) => void this.lunges.set(slot, new Rush(out));
+    rush = (slot: number, out?: number) => void this.lunges.set(slot, new Rush({ out }));
     /** The one in place `slot` is ahead of you, standing at `spot` in your way. */
     block = (slot: number, spot: Vec3Tuple) => {
         const back = this.view ? Math.max(ENTER.back, ENTER.fog - apart(this.view.eyes, spot) + 4) : ENTER.back;
         this.lunges.set(slot, new Block({ spot, back }));
     };
+    /** The one in place `slot` rides the wrecked car, at `at` (told each frame), until it is let go (`land`). */
+    ride = (slot: number, at: Vec3Tuple) => {
+        const lunge = this.lunges.get(slot);
+        if (lunge instanceof Ride) lunge.at = at;
+        else this.lunges.set(slot, new Ride({ at }));
+    };
+    /** The one in place `slot` stands in the aisle `ahead` of you, in your way (nothing: nowhere been yet). */
+    stand = (slot: number, ahead: number) => {
+        const runner = this.runner();
+        if (!runner) return;
+        const { you, ahead: way } = runner;
+        this.block(slot, [you[0] + way[0] * ahead, you[1], you[2] + way[1] * ahead]);
+    };
     /** The one in place `slot` waits crouched at `from` (a ledge), out of the pack, until it drops. */
-    perch = (slot: number, from: Vec3Tuple) => void this.lunges.set(slot, new Perch(from));
+    perch = (slot: number, from: Vec3Tuple) => void this.lunges.set(slot, new Perch({ from }));
     /** It drops off its ledge, in behind you among the rest. */
     drop = (slot: number) => this.become(slot, this.lunges.get(slot)?.released());
     /** Whether the one in place `slot` is still waiting on its ledge. */
@@ -171,7 +184,7 @@ export class Pack {
         );
         return placed.map((chaser, i) => {
             if (!chaser) return undefined;
-            chaser.at = this.kept(spaced[i]!.at);
+            if (!chaser.carried) chaser.at = this.kept(spaced[i]!.at);
             // never made in view: one not yet shown waits (moving on) until it is out of it
             if (!this.shown[i]) {
                 const { eyes, target } = this.view ?? {};
@@ -200,7 +213,7 @@ export class Pack {
         const lunge = this.lunges.get(i);
         if (lunge?.frozen) return { ...lunge.frozen, at: [...lunge.frozen.at] };
         const placed = lunge && runner ? lunge.place(chaser, runner) : chaser;
-        placed.at = this.kept(placed.at);
+        if (!placed.carried) placed.at = this.kept(placed.at);
         return placed;
     };
 

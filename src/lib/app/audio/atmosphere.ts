@@ -50,20 +50,22 @@ export type Track = `${number}`;
 
 const TRACKS = Array.from({ length: TRACK_COUNT }, (_, i): Track => `${i + 1}`);
 
+type JukeboxTrackStateProps = { track: Track };
+
 /** On one track of the jukebox: moves when asked for another (1 to 7). */
 class JukeboxTrackState extends State<Track, AtmosphereEvent> {
     readonly to: readonly Track[];
 
-    constructor(private readonly track: Track) {
+    constructor(private readonly props: JukeboxTrackStateProps) {
         super();
-        this.to = TRACKS.filter((other) => other !== track);
+        this.to = TRACKS.filter((other) => other !== props.track);
     }
 
     override on = {
         track: (e: Extract<AtmosphereEvent, { type: 'track' }>) => {
             if (e.n < 1 || e.n > TRACK_COUNT) return;
             const to: Track = `${e.n}`;
-            return to === this.track ? undefined : to;
+            return to === this.props.track ? undefined : to;
         }
     };
 }
@@ -71,7 +73,7 @@ class JukeboxTrackState extends State<Track, AtmosphereEvent> {
 /** Inside the arcade: the jukebox's track, as asked for; it starts on the first. */
 export class JukeboxMachine extends StateMachine<Track, AtmosphereEvent> {
     constructor() {
-        super({ id: 'jukebox', initial: '1', states: statesOf(TRACKS, (track) => new JukeboxTrackState(track)) });
+        super({ id: 'jukebox', initial: '1', states: statesOf(TRACKS, (track) => new JukeboxTrackState({ track })) });
     }
 }
 
@@ -128,20 +130,27 @@ class WhereStreetState extends State<Where, AtmosphereEvent> {
     override on = { where: (e: Extract<AtmosphereEvent, { type: 'where' }>) => (e.where === 'arcade' ? ('arcade' as const) : undefined) };
 }
 
+type WhereArcadeStateProps = { child: JukeboxMachine };
+
 /** Inside the arcade while calm: the jukebox plays in it. */
 class WhereArcadeState extends State<Where, AtmosphereEvent> {
     readonly to = ['street'] as const;
     override on = { where: (e: Extract<AtmosphereEvent, { type: 'where' }>) => (e.where === 'street' ? ('street' as const) : undefined) };
 
-    constructor(override readonly child: JukeboxMachine) {
+    override readonly child: JukeboxMachine;
+
+    constructor(props: WhereArcadeStateProps) {
         super();
+        this.child = props.child;
     }
 }
 
+type WhereMachineProps = { jukebox: JukeboxMachine };
+
 /** While calm: out in the street, or inside the arcade, and back. */
 export class WhereMachine extends StateMachine<Where, AtmosphereEvent> {
-    constructor(jukebox: JukeboxMachine) {
-        super({ id: 'where', initial: 'street', states: { street: new WhereStreetState(), arcade: new WhereArcadeState(jukebox) } });
+    constructor(props: WhereMachineProps) {
+        super({ id: 'where', initial: 'street', states: { street: new WhereStreetState(), arcade: new WhereArcadeState({ child: props.jukebox }) } });
     }
 }
 
@@ -156,13 +165,15 @@ type AtmosphereMoodProps = {
     child?: WhereMachine;
 };
 
+type AtmosphereMoodStateProps = AtmosphereMoodProps;
+
 /** One mood of the visit: it only goes forward (or starts again with a new `hack`). */
 class AtmosphereMoodState extends State<Atmosphere, AtmosphereEvent> {
     readonly to: readonly Atmosphere[];
     override readonly child: WhereMachine | undefined;
     override on: Handlers<Atmosphere, AtmosphereEvent>;
 
-    constructor(props: AtmosphereMoodProps) {
+    constructor(props: AtmosphereMoodStateProps) {
         super();
         const { name, extra = {}, child } = props;
         this.child = child;
@@ -196,7 +207,7 @@ export class AtmosphereMachine extends StateMachine<Atmosphere, AtmosphereEvent>
     readonly where: WhereMachine;
 
     constructor(props: AtmosphereMachineProps = {}) {
-        const { jukebox = new JukeboxMachine(), where = new WhereMachine(jukebox) } = props;
+        const { jukebox = new JukeboxMachine(), where = new WhereMachine({ jukebox }) } = props;
         super({
             id: 'atmosphere',
             initial: 'hacking',

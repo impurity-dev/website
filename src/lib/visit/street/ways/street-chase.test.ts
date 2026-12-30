@@ -60,11 +60,11 @@ describe('the chase', () => {
             }
     });
 
-    it('runs up the wrecked car from the roof by its nose to the platform', () => {
+    it('runs up the wrecked car, flat, from the roof by its nose to the platform, level the whole way', () => {
         const nose = inWreck(TRAIN.car - 1.5);
         const back = inWreck(0.5);
-        expect(nose[2]).toBeLessThan(2);
-        expect(nose[2]).toBeGreaterThan(-1);
+        expect(WRECK.angle).toBe(0);
+        expect(nose[2]).toBeCloseTo(back[2]!, 6);
         expect(back[2]).toBeCloseTo(WRECK_LEG.to[2]!, 0);
         // it hangs from the car behind at the tunnel's mouth, past where the arches give way
         expect(WRECK.pivot).toBeGreaterThan(SPAN.u1);

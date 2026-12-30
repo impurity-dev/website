@@ -7,6 +7,7 @@
 import { MAX_STEP } from '#lib/core/data/time';
 import { reauth } from '#lib/kit/shell';
 import {
+    aisleHoldAt,
     blockOf,
     FIRST_HURL,
     HURL,
@@ -30,8 +31,9 @@ import {
 } from '#lib/visit/street';
 import { Shot, type ShotPhase, type ShotTarget } from './shot';
 import { ChaseHurls, type ChaseDodges } from './chase-hurls';
-import { ChaseFight, FIGHT_SECONDS, SLIDERS, type ChaseFightSpec, type ChaseFightState, type ChaseFightWorld } from './chase-fight';
-import { BLOCK_PACE, BOUGHT, COMES, FIGHT_LINES, LOOKS_BACK, REPRIEVE, SLIDE_AFTER, SLIDER_GAP } from '#lib/visit/story/script/lines';
+import { ChaseFight, FIGHT_SECONDS, type ChaseFightSpec, type ChaseFightState, type ChaseFightWorld } from './chase-fight';
+import { ChaseAisle, type AisleWorld } from './chase-aisle';
+import { BLOCK_PACE, BOUGHT, COMES, FIGHT_LINES, LOOKS_BACK, REPRIEVE } from '#lib/visit/story/script/lines';
 import type { Beat } from '#lib/visit/story/script/story-script';
 import type { Step, StoryFact, StorySnapshot } from '#lib/visit/story/story';
 
@@ -98,11 +100,11 @@ export class Chase implements ChaseFightWorld {
     private readonly hurls: ChaseHurls;
     /** On a run with one to stand in the way: it appears once the run has this long left. */
     private blocking: number | undefined;
-    /** On the wrecked car's way: the one that follows slides in once the run has this long left (its roof has given way). */
-    private sliding: number | undefined;
-    /** How many of the car's sliders are down, and how long until the next comes (none: not coming). */
-    private slain = 0;
-    private nextSlider: number | undefined;
+    /** On the wrecked car's way: the aisle's fights are set once the run has this long left (its roof has given way). */
+    private aisling: number | undefined;
+    /** The fights of the wrecked car's aisle, and how much of the run is left where it holds, mid-aisle, until they are down. */
+    private readonly aisle = new ChaseAisle({ world: this satisfies AisleWorld });
+    private holdAt = 0;
     /** The snow globe has been thrown (it spares you one strike). */
     private thrown = false;
 
@@ -148,13 +150,12 @@ export class Chase implements ChaseFightWorld {
         for (const fight of this.fights) fight.send({ type: 'left' });
         this.fights = (beat.fights ?? []).map((spec) => this.fight(spec, beat.id));
         // the run into the first intersection: the first thing comes at you where the street turned
-        this.hurls.make(beat.id === 'chase1' ? [{ hurl: FIRST_HURL, way: undefined, due: (clock) => clock >= FIRST_HURL.at }] : []);
+        this.hurls.make(beat.id === 'chase1' ? [{ hurl: FIRST_HURL, way: undefined, moment: { after: FIRST_HURL.at } }] : []);
         this.running = undefined;
         this.lured = undefined;
         this.blocking = undefined;
-        this.sliding = undefined;
-        this.slain = 0;
-        this.nextSlider = undefined;
+        this.aisling = undefined;
+        this.aisle.reset();
         this.struck = false;
         this.quickOpen = undefined;
         this.quickDone.clear();
@@ -176,34 +177,34 @@ export class Chase implements ChaseFightWorld {
         // never back to back (owner, 2026-12-24): nothing new begins until `EVENT_GAP` seconds after the last thing is over
         this.quiet = this.throwing || this.fights.some((f) => f.machine.is('coming', 'open')) ? 0 : this.quiet + dt;
         const calm = this.quiet >= EVENT_GAP;
-        for (const dodge of this.dodges) dodge.send({ type: 'tick', wall: (aimed && dodge.live) || (!calm && dodge.machine.is('waiting')) ? 0 : dt });
+        for (const dodge of this.dodges) dodge.send({ type: 'tick', wall: (aimed && dodge.live) || (!calm && dodge.machine.is('waiting')) ? 0 : dt, left: this.running });
         // one at a time: a fight waits its turn until the one before it is over (no overlaps), and while a thing is thrown or the gap runs
         let engaged = this.throwing;
         for (const fight of this.fights) {
             // the one the deck is aimed at holds its breath while the shot is away: the charge never costs the window
             const held = fight.live && this.shot.machine.is('charging', 'firing');
-            if (!engaged && (calm || fight.live || fight.spec.kind === 'slide')) fight.send({ type: 'tick', dt: held ? 0 : dt * this.host.rate(), wall: held ? 0 : dt });
+            if (!engaged && (calm || fight.live || this.aisle.owns(fight.spec))) fight.send({ type: 'tick', dt: held ? 0 : dt * this.host.rate(), wall: held ? 0 : dt });
             engaged ||= fight.machine.is('waiting', 'coming', 'open');
         }
         // the city does not close in while there is something to do about it
         // (nor while the deck gathers a shot: the charge never costs the leg either)
         if (this.running === undefined && (engaged || this.shot.machine.is('charging', 'holding'))) this.host.setElapsed(Math.max(0, this.host.elapsed() - Math.min(MAX_STEP, dt)));
         this.windowed();
-        if (this.nextSlider !== undefined && (this.nextSlider -= dt * this.host.rate()) <= 0) this.slide(beat);
+        this.aisle.tick(dt * this.host.rate());
         if (this.running !== undefined) {
-            // the run is on the world's clock, which may be slowed; the car does not let you off
-            // until all three that come up its aisle are down
-            const held = this.nextSlider !== undefined || this.fights.some((f) => f.live && f.spec.kind === 'slide');
+            // the run is on the world's clock, which may be slowed; mid-aisle the car does not let you
+            // on until the one that climbs it and the foes standing in it are down
+            const held = this.aisle.holding && this.running <= this.holdAt;
             // nor is the run over with a thing still coming at you on it
             const thrown = this.throwing && this.running <= HURL_HOLD;
-            if (!thrown && (!held || this.running > 0.3)) this.running -= dt * this.host.rate();
+            if (!thrown && !held) this.running -= dt * this.host.rate();
             // a lure lets you set off, and takes you as you go over (down off the fence, say)
             if (this.lured !== undefined && (this.lured -= dt * this.host.rate()) <= 0) {
                 this.lured = undefined;
                 if (!this.struck) this.strike(true);
             }
             if (this.blocking !== undefined && this.running <= this.blocking) this.block(beat);
-            if (this.sliding !== undefined && this.running <= this.sliding) this.slide(beat);
+            if (this.aisling !== undefined && this.running <= this.aisling) this.openAisle();
             return this.running <= 0 ? next : undefined;
         }
         const leg = legOf(beat.id)!;
@@ -282,26 +283,18 @@ export class Chase implements ChaseFightWorld {
     /** One of them is in your way: a fight of its own, begun where the run has got to. */
     private block = (beat: Beat) => {
         this.blocking = undefined;
-        this.sliding = undefined;
         this.fights.push(this.fight({ kind: 'block', at: 0, coming: beat.block!, slow: BLOCK_PACE }, beat.id));
     };
 
-    /** The one that landed on the wrecked car's roof comes after you down its aisle: a fight of its own. */
-    private slide = (beat: Beat) => {
-        this.sliding = undefined;
-        this.nextSlider = undefined;
-        this.fights.push(
-            this.fight(
-                {
-                    kind: 'slide',
-                    at: 0,
-                    coming: this.slain
-                        ? 'another is coming up the aisle, sliding in on you.'
-                        : 'the one that landed on the roof came through with it. it is sliding up the aisle at you, and back.'
-                },
-                beat.id
-            )
-        );
+    /** The roof has given way: the car's fights are set, and the run holds mid-aisle till they are down (never against a clock under reduced motion). */
+    private openAisle = () => {
+        this.aisling = undefined;
+        if (this.host.clocked()) this.aisle.begin();
+    };
+
+    /** One of the aisle's fights comes (the climb, or a foe standing ahead). */
+    start = (spec: ChaseFightSpec) => {
+        this.fights.push(this.fight(spec, this.host.beat()!.id));
     };
 
     /** A fight of this leg, told to the world as it goes. */
@@ -353,18 +346,21 @@ export class Chase implements ChaseFightWorld {
             const usual = FIGHT_SECONDS[kind];
             this.host.emit({ type: 'incoming', slots: all, kind: 'attacking', seconds: (usual.coming + usual.open) * fight.quickness });
             // a block's deed names the way it stands in
-            const thing = kind === 'block' ? this.ran! : HUSKS.name;
-            this.host.emit({ type: 'acted', deed: { verb: COMES[kind], thing, detail: slot } });
+            const foe = fight.spec.foe;
+            const thing = foe !== undefined ? String(foe) : kind === 'block' ? this.ran! : HUSKS.name;
+            this.host.emit({ type: 'acted', deed: { verb: foe !== undefined ? 'aisle' : COMES[kind], thing, detail: slot } });
             // all of them: a look back at what is coming
             if (kind === 'swarm') this.host.emit({ type: 'acted', deed: { verb: 'glance', thing: 'pack' } });
             // it is on you: the one thing to do is put it down (the ways come back when it is over)
             this.host.set({
                 command: fight.word,
-                choices: kind === 'block' || kind === 'slide' ? this.host.snapshot().choices : undefined
+                choices: kind === 'block' || kind === 'climb' ? this.host.snapshot().choices : undefined
             });
             return this.paceFights();
         }
         if (to === 'open') return;
+        // one of the wrecked car's fights is over, however it ended: the next of them comes after a gap
+        if (this.aisle.owns(fight.spec) && (to === 'killed' || to === 'struck' || to === 'evaded')) this.aisle.over();
         const was = from === 'coming' || from === 'open';
         if (was) {
             this.host.emit({ type: 'incoming', slots: [], kind: 'attacking', seconds: 0 });
@@ -389,8 +385,6 @@ export class Chase implements ChaseFightWorld {
             this.host.say([lines.evaded]);
         }
         if (to === 'killed') this.host.say([lines.killed]);
-        // the car sends three, one after another
-        if (to === 'killed' && kind === 'slide' && ++this.slain < SLIDERS) this.nextSlider = SLIDER_GAP;
     };
 
     /**
@@ -556,9 +550,6 @@ export class Chase implements ChaseFightWorld {
         } else {
             const first = threats.find((f) => f.spec.kind !== 'swarm')?.fighter?.pid;
             pid = target === HUSKS.name ? (first ?? this.firstRunning()) : +target;
-            // one sliding in the car is shot only in reach (one shot puts it down)
-            const sliding = this.fights.find((f) => f.spec.kind === 'slide' && f.live && f.fighter?.pid === pid);
-            if (sliding?.shoot() === 'miss') return this.host.say(['the shot goes wide: it is out of reach. wait for it to slide in.']);
             if (!this.host.husks.list().some((h) => h.pid === pid && (h.state === 'running' || h.state === 'spawning')))
                 return this.host.say([], `kill: ${target}: no such process (see sudo ps aux)`);
         }
@@ -595,7 +586,7 @@ export class Chase implements ChaseFightWorld {
     run = (beat: Beat, typed: string) => {
         if (this.running !== undefined) return this.host.say(['you are already running.']);
         // one on you: it is that or nothing (running only gets you hit)
-        const on = this.fights.find((f) => f.live && f.spec.kind !== 'block' && f.spec.kind !== 'slide');
+        const on = this.fights.find((f) => f.live && f.spec.kind !== 'block' && f.spec.kind !== 'climb');
         if (on?.word) return this.host.say([`it is on you. there is no running from it: ${on.word}`]);
         const ways = this.host
             .snapshot()
@@ -625,12 +616,13 @@ export class Chase implements ChaseFightWorld {
         this.ran = way;
         this.running = runSeconds(way);
         const total = this.running;
-        this.hurls.make(hurlsOf(way).map((hurl) => ({ hurl, way, due: () => this.running !== undefined && this.running <= total * (1 - hurl.share) })));
+        this.hurls.make(hurlsOf(way).map((hurl) => ({ hurl, way, moment: { left: total * (1 - hurl.share) } })));
         const block = beat.block ? blockOf(way) : undefined;
         this.blocking = block && this.running - block.comes;
-        // the car's roof gives way (its drop ends): the one that landed on it comes after you
+        // the car's roof gives way (its drop begins): the car's fights are set, and come as it slides
         const gave = way === WRECK_WAY ? secondsTo(way, 'drop') : undefined;
-        this.sliding = gave === undefined ? undefined : this.running - gave - SLIDE_AFTER;
+        this.aisling = gave === undefined ? undefined : this.running - gave;
+        this.holdAt = this.running - aisleHoldAt();
         this.host.set({ choices: undefined, advice: {} });
         this.host.pace(way === WRECK_WAY ? PACE.wreck : 1);
         this.host.emit({ type: 'stood', place: 'hub', station: `run:${way}` });

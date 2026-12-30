@@ -14,7 +14,7 @@ export type DodgePhase = HurlPhase;
 
 export type DodgeEvent =
     /** Time passing, on the wall's clock. */
-    | { type: 'tick'; wall: number }
+    | { type: 'tick'; wall: number; left?: number }
     /** A dodge word typed while it is on: the right one clears it, any other is a miss. */
     | { type: 'typed'; word: string }
     /** The deck took it in the air. */
@@ -26,33 +26,42 @@ export type DodgeProps = {
     hurl: Hurl;
     /** The way it is thrown on (none: the first, before the first ways). */
     way: ChaseWay | undefined;
-    /** Whether its moment has come, `clock` seconds (the wall's) after it was made. */
-    due: (clock: number) => boolean;
+    /** Its moment: `after` seconds (the wall's) from when it was made, or once the run has `left` seconds or fewer (the chase says so on each tick). */
+    moment: { after: number } | { left: number };
 };
 
 type DodgeBody = { dodge: Dodge };
+
+type DodgeWaitingStateProps = DodgeBody;
 
 /** Before its moment. */
 class DodgeWaitingState extends State<DodgePhase, DodgeEvent> {
     readonly to = ['telling', 'gone'] as const;
     override on: Handlers<DodgePhase, DodgeEvent>;
 
-    constructor(props: DodgeBody) {
+    constructor(props: DodgeWaitingStateProps) {
         super();
         const { dodge } = props;
         this.on = {
-            tick: ({ wall }) => (dodge.props.due((dodge.clock += wall)) ? 'telling' : undefined),
+            tick: ({ wall, left }) => {
+                dodge.clock += wall;
+                const { moment } = dodge.props;
+                const due = 'after' in moment ? dodge.clock >= moment.after : left !== undefined && left <= moment.left;
+                return due ? 'telling' : undefined;
+            },
             left: () => 'gone'
         };
     }
 }
+
+type DodgeLiveStateProps = DodgeBody & { next: DodgePhase; seconds: number };
 
 /** Told or open: the word clears it, any other dodge word misses, and its time running out hits. */
 class DodgeLiveState extends State<DodgePhase, DodgeEvent> {
     readonly to: readonly DodgePhase[];
     override on: Handlers<DodgePhase, DodgeEvent>;
 
-    constructor(private readonly props: DodgeBody & { next: DodgePhase; seconds: number }) {
+    constructor(private readonly props: DodgeLiveStateProps) {
         super();
         const { dodge, next, seconds } = props;
         this.to = [next, 'cleared', 'hit', 'shot', 'gone'].filter((p, i, all) => all.indexOf(p) === i) as DodgePhase[];
@@ -74,8 +83,10 @@ class DodgeOverState extends State<DodgePhase, DodgeEvent> {
     readonly to = [] as const;
 }
 
+type DodgeMachineProps = DodgeBody;
+
 class DodgeMachine extends StateMachine<DodgePhase, DodgeEvent> {
-    constructor(props: DodgeBody) {
+    constructor(props: DodgeMachineProps) {
         const { hurl } = props.dodge.props;
         super({
             id: `dodge:${hurl.kind}`,

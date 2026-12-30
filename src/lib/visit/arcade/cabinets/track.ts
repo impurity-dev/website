@@ -53,24 +53,28 @@ const racing = (track: Track): Handlers<TrackState, TrackEvent> => ({
     retry: () => track.rerun()
 });
 
+type TrackSteadyStateProps = TrackBody;
+
 /** Every kart running, a leader holding the laps. */
 class TrackSteadyState extends State<TrackState, TrackEvent> {
     readonly to = ['electing', 'partitioned'] as const;
     override on: Handlers<TrackState, TrackEvent>;
 
-    constructor(props: TrackBody) {
+    constructor(props: TrackSteadyStateProps) {
         super();
         const { track } = props;
         this.on = { tick: ({ dt }) => track.run(dt), ...racing(track) };
     }
 }
 
+type TrackElectingStateProps = TrackBody;
+
 /** The leader is gone: a side with a quorum elects another. */
 class TrackElectingState extends State<TrackState, TrackEvent> {
     readonly to = ['steady', 'electing', 'partitioned'] as const;
     override on: Handlers<TrackState, TrackEvent>;
 
-    constructor(private readonly props: TrackBody) {
+    constructor(private readonly props: TrackElectingStateProps) {
         super();
         const { track } = props;
         this.on = {
@@ -87,12 +91,14 @@ class TrackElectingState extends State<TrackState, TrackEvent> {
     }
 }
 
+type TrackPartitionedStateProps = TrackBody;
+
 /** The road is cut in two: only a side with a quorum may commit. */
 class TrackPartitionedState extends State<TrackState, TrackEvent> {
     readonly to = ['healing'] as const;
     override on: Handlers<TrackState, TrackEvent>;
 
-    constructor(props: TrackBody) {
+    constructor(props: TrackPartitionedStateProps) {
         super();
         const { track } = props;
         this.on = {
@@ -111,12 +117,14 @@ class TrackPartitionedState extends State<TrackState, TrackEvent> {
     }
 }
 
+type TrackHealingStateProps = TrackBody;
+
 /** The road is joined again; the sides catch up. */
 class TrackHealingState extends State<TrackState, TrackEvent> {
     readonly to = ['steady', 'partitioned'] as const;
     override on: Handlers<TrackState, TrackEvent>;
 
-    constructor(private readonly props: TrackBody) {
+    constructor(private readonly props: TrackHealingStateProps) {
         super();
         const { track } = props;
         this.on = {
@@ -134,9 +142,11 @@ class TrackHealingState extends State<TrackState, TrackEvent> {
     }
 }
 
+type TrackMachineProps = TrackBody;
+
 /** How the race is going: steady, electing, partitioned, healing. */
 class TrackMachine extends StateMachine<TrackState, TrackEvent> {
-    constructor(props: TrackBody) {
+    constructor(props: TrackMachineProps) {
         super({
             id: 'track',
             initial: 'steady',

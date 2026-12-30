@@ -16,6 +16,30 @@ const fake = (extra: Partial<Window> = {}) =>
         ...extra
     }) as unknown as Window;
 
+describe('WindowService frames and sound', () => {
+    it('runs at the next frame and calls it off', () => {
+        const target = fake({ requestAnimationFrame: vi.fn(() => 7), cancelAnimationFrame: vi.fn() });
+        const run = vi.fn();
+        const cancel = new WindowService({ target }).nextFrame(run);
+        expect(target.requestAnimationFrame).toHaveBeenCalledWith(run);
+        cancel();
+        expect(target.cancelAnimationFrame).toHaveBeenCalledWith(7);
+    });
+
+    it('makes an audio context where the page has sound, and none where it has not', () => {
+        const Context = vi.fn();
+        const sound = new WindowService({ target: fake({ AudioContext: Context } as unknown as Partial<Window>) });
+        expect(sound.audioContext()).toBeInstanceOf(Context);
+        expect(new WindowService({ target: fake() }).audioContext()).toBeUndefined();
+    });
+
+    it('does nothing of the kind on the server', () => {
+        const server = new WindowService({ target: undefined });
+        const cancel = server.nextFrame(() => {});
+        expect(() => cancel()).not.toThrow();
+    });
+});
+
 describe('WindowService', () => {
     it('speaks for the window it is given', () => {
         const target = fake();

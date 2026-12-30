@@ -45,8 +45,8 @@ const build = (zone: Zone = EYE, more: Partial<AmbushesProps> = {}) => {
             },
             say: (lines) => said.push(...lines)
         },
-        zones: () => [zone],
-        random: () => 0.99,
+        zones: [zone],
+        dice: { next: () => 0.99 },
         watcher,
         ...more
     });
@@ -220,7 +220,7 @@ describe('the eye over an open stretch', () => {
 describe('how often', () => {
     /** How many of `trips` walks through the stretch are watched. */
     const watched = (random: () => number, trips: number) => {
-        const t = build(DRONE, { random });
+        const t = build(DRONE, { dice: { next: random } });
         for (let i = 0; i < trips; i++) {
             t.x = 100;
             t.step(false);
@@ -330,7 +330,7 @@ describe('where the stretches are', () => {
                 knockBack: () => undefined,
                 say: () => {}
             },
-            random: () => 0.99
+            dice: { next: () => 0.99 }
         });
         expect(body.go('cache-market').ok).toBe(true);
         for (let i = 0; i < 4000 && !body.node; i++) {
@@ -356,7 +356,7 @@ describe('where the stretches are', () => {
                     say: () => {}
                 },
                 ...// walked after another stretch has been met, so the held-back one counts
-                { zones: () => [{ ...zone, later: false }] }
+                { zones: [{ ...zone, later: false }] }
             });
             body.go(to);
             for (let i = 0; i < 4000 && !body.node && !noticed; i++) {
@@ -460,7 +460,7 @@ describe('harder than it was', () => {
         first.walkTo(300);
         expect(first.asked, 'the first crossing is clear').toHaveLength(0);
         const both = build(EYE, {
-            zones: () => [{ ...EYE, at: [150, 0, 0] as Vec3Tuple }, stretch]
+            zones: [{ ...EYE, at: [150, 0, 0] as Vec3Tuple }, stretch]
         });
         both.walkTo(300);
         expect(both.asked.map((a) => a.source)).toContain('eye');
@@ -491,7 +491,7 @@ describe('a whole journey, seeded', () => {
                 knockBack: () => undefined,
                 say: () => {}
             },
-            random: seeded(seed),
+            dice: { next: seeded(seed) },
             watcher: { ghost: style === 'ghost', sheltered: false }
         });
         for (const to of order) {

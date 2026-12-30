@@ -10,7 +10,8 @@ import { DebrisEmitter, type Chunk } from '#lib/engine/effects/particles/debris'
 import { Dissolve } from '#lib/engine/effects/particles/shot-dissolve';
 import { TargetField } from '#lib/engine/effects/surface/target-field';
 import { PaneGlass } from '#lib/engine/effects/particles/glass';
-import { Holograms } from '#lib/engine/effects/surface/holograms';
+import { Hologram } from '#lib/engine/effects/surface/hologram';
+import { HologramBatch } from '#lib/engine/effects/surface/hologram-batch';
 import { NeonSigns, type NeonState } from '#lib/engine/effects/light/neon';
 import { Screens, type Screen } from '#lib/engine/effects/surface/screens';
 import { SteamEmitter } from '#lib/engine/effects/particles/steam';
@@ -221,7 +222,10 @@ const hologramControls: readonly Control[] = [
     classOf.color('tintB', hexOf([1, 0.3, 0.4]), 'The right one’s colour.', {
         on: 'Hologram.tint'
     }),
-    classOf.number('height', 3, [0, 8], 'How high their middles are.', { on: 'Hologram.at[1]' }),
+    classOf.number('atY', 3, [0, 8], 'Where each is placed: height.', { on: 'Hologram.place(transform).position[1]' }),
+    classOf.number('turn', 0, [-180, 180, 5], 'Which way each looks, a turn about the vertical in degrees: 0 looks back at the viewer.', {
+        on: 'Hologram.place(transform).rotation[1]'
+    }),
     classOf.boolean('still', false, 'No ignition, for less motion.', {
         on: 'Holograms.power(since, still)',
         live: true
@@ -242,15 +246,15 @@ const holograms = onPlinth(
     'holograms',
     'Holograms',
     ({ scene, shaders }, v) => {
-        const [wide, high, height, apart] = ['wide', 'high', 'height', 'apart'].map((n) => num(v, n));
-        const field = new Holograms({
+        const [wide, high, atY, apart] = ['wide', 'high', 'atY', 'apart'].map((n) => num(v, n));
+        const turn = (num(v, 'turn') * Math.PI) / 180;
+        const hung = (x: number, tint: [number, number, number]) =>
+            new Hologram({ transform: { position: [x, atY, 0], rotation: [0, Math.PI + turn, 0], scale: [wide, high, 1] }, tint });
+        const field = new HologramBatch({
             scene,
             shaders,
             name: 'exhibit-holograms',
-            holograms: [
-                { at: [-apart, height, 0], facing: [0, -1], wide, high, tint: rgbOf(v.tintA) },
-                { at: [apart, height, 0], facing: [0, -1], wide, high, tint: rgbOf(v.tintB) }
-            ]
+            holograms: [hung(-apart, rgbOf(v.tintA)), hung(apart, rgbOf(v.tintB))]
         });
         let time = 0;
         return {
@@ -265,7 +269,7 @@ const holograms = onPlinth(
         };
     },
     undefined,
-    { thing: 'Holograms', controls: hologramControls }
+    { thing: 'HologramBatch', controls: hologramControls }
 );
 
 // --- Screens ----------------------------------------------------------------------------------

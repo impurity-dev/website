@@ -316,7 +316,7 @@ export const environmentParts: readonly Exhibit[] = [
                     seed: 0.2 + i * 0.17,
                     style: styleOf(rng(i + 3), num(v, 'storeys'))
                 }));
-                new Row({ buildings, face: () => num(v, 'face'), lampBack: num(v, 'lampBack') }).emit(blocks);
+                new Row({ buildings, faces: { plus: num(v, 'face'), minus: num(v, 'face') }, lampBack: num(v, 'lampBack') }).emit(blocks);
             })
     ),
     objectExhibit(

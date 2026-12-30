@@ -183,7 +183,7 @@ export class City {
         }
         this.serving = new Serving({
             step: STEP,
-            random: world.random,
+            dice: { next: world.random },
             cluster: world,
             city: this,
             load: env.load

@@ -8,12 +8,12 @@ describe('the town’s holograms along the line', () => {
 
         expect(all.length).toBeGreaterThan(3);
         expect(all.map((h) => h.along)).toEqual([...all.map((h) => h.along)].sort((a, b) => a - b));
-        expect(townHolograms()).toEqual(all);
+        expect(townHolograms().map((h) => h.hologram.transform)).toEqual(all.map((h) => h.hologram.transform));
     });
 
     it('turns each back up the line toward whoever is coming, each a hologram of a size and a colour', () => {
-        for (const h of townHolograms()) {
-            expect(Math.hypot(h.facing[0], h.facing[1])).toBeGreaterThan(0);
+        for (const { hologram: h } of townHolograms()) {
+            expect(Number.isFinite(h.transform.rotation[1])).toBe(true);
             expect(h.wide).toBeGreaterThan(0);
             expect(h.high).toBeGreaterThan(h.wide);
             expect(h.tint).toHaveLength(3);

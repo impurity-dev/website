@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCKED, BOUGHT, COMES, FIGHT_LINES, HARMLESS, HUSKED, LOOKS_BACK, REPRIEVE, SLIDER_GAP } from './lines';
+import { BLOCKED, BOUGHT, COMES, FIGHT_LINES, HARMLESS, HUSKED, LOOKS_BACK, REPRIEVE, AISLE_GAP } from './lines';
 import { BEATS } from './story-script';
 
 describe('lines', () => {
@@ -26,6 +26,6 @@ describe('lines', () => {
     it('buys real time per kill, and leaves some reprieve and a gap between sliders', () => {
         expect(BOUGHT).toBeGreaterThan(0);
         expect(REPRIEVE).toBeGreaterThan(0);
-        expect(SLIDER_GAP).toBeGreaterThan(0);
+        expect(AISLE_GAP).toBeGreaterThan(0);
     });
 });

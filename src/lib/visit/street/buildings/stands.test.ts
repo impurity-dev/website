@@ -4,7 +4,7 @@ import { framed, inFrame, lensFor } from '#lib/engine/cameras/head';
 import { worldToScreen } from '#lib/engine/scene/framing';
 import { LOOK_AT, onFallingCar, runWay, standAt, WAY_AIMS } from './stands';
 import { SIGNS } from '#lib/visit/street/signage/street-signs';
-import { gridOf, OFF_CAR, RAIL, slideAt, STREET_FEET, streetPoint, TRAIN, TRAIN_FLOOR, WRECK } from '#lib/visit/street/street';
+import { gridOf, OFF_CAR, RAIL, SHAKE, slideAt, STREET_FEET, streetPoint, TRAIN, TRAIN_FLOOR, WRECK } from '#lib/visit/street/street';
 
 describe('the ways of the chase, aimed at', () => {
     it('aims at every way, each of a leg its own way round from where it begins', () => {
@@ -30,7 +30,7 @@ describe('running up the car as it comes down', () => {
         for (const k of [0.2, 0.4, 0.6]) expect(onFallingCar(along(k), WRECK.angle)).toEqual(along(k).map((v) => expect.closeTo(v, 6)));
     });
 
-    it('carries the feet with the car: on its floor, higher the less it has come down', () => {
+    it('carries the feet with the car: on its floor, lower the more it dips', () => {
         // a point on the aisle, half way up the front car
         const [u0, s0, lift] = inWreck(24);
         const [x, y, z] = streetPoint(s0, u0, STREET_FEET + (lift ?? 0));
@@ -38,12 +38,14 @@ describe('running up the car as it comes down', () => {
         expect(Math.abs(s - RAIL.s)).toBeLessThan(1);
         expect(u).toBeLessThan(WRECK.pivot);
         const level = gridOf(onFallingCar([x, y, z], 0));
-        const half = gridOf(onFallingCar([x, y, z], WRECK.angle / 2));
-        // level: on the floor of the car as it stood on its rail
+        const dipped = gridOf(onFallingCar([x, y, z], SHAKE.dip));
+        // level: on the floor of the car, flat as it stood on its rail
         expect(level[1]).toBeGreaterThan(TRAIN_FLOOR);
         expect(level[1]).toBeLessThan(TRAIN_FLOOR + 2);
-        expect(level[1]).toBeGreaterThan(half[1]);
-        expect(half[1]).toBeGreaterThan(y);
+        expect(level[1]).toBeCloseTo(y, 6);
+        // dipped by the pounce: the feet go down with the car, not through it
+        expect(dipped[1]).toBeLessThan(level[1]);
+        expect(level[1] - dipped[1]).toBeLessThan(TRAIN.car * SHAKE.dip);
     });
 
     it('carries the feet on its roof as on its floor: up it, the way runs on the roof', () => {

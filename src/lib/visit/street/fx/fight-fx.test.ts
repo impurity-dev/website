@@ -3,7 +3,7 @@ import type { Stance } from '#lib/engine/voxels/figures/jointed-figures';
 import type { Pack } from '#lib/visit/street/plunge/pack';
 import type { Husk } from '#lib/visit/street/town/processes';
 import { KILL, KILL_SECONDS } from './kill';
-import { FightFx } from './fight-fx';
+import { FightFx, REACH } from './fight-fx';
 
 const CHASER = 0;
 const WALKER = 100;
@@ -369,5 +369,23 @@ describe('FightFx, a person the crew clears', () => {
         fx.clear(WALKER + 1);
         fx.step(200);
         expect(fx.process(stance(), WALKER + 1).hidden).toBeFalsy();
+    });
+});
+
+describe('FightFx, what is in reach', () => {
+    it('targets and takes the people near you and the pack, never the people far off, and a sweep locks and dissolves none of those', () => {
+        const begin = vi.fn();
+        const { fx } = make(false, { begin });
+        const [near, far] = [WALKER, WALKER + 1];
+        fx.husks([husk(CHASER), husk(near), husk(far)]);
+        fx.process(stance({ at: [5, 0, 0] }), near);
+        fx.process(stance({ at: [REACH * 3, 0, 0] }), far);
+        fx.process(stance({ at: [REACH * 3, 0, 0] }), CHASER);
+        expect(fx.targets([0, 0, 0]).map((t) => t.slot)).toEqual([CHASER, near]);
+        for (const slot of [CHASER, near, far]) fx.kill(slot, 'zap', true);
+        fx.step(KILL.windup + 0.5);
+        expect(begin.mock.calls.map(([, , slot]) => slot).sort()).toEqual([CHASER, near]);
+        expect(fx.holds(far)).toBe(false);
+        expect(fx.locked([0, 0, 0]).some((t) => t.slot === far)).toBe(false);
     });
 });

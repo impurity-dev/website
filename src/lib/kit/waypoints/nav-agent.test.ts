@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { NavAgent, groundOf, layout, type Table } from './index';
+import { NavAgent, groundOf, Layout, type Table } from './index';
 
 /** a ── b ── c in a line, and a second way from b to c round the side (through `d`). */
 const TABLE: Table = {
@@ -17,27 +17,26 @@ const TABLE: Table = {
     ]
 };
 const SPEEDS = { walk: 10, run: 20, ride: 10 };
-const make = () => new NavAgent({ ground: groundOf(layout(TABLE), { id: 'test', start: 'a', speeds: SPEEDS }) });
+const make = () => new NavAgent({ ground: groundOf(new Layout({ table: TABLE }), { id: 'test', start: 'a', speeds: SPEEDS }) });
 const run = (t: ReturnType<typeof make>, seconds: number, dt = 1 / 60) => {
     for (let s = 0; s < seconds; s += dt) t.step(dt);
 };
 
 describe('a table of waypoints', () => {
     it('answers to a waypoint’s id or any of its names, and to nothing else', () => {
-        const l = layout(TABLE);
+        const l = new Layout({ table: TABLE });
         expect(l.find('b')).toBe('b');
         expect(l.find('The End')).toBe('c');
         expect(l.find('nowhere')).toBeUndefined();
     });
 
     it('refuses a way to a waypoint that is not there: it is a typo', () => {
-        expect(() => layout({ waypoints: TABLE.waypoints, ways: [{ from: 'a', to: 'z' }] })).toThrow(/'z'/);
+        expect(() => new Layout({ table: { waypoints: TABLE.waypoints, ways: [{ from: 'a', to: 'z' }] } })).toThrow(/'z'/);
     });
 
     it('makes each way a line through the waypoints it names, either way', () => {
-        const { navMesh } = layout({
-            waypoints: TABLE.waypoints,
-            ways: [{ from: 'a', to: 'c', via: [[10, 0, 0]] }]
+        const { navMesh } = new Layout({
+            table: { waypoints: TABLE.waypoints, ways: [{ from: 'a', to: 'c', via: [[10, 0, 0]] }] }
         });
         expect(navMesh.hop('a', 'c')!.legs[0].points).toEqual([
             [0, 0, 0],

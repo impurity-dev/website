@@ -19,6 +19,8 @@ const VOLLEY = 0.07;
 /** Seconds the glove's pulse shows. */
 const PULSE = 1;
 const VOLLEY_MOST = 6;
+/** How far from your eyes a person of the street may be shot at, locked on, or swept up by `pkill`; the pack after you is always in reach. */
+export const REACH = 60;
 /** Seconds a person taken by the crew stays gone. */
 const CLEARED_FOR = 90;
 
@@ -58,6 +60,8 @@ export class FightFx {
     private readonly thrown = new Map<number, Vec3Tuple>();
     /** People the crew's lasers have taken, each with the seconds left before it may be drawn again (never in a chase this long). */
     private readonly cleared = new Map<number, number>();
+    /** Where your eyes were when the targets were last asked for: what is in reach of a kill. */
+    private watching: Vec3Tuple | undefined;
     /** What is yet to land: the hit at the end of a windup. */
     private landing: { wait: number; run: () => void }[] = [];
 
@@ -81,6 +85,11 @@ export class FightFx {
         if (isHurlSlot(slot)) return this.shootThrown(slot);
         const { pack } = this.props;
         const pid = this.husked.get(slot)?.pid;
+        // a sweep takes the whole city's processes, but only those in reach are seen to go: no lock, beam or dissolve for the rest
+        if (!this.inReach(slot, this.bodies.get(slot))) {
+            this.kills.set(slot, { age: KILL.windup + KILL.release, pid, taken: true });
+            return pack.stop(slot);
+        }
         // the deck stays on it through the whole dissolve
         if (verb === 'zap' && this.props.takes) this.held.set(slot, { pid, left: DISSOLVE.seconds + KILL.release + 0.2 });
         // a volley goes off a little apart, each hit later than the one before
@@ -107,6 +116,13 @@ export class FightFx {
                 if (isChaser(slot)) pack.push();
             }
         });
+    };
+
+    /** Whether the process in `slot`, drawn at `at`, is one the deck may be seen on: the pack, or a person in reach of your eyes. */
+    private inReach = (slot: number, at: Vec3Tuple | undefined) => {
+        if (isChaser(slot)) return true;
+        const eye = this.watching;
+        return !!at && (!eye || Math.hypot(at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]) <= REACH);
     };
 
     /** Where the thing thrown at you in `slot` is now (none: it is not in the air). */
@@ -165,13 +181,14 @@ export class FightFx {
         return [...live, ...thrown, ...gone];
     };
 
-    /** Those that may be killed, each where it is drawn: the nearest first, the pack before the rest. */
+    /** Those that may be killed, each where it is drawn and in reach: the nearest first, the pack before the rest. */
     targets = (eye: Vec3Tuple): { pid: number; slot: number; at: Vec3Tuple }[] => {
+        this.watching = eye;
         const far = ([x, y, z]: Vec3Tuple) => Math.hypot(x - eye[0], y - eye[1], z - eye[2]);
         return [...this.husked.values()]
             .flatMap((h) => {
                 const at = this.bodies.get(h.slot);
-                return h.state === 'running' && at ? [{ pid: h.pid, slot: h.slot, at }] : [];
+                return h.state === 'running' && at && this.inReach(h.slot, at) ? [{ pid: h.pid, slot: h.slot, at }] : [];
             })
             .sort((a, b) => Number(isChaser(b.slot)) - Number(isChaser(a.slot)) || far(a.at) - far(b.at));
     };

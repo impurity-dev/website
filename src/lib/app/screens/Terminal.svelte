@@ -3,7 +3,7 @@
     import type { Messaging } from '#lib/app/stage/messages';
     import { TerminalSession, type Line, type Terminal } from '#lib/kit/shell';
     import { DEFAULT_VOLUME, SOUND } from '#lib/kit/audio';
-    import { complete, homePath, inOwnerHome, realmOf, setUser } from '#lib/content/fs';
+    import { homePath, inOwnerHome, realmOf, setUser } from '#lib/content/fs';
     import { MACHINES } from '#lib/sims/topology';
     import { landmarkNames } from '#lib/visit/city/metropolis/index';
     import { DOWN_SECONDS, FLEET, RESTART_SECONDS, SERVICES, SERVICE_OUTAGES } from '#lib/kit/watcher';
@@ -21,7 +21,8 @@
     import { OutageDesk } from '#lib/app/game/outage-desk';
     import { SCANS } from '#lib/kit/identity';
     import { TerminalView } from '#lib/kit/shell/ui';
-    import { availableCommands, hintFor } from '#lib/kit/shell';
+    import { availableCommands } from '#lib/kit/shell';
+    import { WorldHelp } from './world-help';
     import { THEMES } from '#lib/kit/shell';
     import { Challenge } from '#lib/kit/watcher/ui';
     import { RULES, SAYS } from '#lib/kit/watcher';
@@ -508,14 +509,6 @@
      */
     const offerable = $derived(availableCommands(commands, $story.words));
 
-    /** Tab after `sudo `: the command to run as root. */
-    const afterSudo = (line: string) => {
-        const word = /^sudo\s+(\S*)$/.exec(line)?.[1];
-        if (word === undefined) return undefined;
-        const done = complete(word, navigation.dir, Object.keys(offerable));
-        return { line: `sudo ${done.line}`, options: done.options };
-    };
-
     /** Words some commands expect that are not paths. */
     const WORDS = {
         lookat: () => ['menu'],
@@ -535,6 +528,18 @@
         sudo: () => Object.keys(commands),
         kill: () => [...story.husks.list().map((h) => String(h.pid)), ...fleet.status().map((_, i) => `drone.${i}`), ...services.status().map((_, i) => `svc.${SERVICES[i]}`)]
     };
+
+    /** What the prompt completes and suggests, made again as what it reads changes. */
+    const assist = $derived(
+        new WorldHelp({
+            commands: offerable,
+            words: WORDS,
+            idle: $watcher.encounter ? '' : (offers[0]?.command ?? offer ?? "try 'help', 'ls' or 'sudo ps aux'"),
+            shell: navigation,
+            story,
+            targets
+        })
+    );
 </script>
 
 <TerminalView
@@ -549,7 +554,7 @@
     {theme}
     {accent}
     history={typed}
-    complete={(line) => story.complete(line, targets) ?? afterSudo(line) ?? complete(line, navigation.dir, Object.keys(offerable), undefined, ['resume'])}
+    {assist}
     onenter={command}
     onoptions={(options) => {
         terminal.print(options.join('  '));
@@ -564,13 +569,6 @@
         command('tab');
     }}
     countdown={$story.quick}
-    hint={(line) =>
-        hintFor(line, {
-            commands: offerable,
-            complete: (partial) => complete(partial, navigation.dir, Object.keys(offerable), undefined, ['resume']),
-            words: WORDS,
-            idle: $watcher.encounter ? '' : (offers[0]?.command ?? offer ?? "try 'help', 'ls' or 'sudo ps aux'")
-        })}
     uneasy={$watcher.phase === 'stirring' || $watcher.phase === 'searching'}
     autofocus
 >

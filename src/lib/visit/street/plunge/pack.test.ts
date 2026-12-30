@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '#lib/engine/math/math';
-import { CHARGE, DROP, ENCOUNTER, SLIDER, slideInReach, ENTER, leapOf, Pack, PACK, POUNCE, POUNCE_SECONDS, pressed, RUSH, THROWN } from './pack';
+import { CHARGE, CLIMB, DROP, ENCOUNTER, ENTER, leapOf, Pack, PACK, POUNCE, POUNCE_SECONDS, pressed, RUSH, THROWN } from './pack';
 
 const run = (pack: Pack, from: number, to: number) => {
     for (let x = from; x <= to; x++) {
@@ -273,27 +273,64 @@ describe('the pack on your heels', () => {
         expect(last?.[0]).toBeCloseTo(65, 0);
     });
 
-    it('slides one back and forth behind you, into reach and out, never stopped by a shot', () => {
+    it('climbs one up behind you, from below, to your reach, and a shot stops it where it was hit', () => {
         const pack = new Pack();
         pack.start([51, 0, 0], [0, 0, 0]);
         wait(pack, 2);
-        pack.slide(1);
-        const gaps: number[] = [];
-        for (let t = 0; t < SLIDER.period; t += 0.1) {
+        pack.climb(1);
+        const heights: number[] = [];
+        for (let t = 0; t < CLIMB.seconds + 0.5; t += 0.1) {
             pack.step(0.1);
-            pack.stop(1);
-            gaps.push(51 - pack.chasers()[1]!.at[0]);
+            heights.push(pack.chasers()[1]!.at[1]);
         }
-        expect(Math.min(...gaps)).toBeLessThan(SLIDER.reach);
-        expect(Math.max(...gaps)).toBeGreaterThan(SLIDER.far - 1);
-        expect(slideInReach(SLIDER.period / 2)).toBe(true);
-        expect(slideInReach(0)).toBe(false);
+        expect(heights[0]).toBeLessThan(0);
+        expect(heights.at(-1)).toBeCloseTo(0);
+        expect(heights.every((h, i) => i === 0 || h >= heights[i - 1] - 1e-9)).toBe(true);
+        pack.stop(1);
+        const hung = pack.chasers()[1]!.at;
+        pack.step(1);
+        expect(pack.chasers()[1]!.at).toEqual(hung);
+    });
+});
+
+describe('riding the wrecked car', () => {
+    it('puts one where the car is told, even right beside you, and lets it go back among the rest', () => {
+        const pack = new Pack();
+        pack.start([80, 0, 0], [0, 0, 0]);
+        wait(pack, 3);
+        // nearer than the clear: a rider is carried, not pushed from you
+        pack.ride(2, [79, 5, 1]);
+        pack.step(0.1);
+        expect(pack.chasers()[2]).toMatchObject({ at: [79, 5, 1], carried: true });
+        pack.ride(2, [60, -40, 0]);
+        expect(pack.chasers()[2]!.at).toEqual([60, -40, 0]);
+        pack.land(2);
+        pack.step(0.1);
+        expect(pack.chasers()[2]?.carried).toBeUndefined();
+    });
+
+    it('stands one in the aisle ahead of you, in your way, never nearer than the clear', () => {
+        const pack = new Pack();
+        pack.start([80, 0, 0], [0, 0, 0]);
+        wait(pack, 3);
+        pack.stand(1, 14);
+        for (let t = 0; t < 6; t += 0.1) {
+            pack.step(0.1);
+            pack.chasers();
+        }
+        const at = pack.chasers()[1]!.at;
+        expect(Math.hypot(at[0] - 80, at[2])).toBeCloseTo(14, 0);
+        expect(Math.hypot(at[0] - 80, at[2])).toBeGreaterThanOrEqual(ENCOUNTER.clear);
+        // before anywhere has been run there is nowhere to stand
+        const none = new Pack();
+        none.stand(1, 14);
+        expect(none.chasers()[1]).toBeUndefined();
     });
 });
 
 describe('the distance kept', () => {
-    it('lets nobody of the pack, a pounce, a rush or a slider nearer than ENCOUNTER.clear, however it is thrown at you', () => {
-        for (const act of ['pounce', 'rush', 'slide'] as const) {
+    it('lets nobody of the pack, a pounce, a rush or a climber nearer than ENCOUNTER.clear, however it is thrown at you', () => {
+        for (const act of ['pounce', 'rush', 'climb'] as const) {
             const pack = new Pack();
             pack.start([80, 0, 0], [0, 0, 0]);
             wait(pack, 3);
@@ -311,7 +348,7 @@ describe('the distance kept', () => {
     it('is the one number the fights are built on', () => {
         expect(POUNCE.short).toBe(ENCOUNTER.clear);
         expect(RUSH.reach).toBe(ENCOUNTER.clear);
-        expect(SLIDER.near).toBe(ENCOUNTER.clear);
+        expect(CLIMB.short).toBeGreaterThan(ENCOUNTER.clear);
         expect(PACK.closest).toBeGreaterThan(ENCOUNTER.clear);
     });
 });

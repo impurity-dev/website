@@ -13,7 +13,7 @@ const make = (over: { up?: (id: string) => boolean; reachable?: () => boolean; l
     const props = {
         step: 100,
         load: new Tally<AppName>().set('web', over.rate ?? 20),
-        random: () => 0.5,
+        dice: { next: () => 0.5 },
         cluster: { isUp: over.up ?? (() => true), network: { reachable: over.reachable ?? (() => true), loss: over.loss ?? 0 } },
         city: {
             fleet: { instances: new Map(instances.map((i) => [i.name, i])), readyCount: instances.length, pending: 0 },

@@ -106,7 +106,7 @@ export default defineConfig(({ mode }) => ({
                     testTimeout: process.env.STRYKER_MUTATOR_WORKER ? 60_000 : 10_000,
                     // the first test of a file may be the one that loads the world's code
                     hookTimeout: 30_000,
-                    include: ['src/**/*.{test,spec}.{js,ts}'],
+                    include: ['src/**/*.{test,spec}.{js,ts}', 'scripts/**/*.test.ts'],
                     exclude: [
                         'src/**/*.svelte.{test,spec}.{js,ts}',
                         // files that are only sweeps: not loaded by `pnpm test`

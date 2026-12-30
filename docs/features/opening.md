@@ -299,7 +299,7 @@ flowchart LR
   into leg 3's `shotengai`/`arches` (lean, lead, settle, a damped stride bob); a test sweeps every way and
   every intersection turn and fails where a corner falls under them.
 
-- **Space (owner, 2026-12-26: every meeting was far too close):** `ENCOUNTER.clear` 7 (`plunge/pack.ts`) is the nearest any of the pack, a pounce, a rush, a slider or a blocker
+- **Space (owner, 2026-12-26: every meeting was far too close):** `ENCOUNTER.clear` 7 (`plunge/pack.ts`) is the nearest any of the pack, a pounce, a rush, a climber or a blocker
   comes to your eyes (`Pack.kept`); the pack runs `near` 20 behind you, `closest` 12 at the chase's height; the mouth's gap is `GAP.near` 26 or more, so no cube of it comes
   within twice `ENCOUNTER.clear` (tested). At most `PACK.few` 2 of the pack are inside `PACK.crowd` 30; the other ten run in a mass beyond it.
 - **Things thrown** fly the line the feet take (`hurlPath` `route`), never straight across the city (`fx/hurl-clip.test.ts`, `integration()`, finds any that clip). A jump
@@ -341,14 +341,37 @@ flowchart LR
   view, a chevron at its edge), and typing `cd <word>` turns the head to it. The story owns the
   pace (`paced` fact → `opening.paced` → `WorldHost.paced`, eased); the leg's own clock
   stays on the wall's time. Never slowed under reduced motion.
-- **Leg 6, the wreck (owner, 2026-12-10):** its ways are offered from the edge roof as the train
-  brakes over the arches (`waits`), which glitch away first (`SPAN`). `cd train` leaps onto the
-  front car's roof as it tips; the roof gives way (`BREAK`, the move's `breaks` → `board()`) and
-  you drop into the aisle; the car slides back off its coupling into the pit (`SLIDE`,
-  `slideAt`) as you run up it, and you leap off its back end into the second car (`OFF_CAR`).
-  The feet ride it (`onFallingCar`: turn, then slide; faded out across the leap off). Not
-  boarded, it goes as you leave (leg 7); a later world finds it gone. `gantry`: down the shed,
-  along the ledge, up the steel stair, under the girder. `door`: the roof hatch and the stair.
+- **Leg 6, the wreck (owner, 2026-12-10, reshaped 2026-12-21, plan 08):** its ways are offered from the edge roof as the train
+  brakes over the arches (`waits`), which glitch away first (`SPAN`). The front car stops **flat**
+  (`WRECK.angle` 0) over them, hung from the second. `cd train` leaps onto its roof (`landOn`, from
+  the first `leap` of `city.moved`), you run the glass roof (`BREAK`, a pane in `street-glass.ts`),
+  and the one that follows **pounces** (`CAR.landing` after you land): the car dips and shakes
+  about its hanging end (`SHAKE`, `shakeAt`, a capped pitch through `tilt`; the visor flashes and you
+  jolt once, `FrameSystems.landed`; under reduced motion a dip only, no flash). The glass gives
+  way (the move's `breaks` → `board()`), shards fly (`glassShards`, the debris emitter) and you
+  drop into the aisle, get up (`CAR.getup`), and only then does the car slide back (`slideAt`,
+  `slidingAt`). The head turns into the maw below the car's end (`TURN_LOOK`, in `sight`), and
+  you run up the aisle at `TREADMILL.share` of a run (`LABOURED` in `moves.ts`) while the car takes
+  the floor back: your net speed over the ground (`netSpeedAt`) is small, forward, never still.
+  You leap off its back end into the second car (`OFF_CAR`, a long slow leap, `moves.ts`) and look
+  back at it falling (`LOOK_BACK`). `TrainRun.node` names where you are in the plan's graph
+  (`WRECK_NODES`: ONTO … LAND). The feet ride it (`onFallingCar`: dip, then slide; faded out across
+  the leap off). Not boarded, it goes as you leave (leg 7); a later world finds it gone.
+  `gantry`: down the shed, along the ledge, up the steel stair, under the girder. `door`: the roof
+  hatch and the stair.
+  **The aisle's fights (plan 08):** the run holds mid-aisle (`aisleHoldAt`, `AISLE.hold`) from the glass giving way until the
+  car's three fights are down, struck or gone (`ChaseAisle`, `chase-aisle.ts`; never under reduced motion, where none come).
+  The first comes once the car has slid and the head has looked into the maw (`AISLE_FIRST`): one **climbs** the car, up out of the
+  dark over its back end (`Climb`, `CLIMB`; a `climb` fight, `sudo kill <pid>`), then, a gap (`AISLE_GAP`) after each, two foes
+  stand in the aisle ahead (a `block` fight with `foe` 0 and 1, `Pack.stand`, deed `aisle`, at `AISLE.foes` units ahead,
+  the world all but stopped). All three are locked by the visor and dissolved as in the chase (`incoming`, one slot). The deeds
+  name the graph (`TrainRun.fight`: `WRECK-TENTACLES` while the climb is on, `WRECK-TREADMILL` after, `WRECK-FOES` once a foe
+  stands). While you are held the car hangs, eased to `SLIDE.hold`, juddering, tipped a little; it falls only once you have
+  left it (`slideAt(t, left)`). In the look back three of the pack ride it down (`Ride`, `RIDERS`, `StreetSet.carRiders`,
+  `carried`: not pushed from you, not dropped over fallen ground) until it is gone into the maw (`RIDERS.gone`, before
+  `LOOK_BACK` ends, tested). Across its roof the eyes never snap: what draws them to the next move eases in after the last
+  one ends (`LOOK_EASE`, tested in `moves.test.ts`). **Not built:** no extra tentacle guys climbing for show beyond the one
+  that comes for you; the riders are three of the pack, not a separate crowd.
 - **The pit (owner, 2026-12-10):** once you are on the roofs (leg 5, `look: 'pit'`) the quarter's
   floor and everything low on it is sucked into the dark from its middle (`PIT`, `inPit`,
   shader `sucked`): yanked, wound in, tumbling. It keeps the three roofs, the shed and the steel
@@ -369,7 +392,7 @@ flowchart LR
   `BLOCK_LEAD` seconds early because the world takes about 0.25 s to slow. With the world stopped
   your arms keep real time (`STOPPED` in `app/host/host.ts`), or they hang mid-stride over it.
 - **Danger (owner, 2026-12-10, phase 4):** the lens widens at a run and kicks through the air
-  (`player/feet/rush.ts`); a landing shudders (`shake`); the visor's edges pulse red as signal
+  (`player/head/lens.ts`); a landing shudders (`shake`); the visor's edges pulse red as signal
   falls and flash on a hit (`danger.ts`, `Visor.svelte`); the chase music builds leg by leg
   (`driveOf` → `BandState.drive`) and drops out over the leap onto the train (`city.moved` →
   `hush`); the pack presses nearer and faster each leg (`pressed`). Under reduced motion: no
@@ -437,7 +460,7 @@ flowchart LR
   (`TOWN.coast`), with trees, adverts and `holograms.ts`.
 - Passengers are jointed people (`engine/voxels/figures/person.ts`) held in a pose, `aboard` (carried like
   the train), none in your window or way out.
-- Your bay is one pane, so no edge crosses the view. Panes are hidden in the wreck.
+- Your bay is one pane, so no edge crosses the view. In the wreck the front car's panes dip with it and go with its glass roof; the second car's stay.
 - The town is a computer: processors, memory banks, capacitors, stacked dies, a few houses, on a
   `Board` ground; behind you they grow taller toward the city.
 - It is laid ahead of the train (`AHEAD`, `ahead` chunk, `LatticeSkin.setFront`): keep `lead` small

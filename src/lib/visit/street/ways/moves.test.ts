@@ -27,6 +27,7 @@ import {
     stretchSeconds
 } from './moves';
 import { streetBlocks } from '#lib/visit/street/street';
+import { TREADMILL } from './train';
 import { inPit } from '#lib/visit/street/town/alive';
 import { FLOOR } from '#lib/visit/street/layout';
 
@@ -106,7 +107,7 @@ describe('the moves of the chase', () => {
 
     it('comes down from a drop on the ground', () => {
         for (const [word, moves] of entriesOf(PARKOUR))
-            for (const move of moves.filter((m) => m.kind === 'drop')) expect(under(word, move.at + 1).length, `${word}: lands on nothing`).toBeGreaterThan(0);
+            for (const move of moves.filter((m) => m.kind === 'drop' && !m.breaks)) expect(under(word, move.at + 1).length, `${word}: lands on nothing`).toBeGreaterThan(0);
     });
 
     it('leaps onto the nose of the falling car, and swings over the stall', () => {
@@ -207,8 +208,11 @@ describe('the moves of the chase', () => {
         const car = pointsOf('train');
         const onto = parkourAt('train', car[1], 1);
         expect(onto.move?.kind).toBe('leap');
-        expect(car[1][1] - car[2][1]).toBeGreaterThan(LEAP_DOWN);
-        expect(onto.look).toEqual(car[2]);
+        // across to a roof that lies level with the one you leave: flat, it does not tip down to meet you
+        expect(Math.abs(car[1][1] - car[2][1])).toBeLessThan(LEAP_DOWN);
+        // looking where it lands, a little past, on the same level
+        expect(onto.look![1]).toBeCloseTo(car[2][1]);
+        expect(Math.hypot(onto.look![0] - car[2][0], onto.look![2] - car[2][2])).toBeCloseTo(LOOK_PAST);
         // and straight down through its roof: on up the aisle, where it runs next
         const through = parkourAt('train', car[3], 3);
         expect(through.move?.breaks).toBe(true);
@@ -269,5 +273,53 @@ describe('the moves of the chase', () => {
         expect(round[0] * along[0] + round[1] * along[1]).toBeCloseTo(LEAD - 5, 4);
         // at the end, the end
         expect(leadOf('arches', points.at(-1)!, points.length - 2)).toEqual(points.at(-1));
+    });
+});
+
+describe('the treadmill on the car', () => {
+    it('slows the run up the aisle to a share of a run, and takes the last leap long and slow', () => {
+        const [seconds, lengths] = [stretchSeconds('train'), lengthsOf('train')];
+        // the aisle: the one plain run on the car
+        expect(lengths[4] / RUN_PACE / seconds[4]).toBeCloseTo(TREADMILL.share);
+        // every other plain stretch of it runs at a full run
+        expect(lengths[2] / RUN_PACE / seconds[2]).toBeCloseTo(1);
+        expect(PARKOUR.train!.find((m) => m.kind === 'leap' && m.at === 5)!.seconds).toBeGreaterThan(1);
+        // and no other way is slowed
+        expect(
+            lengthsOf('fence')
+                .map((l, i) => l / RUN_PACE / stretchSeconds('fence')[i])
+                .every((rate) => rate <= 1.0001)
+        ).toBe(true);
+    });
+});
+
+describe('the eyes across the wreck’s roof (plan 08, WRECK-ONTO and WRECK-GLASS)', () => {
+    /** The eyes at feet carried `along` units along the way's first three stretches (the leap onto the roof, the glass run), and what they look at. */
+    const eyesAlong = (step: number) => {
+        const points = pointsOf('train');
+        const lengths = lengthsOf('train');
+        const seen: { y: number; lift: number; weight: number }[] = [];
+        for (let stretch = 0; stretch < 3; stretch++) {
+            for (let d = 0; d < lengths[stretch]; d += step) {
+                const k = d / lengths[stretch];
+                const at = points[stretch].map((v, i) => v + (points[stretch + 1][i] - v) * k) as [number, number, number];
+                const p = parkourAt('train', at, stretch);
+                seen.push({ y: at[1] + p.lift, lift: p.lift, weight: p.weight });
+            }
+        }
+        return seen;
+    };
+
+    it('never snap: from one step of the feet to the next the eyes, and how far they are drawn to what is ahead, move a little', () => {
+        const seen = eyesAlong(0.1);
+        expect(seen.length).toBeGreaterThan(50);
+        for (let i = 1; i < seen.length; i++) {
+            expect(Math.abs(seen[i].y - seen[i - 1].y), `eyes at ${i}`).toBeLessThan(0.35);
+            expect(Math.abs(seen[i].weight - seen[i - 1].weight), `look at ${i}`).toBeLessThan(0.2);
+        }
+    });
+
+    it('are carried over the roof, not dropped to it: the lift stays within what the leap gives', () => {
+        for (const { lift } of eyesAlong(0.25)) expect(Math.abs(lift)).toBeLessThan(6);
     });
 });

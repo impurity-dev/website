@@ -4,7 +4,7 @@
  * Pure.
  */
 import type { Rgb } from '#lib/content/locations';
-import type { Hologram } from '#lib/engine/effects/surface/holograms';
+import type { Hologram } from '#lib/engine/effects/surface/hologram';
 import { HologramSheet, at } from '#lib/environment';
 import { AHEAD } from '#lib/visit/street/rail/rail-approach';
 import { FLOOR, LINE, RAIL, STREET_FRAME } from '#lib/visit/street/layout';
@@ -22,7 +22,7 @@ const TINTS: readonly Rgb[] = [
 const EVERY = 130;
 
 /** A hologram of the town, and how far along the line it stands. */
-export type TownHologram = Hologram & { along: number };
+export type TownHologram = { hologram: Hologram; along: number };
 
 /** How high their middles stand, and how long after what is under it is up each comes on. */
 const UP = 11;
@@ -53,7 +53,7 @@ export const townHolograms = (): TownHologram[] => {
             tint: TINTS[i % TINTS.length]
         });
         sheet.place(at(STREET_FRAME.at([bu, FLOOR + UP, bs])));
-        hung.push({ along: u, ...sheet.hologram() });
+        hung.push({ along: u, hologram: sheet.hologram() });
     }
     return hung;
 };

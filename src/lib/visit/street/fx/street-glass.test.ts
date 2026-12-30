@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BUILD } from '#lib/engine/effects/build';
 import { ARCADE } from '#lib/visit/street/layout';
-import { arcadeDoors, paneMatrices, trainPanes } from './street-glass';
+import { BREAK, breaksAt, TRAIN, TRAIN_LENGTH, WRECK } from '#lib/visit/street/ways/train';
+import { onWreckRoof } from '#lib/visit/street/ways/street-chase';
+import { arcadeDoors, glassShards, paneMatrices, SHARDS, trainPanes } from './street-glass';
 
 describe('the train’s glass', () => {
     const panes = trainPanes();
@@ -80,5 +82,64 @@ describe('the arcade’s doors', () => {
         const out = new Float32Array(32);
 
         expect(arcadeDoors(1, undefined, out)).toBe(out);
+    });
+});
+
+describe('the glass roof of the wreck', () => {
+    const panes = trainPanes();
+    const roofAt = panes.findIndex((p) => p.roof);
+    const mid = (m: Float32Array, i: number) => m[i * 16 + 13];
+
+    it('is one sheet of the front car lying over the patch that gives way, wider than the aisle’s feet', () => {
+        expect(panes.filter((p) => p.roof)).toHaveLength(1);
+        const roof = panes[roofAt];
+        expect(roof.car).toBe(0);
+        expect(roof.wide).toBeCloseTo(BREAK.to - BREAK.from);
+        expect(roof.high).toBeCloseTo(2 * BREAK.half);
+        // the roof run to and dropped through is under it
+        const back = TRAIN.car - (roof.at[0] - -TRAIN_LENGTH / 2);
+        expect(back).toBeGreaterThan(BREAK.from);
+        expect(back).toBeLessThan(BREAK.to);
+        expect(breaksAt(-back, roof.at[2])).toBe(true);
+        expect(onWreckRoof(28)[0]).toBeCloseTo(WRECK.pivot - 28, 6);
+        expect(breaksAt(-28, roof.at[2])).toBe(true);
+    });
+
+    it('lies flat, shown in the wreck only, and goes with the roof when it gives way', () => {
+        expect(
+            paneMatrices(panes, 0, undefined, 0)
+                .slice(roofAt * 16, roofAt * 16 + 16)
+                .every((v) => v === 0)
+        ).toBe(true);
+        const whole = paneMatrices(panes, WRECK.offset, undefined, 0, undefined, { tilt: 0, broken: false });
+        // its depth runs across and its height is thin
+        expect(whole[roofAt * 16 + 5]).toBeGreaterThan(0);
+        expect(whole[roofAt * 16 + 5]).toBeLessThan(0.2);
+        expect(Math.hypot(whole[roofAt * 16 + 8], whole[roofAt * 16 + 10])).toBeCloseTo(panes[roofAt].high);
+        const gone = paneMatrices(panes, WRECK.offset, undefined, 0, undefined, { tilt: 0, broken: true });
+        expect(gone.slice(roofAt * 16, roofAt * 16 + 16).every((v) => v === 0)).toBe(true);
+        // the front car's windows go with it, the second car's do not
+        const [front, second] = [panes.findIndex((p) => p.car === 0 && !p.roof), panes.findIndex((p) => p.car === 1)];
+        expect(gone.slice(front * 16, front * 16 + 16).every((v) => v === 0)).toBe(true);
+        expect(gone.slice(second * 16, second * 16 + 16).some((v) => v !== 0)).toBe(true);
+    });
+
+    it('dips with the front car about the end it hangs from, the second car not at all', () => {
+        const [level, dipped] = [0, 0.02].map((tilt) => paneMatrices(panes, WRECK.offset, undefined, 0, undefined, { tilt, broken: false }));
+        const [nose, second] = [panes.findIndex((p) => p.car === 0 && !p.roof && p.at[0] < -TRAIN_LENGTH / 2 + 10), panes.findIndex((p) => p.car === 1)];
+        expect(mid(dipped, nose)).toBeLessThan(mid(level, nose));
+        expect(mid(dipped, second)).toBe(mid(level, second));
+    });
+
+    it('breaks into shards thrown up and falling, seen a short while and gone after', () => {
+        expect(glassShards(undefined)).toEqual([]);
+        expect(glassShards(-1)).toEqual([]);
+        expect(glassShards(SHARDS.seconds + 0.1)).toEqual([]);
+        const early = glassShards(0.2);
+        expect(early).toHaveLength(SHARDS.count);
+        expect(glassShards(0.2)).toEqual(early);
+        // they fall: lower later than at the top of their throw
+        const mean = (t: number) => glassShards(t).reduce((a, p) => a + p.at[1], 0) / SHARDS.count;
+        expect(mean(SHARDS.seconds)).toBeLessThan(mean(0.2));
     });
 });

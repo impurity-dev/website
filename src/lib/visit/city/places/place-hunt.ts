@@ -19,12 +19,14 @@ export const HUNT = { lull: 25, calm: 12 } as const;
 
 type HuntBody = { hunt: PlaceHunt };
 
+type PlaceHuntQuietStateProps = HuntBody;
+
 /** Nothing is looking. */
 class PlaceHuntQuietState extends State<Phase, PlaceHuntEvent> {
     readonly to = ['sensed'] as const;
     override on = { listed: () => 'sensed' as const };
 
-    constructor(private readonly props: HuntBody) {
+    constructor(private readonly props: PlaceHuntQuietStateProps) {
         super();
     }
 
@@ -33,12 +35,14 @@ class PlaceHuntQuietState extends State<Phase, PlaceHuntEvent> {
     }
 }
 
+type PlaceHuntSensedStateProps = HuntBody;
+
 /** It senses you: listing things is enough. */
 class PlaceHuntSensedState extends State<Phase, PlaceHuntEvent> {
     readonly to = ['quiet', 'hunting', 'cornered'] as const;
     override on: Handlers<Phase, PlaceHuntEvent>;
 
-    constructor(private readonly props: HuntBody) {
+    constructor(private readonly props: PlaceHuntSensedStateProps) {
         super();
         const { hunt } = props;
         this.on = {
@@ -55,12 +59,14 @@ class PlaceHuntSensedState extends State<Phase, PlaceHuntEvent> {
     }
 }
 
+type PlaceHuntHuntingStateProps = HuntBody;
+
 /** It hunts you: a read while it is sensed. */
 class PlaceHuntHuntingState extends State<Phase, PlaceHuntEvent> {
     readonly to = ['sensed', 'quiet', 'cornered'] as const;
     override on: Handlers<Phase, PlaceHuntEvent>;
 
-    constructor(private readonly props: HuntBody) {
+    constructor(private readonly props: PlaceHuntHuntingStateProps) {
         super();
         const { hunt } = props;
         this.on = {
@@ -82,9 +88,11 @@ class PlaceHuntCorneredState extends State<Phase, PlaceHuntEvent> {
     override on = { over: () => 'sensed' as const, left: () => 'quiet' as const };
 }
 
+type PlaceHuntMachineProps = HuntBody;
+
 /** How much the Watcher knows of you in a place. */
 class PlaceHuntMachine extends StateMachine<Phase, PlaceHuntEvent> {
-    constructor(props: HuntBody) {
+    constructor(props: PlaceHuntMachineProps) {
         super({
             id: 'hunt',
             initial: 'quiet',
@@ -146,12 +154,14 @@ class PlaceFightEndedState extends State<PlaceFightState, PlaceFightEvent> {
     override on = { reset: () => 'idle' as const };
 }
 
+type PlaceFightMoveStateProps = FightBody & { id: 'parry' | 'ground' | 'seal'; word: Word; next: PlaceFightState };
+
 /** A move waiting for its word: right goes on, wrong or late is a strike. */
 class PlaceFightMoveState extends State<PlaceFightState, PlaceFightEvent> {
     readonly to: readonly PlaceFightState[] = ['parry', 'ground', 'seal', 'won', 'lost'];
     override on: Handlers<PlaceFightState, PlaceFightEvent>;
 
-    constructor(private readonly props: FightBody & { id: 'parry' | 'ground' | 'seal'; word: Word; next: PlaceFightState }) {
+    constructor(private readonly props: PlaceFightMoveStateProps) {
         super();
         const { fight, id, word, next } = props;
         const strike = (): PlaceFightState => {
@@ -169,9 +179,11 @@ class PlaceFightMoveState extends State<PlaceFightState, PlaceFightEvent> {
     }
 }
 
+type PlaceFightMachineProps = FightBody;
+
 /** The fight in a place: idle, three moves, won or lost. */
 class PlaceFightMachine extends StateMachine<PlaceFightState, PlaceFightEvent> {
-    constructor(props: FightBody) {
+    constructor(props: PlaceFightMachineProps) {
         super({
             id: 'fight',
             initial: 'idle',

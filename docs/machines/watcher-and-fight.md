@@ -103,13 +103,14 @@ stateDiagram-v2
   open --> evaded : cd
 ```
 
-| Kind   | Word                                                   | The world (`Pack`)                                                                       |
-| ------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| pounce | `sudo kill <pid>` (bare `kill` counts)                 | leaps in an arc, down short of you (`pounce`, `leapOf`); killed, it stops in the air     |
-| strike | `strike` (only in its window; else "nothing in reach") | rushes into your reach (`rush`, `RUSH`); struck, thrown back tearing (`throw`, `THROWN`) |
-| swarm  | `sudo pkill husk` (bare counts; one `kill` does not)   | all close in (`take`); over, `loose`                                                     |
-| block  | `sudo kill <pid>`, `strike` or `pkill`                 | stands ahead of you in your way (`block`); begun mid-run, timed on the wall's clock      |
-| slide  | `sudo kill <pid>`, only in reach, `HITS` (3) times     | slides along the car behind you (`slide`, `SLIDER`); begun as the car's roof gives way   |
+| Kind   | Word                                                   | The world (`Pack`)                                                                                            |
+| ------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| pounce | `sudo kill <pid>` (bare `kill` counts)                 | leaps in an arc, down short of you (`pounce`, `leapOf`); killed, it stops in the air                          |
+| strike | `strike` (only in its window; else "nothing in reach") | rushes into your reach (`rush`, `RUSH`); struck, thrown back tearing (`throw`, `THROWN`)                      |
+| swarm  | `sudo pkill husk` (bare counts; one `kill` does not)   | all close in (`take`); over, `loose`                                                                          |
+| block  | `sudo kill <pid>`, `strike` or `pkill`                 | stands ahead of you in your way (`block`); begun mid-run, timed on the wall's clock                           |
+| climb  | `sudo kill <pid>` (bare counts), like a pounce         | comes up over the wrecked car's back end, below and behind, along the aisle (`climb`, `CLIMB`); never a block |
+| (foe)  | as a block                                             | a block with `foe` n: stands `AISLE.foes[n]` ahead in the car's aisle (`stand`); deed `aisle`                 |
 
 - An ambush is several fights of one leg at once, each with `slow` (the world at 0.4): never the
   same husk twice (`fighter` skips those coming). With none on, the slow of choosing returns.

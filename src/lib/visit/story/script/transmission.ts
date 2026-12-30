@@ -70,12 +70,14 @@ type CallBody = { call: Call };
 
 const end = () => 'leaving' as const;
 
+type CallIncomingStateProps = CallBody;
+
 /** The line is coming in. */
 class CallIncomingState extends State<CallState, Input> {
     readonly to = ['talking', 'leaving'] as const;
     override on: Handlers<CallState, Input>;
 
-    constructor(private readonly props: CallBody) {
+    constructor(private readonly props: CallIncomingStateProps) {
         super();
         const { call } = props;
         this.on = {
@@ -94,12 +96,14 @@ class CallIncomingState extends State<CallState, Input> {
     }
 }
 
+type CallTalkingStateProps = CallBody;
+
 /** The line is being typed out. */
 class CallTalkingState extends State<CallState, Input> {
     readonly to = ['lingering', 'leaving'] as const;
     override on: Handlers<CallState, Input>;
 
-    constructor(props: CallBody) {
+    constructor(props: CallTalkingStateProps) {
         super();
         const { call } = props;
         this.on = {
@@ -115,12 +119,14 @@ class CallTalkingState extends State<CallState, Input> {
     }
 }
 
+type CallLingeringStateProps = CallBody;
+
 /** The line stays up long enough to read. */
 class CallLingeringState extends State<CallState, Input> {
     readonly to = ['leaving'] as const;
     override on: Handlers<CallState, Input>;
 
-    constructor(private readonly props: CallBody) {
+    constructor(private readonly props: CallLingeringStateProps) {
         super();
         const { call } = props;
         this.on = {
@@ -138,11 +144,13 @@ class CallLingeringState extends State<CallState, Input> {
     }
 }
 
+type CallLeavingStateProps = CallBody;
+
 class CallLeavingState extends State<CallState, Input> {
     readonly to = ['gone'] as const;
     override on: Handlers<CallState, Input>;
 
-    constructor(private readonly props: CallBody) {
+    constructor(private readonly props: CallLeavingStateProps) {
         super();
         const { call } = props;
         this.on = {
@@ -164,9 +172,11 @@ class CallGoneState extends State<CallState, Input> {
     readonly to = [] as const;
 }
 
+type CallMachineProps = CallBody;
+
 /** One call: incoming, talking, lingering, leaving, gone. */
 class CallMachine extends StateMachine<CallState, Input> {
-    constructor(props: CallBody) {
+    constructor(props: CallMachineProps) {
         super({
             id: 'call',
             initial: 'incoming',

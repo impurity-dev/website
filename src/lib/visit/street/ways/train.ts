@@ -9,7 +9,7 @@
  */
 import { Blocks, Material, type MaterialId } from '#lib/engine/voxels/town';
 import type { Vec3Tuple } from '#lib/engine/math/math';
-import { FINE, FLOOR, HALF, LINE, RAIL, WIDER } from '#lib/visit/street/layout';
+import { FINE, HALF, LINE, RAIL, streetPoint, WIDER } from '#lib/visit/street/layout';
 
 /**
  * Its measures: cars, how long, wide and high (a person's eyes stand well inside), where its
@@ -157,13 +157,14 @@ export const windowAt = (u: number, y: number, s: number, u0: number) =>
     yourBay(u, s) ? y > TRAIN_FLOOR + 3.75 && y < TRAIN_FLOOR + 10.5 : y > TRAIN_FLOOR + 4.5 && y < TRAIN_FLOOR + 9.75 && (inDoor(u) || (u - u0) % 6 > 1.5);
 
 /**
- * Where the front car's roof gives way under you as you land on it (leg 6): `back` units from its
- * back end (the aisle, `half` either side), a ragged patch. Its cubes are laid with their own
- * seed (`BREAK_SEED`), so the shader drops them into the car once it breaks.
+ * The glass roof of the front car (leg 6), where it gives way under you as the one that follows
+ * pounces: `back` units from its back end (the aisle, `half` either side), a ragged patch. Its
+ * cubes are laid with their own seed (`BREAK_SEED`), so the shader drops them into the car as
+ * shards once it breaks, and a roof pane (`street-glass.ts`) covers it until then.
  */
-const BREAK = { from: 39.5, to: 44.5, half: 2.6 } as const;
+export const BREAK = { from: 26, to: 31, half: 2.6 } as const;
 export const BREAK_SEED = 0.97;
-const breaksAt = (back: number, s: number) => {
+export const breaksAt = (back: number, s: number) => {
     const b = -back;
     const ragged = 0.6 * Math.sin(b * 3.1 + s * 1.7);
     return b > BREAK.from && b < BREAK.to && Math.abs(s - RAIL.s) < BREAK.half + ragged;
@@ -305,61 +306,106 @@ export const tunnelLightAt = (offset: number, time: number): number | undefined 
 export const DOORWAY: Vec3Tuple = [YOUR_DOOR + STOP, TRAIN_DECK + 0.35, PLATFORM_SIDE];
 
 /**
- * The wreck in the chase (TUTORIAL 16.2, leg 4): the train comes out of the wall behind the
+ * The wreck in the chase (TUTORIAL 16.2, leg 6): the train comes out of the wall behind the
  * station toward the open arches, brakes, and stops with its front car over them as the
- * viaduct there gives way; the front car comes off its rail and drops nose first, hanging from
- * the second at the tunnel's mouth over the pit the quarter has become. You land on its roof, it
- * gives way, and as you run up the aisle the car slides back off its coupling into the pit.
+ * viaduct there gives way. The car lies **flat** (`angle` 0: it does not tip as you land, owner,
+ * 2026-12-21) and hangs from the second at the tunnel's mouth over the pit the quarter has
+ * become. You land on its glass roof, the one that follows pounces and the roof gives way, and as
+ * you run up the aisle the car slides back off its coupling into the pit (`slideAt`).
  * `offset`: where it stops; `pivot`: the front car's back end along the line (`u`), which it
- * hangs from; `angle`: how far it comes down (its nose then on the ground); the seconds it
- * takes to come in, and to fall.
+ * hangs from; `angle`: how far it lies down before it slides (none); the seconds it takes to
+ * come in, and to settle.
  */
 const WRECK_OFFSET = -25.25 - WIDER;
 export const WRECK = {
     offset: WRECK_OFFSET,
     from: WRECK_OFFSET + 70,
     pivot: -TRAIN_LENGTH / 2 + TRAIN.car + WRECK_OFFSET,
-    angle: Math.asin((TRAIN_FLOOR - FLOOR) / TRAIN.car),
+    angle: 0,
     arrive: 1.4,
-    fall: 1.3
+    settle: 0.6
 } as const;
 
-/** Seconds into the wreck that it is down, hanging. */
-export const WRECKED = WRECK.arrive + WRECK.fall;
+/** Seconds into the wreck that it is stopped, hanging. */
+export const WRECKED = WRECK.arrive + WRECK.settle;
 
 /**
- * Once its roof breaks under you, the front car slides back off its coupling: down along itself
- * at `pull` (units a second, squared), tipping further at `tip` (radians a second, squared) up to
- * `most`; past `free` seconds it is off the coupling and falls (`g`). Where you leap off it, onto
- * the second car: `back` units from its back end, to `land` past the end it hung from.
+ * The front car slides back off its coupling once you are up from the fall: down along itself at
+ * `pull` (units a second, squared), tipping further at `tip` (radians a second, squared up to
+ * `most`), and catching on the coupling as it goes. It eases to a hold at `hold` seconds' worth of
+ * that, hanging and juddering while you fight in its aisle (the treadmill: you run at
+ * `TREADMILL.share` of a run, the floor takes it back from under you), and falls (`g`) only once
+ * you have leapt off it, onto the second car: `back` units from its back end, to `land` past the
+ * end it hung from.
  */
-export const SLIDE = { pull: 4, tip: 0.05, most: 1.2, free: 2.4, g: 30 } as const;
+export const TREADMILL = { share: 0.4, net: 0.25, run: 32 } as const;
+const SLIDE_MOST = TREADMILL.run * TREADMILL.share * (1 - TREADMILL.net);
+export const SLIDE = { pull: 3, tip: 0.05, most: 1.2, hold: 1.8, g: 30, speed: SLIDE_MOST } as const;
 /** It juddering as it slides: units of travel it catches and lets go by, how fast, how soon it builds. */
 const JUDDER = { amount: 0.35, rate: 11, build: 1.2 } as const;
 /** Seconds the head is held round on the car after you leap off it. */
 export const LOOK_BACK = 3.2;
 export const OFF_CAR = { back: 3, land: 5 } as const;
+/** Where the pack ride the car as it falls away (`along` from its hung end, `side` off its middle, units), and how far below it hung it is gone (into the maw). */
+export const RIDERS = {
+    spots: [
+        { along: 7, side: 0 },
+        { along: 13, side: 1.2 },
+        { along: 20, side: -1 }
+    ],
+    gone: 110
+} as const;
 
-/** The front car `t` seconds after its roof broke (none: not yet): how much further it has tipped, and how far it is carried (`u`, up). */
-export const slideAt = (t: number | undefined): { tip: number; by: [number, number] } => {
+/** How far the car has slid along itself `t` seconds in: speeding up, then steady at the most. */
+const slidAlong = (t: number) => {
+    const ramp = SLIDE.speed / SLIDE.pull;
+    return t < ramp ? 0.5 * SLIDE.pull * t * t : 0.5 * SLIDE.pull * ramp * ramp + SLIDE.speed * (t - ramp);
+};
+
+/** How fast the car slides back `t` seconds in (units a second, along itself). */
+export const slideSpeed = (t: number) => Math.min(SLIDE.speed, SLIDE.pull * Math.max(0, t));
+
+/**
+ * How fast you go over the ground, forward, `t` seconds into the slide: your legs at the share of
+ * a run the moving floor lets you, less the car's own going back. Small, steady and never back:
+ * the treadmill.
+ */
+export const netSpeedAt = (t: number) => TREADMILL.run * TREADMILL.share - slideSpeed(t);
+
+/** The front car `t` seconds after it began to slide (none: not yet), `left` seconds after you left it: how much further it has tipped, and how far it is carried (`u`, up). */
+export const slideAt = (t: number | undefined, left?: number): { tip: number; by: [number, number] } => {
     if (t === undefined || t <= 0) return { tip: 0, by: [0, 0] };
-    const tip = Math.min(SLIDE.most, SLIDE.tip * t * t);
+    // eased to a hold, never a stop
+    const held = SLIDE.hold * Math.tanh(t / SLIDE.hold);
+    const tip = Math.min(SLIDE.most, SLIDE.tip * held * held);
     const angle = WRECK.angle + tip;
     // catching on its coupling and letting go: a judder that builds as it goes
     const judder = JUDDER.amount * Math.min(1, t / JUDDER.build) * Math.sin(t * JUDDER.rate) * (0.6 + 0.4 * Math.sin(t * JUDDER.rate * 0.37));
-    const along = 0.5 * SLIDE.pull * t * t + judder;
-    const fallen = t > SLIDE.free ? 0.5 * SLIDE.g * (t - SLIDE.free) ** 2 : 0;
+    const along = slidAlong(held) + judder;
+    const fallen = left === undefined ? 0 : 0.5 * SLIDE.g * left * left;
     return { tip, by: [-along * Math.cos(angle), -along * Math.sin(angle) - fallen] };
 };
 
-/** The wreck `t` seconds in: how far it is carried along the line, and how far its front car has come down (radians). */
+/**
+ * The pounce (owner, 2026-12-21): the one that follows lands on the car, which dips at once and
+ * shakes, a capped rock about the end it hangs from (radians, nose down), dying away over `seconds`.
+ */
+export const SHAKE = { dip: 0.02, rock: 0.012, rate: 17, seconds: 1.6, quick: 0.12 } as const;
+
+/** How far the car is dipped and rocked `t` seconds after the pounce (none: not yet), and never past the cap. */
+export const shakeAt = (t: number | undefined): number => {
+    if (t === undefined || t <= 0 || t >= SHAKE.seconds) return 0;
+    const fade = 1 - t / SHAKE.seconds;
+    const dip = SHAKE.dip * Math.min(1, t / SHAKE.quick);
+    return fade * (dip + SHAKE.rock * Math.sin(t * SHAKE.rate));
+};
+
+/** The wreck `t` seconds in: how far it is carried along the line, and how far its front car lies down (radians; flat). */
 export const wreckAt = (t: number): { offset: number; angle: number } => {
     const coming = Math.min(1, Math.max(0, t / WRECK.arrive));
     // braking hard: fast, then slower, then stopped
     const offset = WRECK.from + (WRECK.offset - WRECK.from) * (1 - (1 - coming) ** 2);
-    // it falls: slow to tip, faster as it goes, then down
-    const falling = Math.min(1, Math.max(0, (t - WRECK.arrive) / WRECK.fall));
-    return { offset, angle: WRECK.angle * falling * falling };
+    return { offset, angle: WRECK.angle };
 };
 
 /** The beats the wreck lies there through: from leg 4 of the chase to going over the edge. */
@@ -369,14 +415,68 @@ const WRECKED_BEATS = ['chase6', 'chase7', 'cliff', 'fall', 'through'];
 export type Run = 'riding' | 'standing' | 'departing' | 'running' | 'wrecking';
 
 /**
- * The wreck in the chase, in the order it plays: the car comes down (`falling`), you land on its
- * roof (`landing`), the one that follows leaps on (`monster`), the roof gives way into the car
- * (`collapse`), you are inside (`inside`, where the fight is), then up it and off (`climb`).
+ * The wreck in the chase, in the order it plays: the car comes in (`falling`: until you are on
+ * it), you run its glass roof (`landing`), the one that follows pounces (`monster`), the glass
+ * gives way under you (`collapse`), you get up in the aisle (`getup`), you are inside as the car
+ * slides back (`inside`, where the fight is), then up it and off (`climb`).
  */
-export const CAR_PHASES = ['falling', 'landing', 'monster', 'collapse', 'inside', 'climb'] as const;
+export const CAR_PHASES = ['falling', 'landing', 'monster', 'collapse', 'getup', 'inside', 'climb'] as const;
 export type CarPhase = (typeof CAR_PHASES)[number];
-/** Seconds on the roof before the monster leaps on; the collapse's length; being inside before the climb. */
-export const CAR = { landing: 0.8, collapse: 1.4, inside: 4 } as const;
+/**
+ * Seconds on the roof before the monster pounces; the glass giving way; getting up; the slide's
+ * first moments, before the head turns to the maw; and the turn (the look into the maw, and back).
+ * What follows is the fights' (`AisleStage`), not a clock.
+ */
+export const CAR = { landing: 0.8, collapse: 1.4, getup: 0.9, inside: 2.2, turn: 1.6 } as const;
+
+/** What the fights in the aisle have got to, once the head has turned back from the maw: the tentacle guys come up, you run, the foes stand ahead. */
+export type AisleStage = 'tentacles' | 'treadmill' | 'foes';
+
+/** The plan's graph of the wreck, in order (docs/plan 08): where on it you are. */
+export const WRECK_NODES = [
+    'WRECK-ONTO',
+    'WRECK-GLASS',
+    'WRECK-POUNCE',
+    'WRECK-THROUGH',
+    'WRECK-GETUP',
+    'WRECK-SLIDE',
+    'WRECK-TURN',
+    'WRECK-TENTACLES',
+    'WRECK-TREADMILL',
+    'WRECK-FOES',
+    'WRECK-LEAP',
+    'WRECK-FLYBY',
+    'WRECK-LAND'
+] as const;
+export type WreckNode = (typeof WRECK_NODES)[number];
+
+/** Where the head looks as the car's end goes over: how far past the car's back end, and how far down into the maw. */
+const TURN_LOOK = { along: 8, down: 30 } as const;
+
+/** Where the head looks as the car's end goes over, once it has slid `slid`: into the maw below. */
+const turnLookAt = (slid: readonly [number, number]) => streetPoint(RAIL.s, WRECK.pivot + slid[0] - TURN_LOOK.along, TRAIN_FLOOR + slid[1] - TURN_LOOK.down);
+
+/** Seconds on the roof before the glass is run along (the leap's own landing), and the leap off, before the look back. */
+const ONTO = 0.35;
+export const LEAPING = 0.9;
+
+/** The slide's own clock (none: not yet): seconds since you were up from the fall. */
+const slidingAt = (broke: number | undefined) => (broke === undefined ? undefined : broke - CAR.collapse - CAR.getup);
+
+/** Where in the wreck's graph you are, from the clocks: since the leap onto the roof, since the glass gave, since you left it (none: not in the wreck). */
+export const nodeAt = (onto: number | undefined, broke: number | undefined, left: number | undefined, stage: AisleStage = 'treadmill'): WreckNode | undefined => {
+    if (left !== undefined) return left < LEAPING ? 'WRECK-LEAP' : left < LOOK_BACK ? 'WRECK-FLYBY' : 'WRECK-LAND';
+    if (broke !== undefined) {
+        if (broke < CAR.collapse) return 'WRECK-THROUGH';
+        const slide = slidingAt(broke)!;
+        if (slide < 0) return 'WRECK-GETUP';
+        if (slide < CAR.inside) return 'WRECK-SLIDE';
+        if (slide < CAR.inside + CAR.turn) return 'WRECK-TURN';
+        return { tentacles: 'WRECK-TENTACLES', treadmill: 'WRECK-TREADMILL', foes: 'WRECK-FOES' }[stage] as WreckNode;
+    }
+    if (onto === undefined) return undefined;
+    return onto < ONTO ? 'WRECK-ONTO' : onto < CAR.landing ? 'WRECK-GLASS' : 'WRECK-POUNCE';
+};
 
 /** Seconds the doors take to slide open or shut. */
 const DOORS_MOVE = 0.8;
@@ -385,6 +485,8 @@ const DOORS_MOVE = 0.8;
  * The train through the opening, beat by beat: in on `ride`, at the platform with its doors open
  * on `platform`, away once you have left it, and after that by the timetable. Pure.
  */
+type TrainRunProps = { calm?: boolean };
+
 export class TrainRun {
     run: Run = 'running';
     /** Seconds into what it is doing. */
@@ -393,6 +495,13 @@ export class TrainRun {
     broke: number | undefined;
     /** Seconds since you leapt off the wrecked car (none: not yet). */
     left: number | undefined;
+    /** Seconds since you leapt onto its flat roof (none: not yet). */
+    onto: number | undefined;
+    /** What the aisle's fights have got to (`treadmill` before the first). */
+    stage: AisleStage = 'treadmill';
+
+    /** What the train is run with: `calm`, reduced motion, where the pounce dips the car but does not shake it. */
+    constructor(private readonly props: TrainRunProps = {}) {}
     /** How far open its doors are, 0 to 1. */
     doors = 0;
 
@@ -402,14 +511,16 @@ export class TrainRun {
             if (this.run !== 'wrecking') {
                 [this.run, this.clock] = ['wrecking', beat === 'chase6' ? 0 : 100];
                 this.broke = beat === 'chase6' ? undefined : 100;
-                this.left = undefined;
+                this.left = beat === 'chase6' ? undefined : 100;
+                this.stage = 'treadmill';
+                this.onto = beat === 'chase6' ? undefined : 100;
             }
             // not boarded (another way taken): it goes as you leave
             if (beat !== 'chase6' && this.broke === undefined) this.broke = 0;
             return;
         }
         // past the wreck (a fresh visit, or the opening over): it runs again
-        if (this.run === 'wrecking') [this.run, this.clock, this.broke, this.left] = ['running', 0, undefined, undefined];
+        if (this.run === 'wrecking') [this.run, this.clock, this.broke, this.left, this.onto, this.stage] = ['running', 0, undefined, undefined, undefined, 'treadmill'];
         if (beat === 'ride') {
             if (this.run !== 'riding') [this.run, this.clock] = ['riding', 0];
         } else if (beat === 'platform') {
@@ -422,9 +533,19 @@ export class TrainRun {
         }
     };
 
-    /** You land on the front car's roof, and it gives way: the car begins to slide back. */
+    /** You leap onto the front car's flat roof: the glass is run, then the one that follows pounces. */
+    land = () => {
+        if (this.run === 'wrecking' && this.onto === undefined) this.onto = 0;
+    };
+
+    /** The glass gives way under you: you drop into the car, and when you are up it slides back. */
     board = () => {
         if (this.run === 'wrecking' && this.broke === undefined) this.broke = 0;
+    };
+
+    /** The aisle's fights move on: the tentacle guys come up, are down, the foes stand ahead. */
+    fight = (stage: AisleStage) => {
+        if (this.run === 'wrecking') this.stage = stage;
     };
 
     /** You leap off the car's back end: the head is held round on it as it goes. */
@@ -436,6 +557,7 @@ export class TrainRun {
         this.clock += dt;
         if (this.broke !== undefined) this.broke += dt;
         if (this.left !== undefined) this.left += dt;
+        if (this.onto !== undefined) this.onto += dt;
         if (this.run === 'departing' && departAt(this.clock) === undefined) [this.run, this.clock] = ['running', 0];
         // open at the platform; burst open once the wreck is down
         const open = this.run === 'standing' || (this.run === 'wrecking' && this.clock > WRECKED) ? 1 : 0;
@@ -451,23 +573,57 @@ export class TrainRun {
         return trainAt(this.clock);
     }
 
-    /** Where the wreck is in its order (nothing but `falling` is before the car is down). */
+    /** Where the wreck is in its order (nothing before you are on it but `falling`). */
     get phase(): CarPhase | undefined {
         if (this.run !== 'wrecking') return undefined;
-        if (this.broke === undefined) {
-            const down = this.clock - WRECKED;
-            return down < 0 ? 'falling' : down < CAR.landing ? 'landing' : 'monster';
-        }
-        return this.broke < CAR.collapse ? 'collapse' : this.broke < CAR.inside ? 'inside' : 'climb';
+        if (this.broke === undefined) return this.onto === undefined ? 'falling' : this.onto < CAR.landing ? 'landing' : 'monster';
+        if (this.broke < CAR.collapse) return 'collapse';
+        const slide = slidingAt(this.broke)!;
+        return slide < 0 ? 'getup' : slide < CAR.inside + CAR.turn ? 'inside' : 'climb';
     }
 
-    /** How far its front car has come down (radians; 0 but in the wreck). */
+    /** Where in the plan's graph of the wreck it is (none outside it). */
+    get node(): WreckNode | undefined {
+        return this.run === 'wrecking' ? nodeAt(this.onto, this.broke, this.left, this.stage) : undefined;
+    }
+
+    /** What the glass answers to in the wreck: how far the front car is dipped, and whether its roof has given way (none outside it). */
+    get glass(): { tilt: number; broken: boolean } | undefined {
+        return this.run === 'wrecking' ? { tilt: this.tilt, broken: this.broke !== undefined } : undefined;
+    }
+
+    /**
+     * Where the head is taken in the wreck, while it lasts: down into the maw below the car's end as
+     * it goes over (the turn), then back at the car falling away once you have left it.
+     */
+    get looking(): { at: Vec3Tuple; left: number; t: number; maw?: boolean } | undefined {
+        if (this.node === 'WRECK-TURN') {
+            const t = slidingAt(this.broke)! - CAR.inside;
+            return { at: turnLookAt(this.slid), left: CAR.turn - t, t };
+        }
+        if (this.left === undefined || this.left >= LOOK_BACK) return undefined;
+        return { at: streetPoint(RAIL.s, WRECK.pivot + this.slid[0] - 6, TRAIN_FLOOR + this.slid[1] + 3), left: LOOK_BACK - this.left, t: this.left };
+    }
+
+    /** Whether the pack are riding it now: you have left it, it is falling away, and it is not yet gone into the maw. */
+    get riding(): boolean {
+        return this.left !== undefined && this.left < LOOK_BACK && this.slid[1] > -RIDERS.gone;
+    }
+
+    /** Seconds since the pounce (none: not yet): the dip and the shake run from here. */
+    get pounced(): number | undefined {
+        return this.onto === undefined ? undefined : this.onto - CAR.landing;
+    }
+
+    /** How far its front car is tipped (radians; 0 but in the wreck): flat, dipped and shaken by the pounce, then tipping as it slides. */
     get tilt(): number {
-        return this.run === 'wrecking' ? wreckAt(this.clock).angle + slideAt(this.broke).tip : 0;
+        if (this.run !== 'wrecking') return 0;
+        const shake = shakeAt(this.pounced);
+        return wreckAt(this.clock).angle + slideAt(slidingAt(this.broke), this.left).tip + (this.props.calm ? Math.min(shake, SHAKE.dip) : shake);
     }
 
     /** How far its front car is carried off the end it hung from (`u`, up), sliding back. */
     get slid(): [number, number] {
-        return this.run === 'wrecking' ? slideAt(this.broke).by : [0, 0];
+        return this.run === 'wrecking' ? slideAt(slidingAt(this.broke), this.left).by : [0, 0];
     }
 }

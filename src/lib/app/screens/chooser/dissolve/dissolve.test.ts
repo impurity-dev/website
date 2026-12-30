@@ -64,7 +64,7 @@ describe('the dissolve plan', () => {
     });
 
     it('gives each cell its own random seed, from the source it is given', () => {
-        const same = new DissolvePlan({ chosen: 'plain', boxes: row, random: () => 0.5 });
+        const same = new DissolvePlan({ chosen: 'plain', boxes: row, dice: { next: () => 0.5 } });
         expect(new Set(same.shards.map((cell) => cell.seed))).toEqual(new Set([0.5]));
         const spread = new DissolvePlan({ chosen: 'plain', boxes: row });
         expect(new Set(spread.shards.map((cell) => cell.seed)).size).toBeGreaterThan(10);

@@ -6,7 +6,11 @@ import { Tips } from './tips';
 const make = (finished = true) => {
     let snap = { finished, serial: 0, message: undefined } as unknown as StorySnapshot;
     const tips = new Tips({
-        snapshot: () => snap,
+        story: {
+            get current() {
+                return snap;
+            }
+        },
         set: (patch) => void (snap = { ...snap, ...patch })
     });
     return { tips, snap: () => snap };

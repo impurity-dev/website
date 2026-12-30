@@ -38,12 +38,14 @@ type StageBase<K extends Stage, Next extends Stage = never> = State<Stage, GameE
 const fight = ({ held }: Extract<GameEvent, { type: 'blackout' }>) => moveTo('blackout', { held });
 const cinematic = () => 'cinematic' as const;
 
+type WaitingStateProps = StageProps;
+
 /** The world is up or coming: the shell already works. */
 class WaitingState extends State<Stage, GameEvent, StageParams, 'waiting'> implements StageBase<'waiting'> {
     readonly to = ['opening', 'explore', 'blackout', 'cinematic'] as const;
     override on: Handlers<Stage, GameEvent>;
 
-    constructor(private readonly props: StageProps) {
+    constructor(private readonly props: WaitingStateProps) {
         super();
         const { hooks } = props;
         this.on = {
@@ -60,6 +62,8 @@ class WaitingState extends State<Stage, GameEvent, StageParams, 'waiting'> imple
     }
 }
 
+type OpeningStateProps = StageProps & { child: Part };
+
 /** The opening: nothing else is allowed to start; `skip` is the way out. */
 class OpeningState extends State<Stage, GameEvent, StageParams, 'opening'> {
     readonly to = ['explore'] as const;
@@ -67,19 +71,21 @@ class OpeningState extends State<Stage, GameEvent, StageParams, 'opening'> {
 
     override readonly child: Part;
 
-    constructor(props: StageProps & { child: Part }) {
+    constructor(props: OpeningStateProps) {
         super();
         this.child = props.child;
         this.on = { storyOver: () => (props.hooks.storyActive() ? undefined : 'explore') };
     }
 }
 
+type ExploreStateProps = StageProps;
+
 /** Free play. */
 class ExploreState extends State<Stage, GameEvent, StageParams, 'explore'> {
     readonly to = ['opening', 'blackout', 'cinematic'] as const;
     override on: Handlers<Stage, GameEvent>;
 
-    constructor(private readonly props: StageProps) {
+    constructor(private readonly props: ExploreStateProps) {
         super();
         const { hooks } = props;
         this.on = {
@@ -96,6 +102,8 @@ class ExploreState extends State<Stage, GameEvent, StageParams, 'explore'> {
     }
 }
 
+type BlackoutStateProps = StageProps & { child: Part };
+
 /** The end fight: its phases run inside, started with what was carried in. */
 class BlackoutState extends State<Stage, GameEvent, StageParams, 'blackout'> {
     readonly to = ['explore', 'cinematic'] as const;
@@ -103,7 +111,7 @@ class BlackoutState extends State<Stage, GameEvent, StageParams, 'blackout'> {
 
     override readonly child: Part;
 
-    constructor(props: StageProps & { child: Part }) {
+    constructor(props: BlackoutStateProps) {
         super();
         this.child = props.child;
         this.on = { cinematic, fightOver: () => (props.hooks.fightOpen() ? undefined : 'explore') };
@@ -114,11 +122,13 @@ class BlackoutState extends State<Stage, GameEvent, StageParams, 'blackout'> {
     }
 }
 
+type CinematicStateProps = StageProps;
+
 class CinematicState extends State<Stage, GameEvent, StageParams, 'cinematic'> {
     readonly to = ['explore', 'blackout'] as const;
     override on: Handlers<Stage, GameEvent>;
 
-    constructor(private readonly props: StageProps) {
+    constructor(private readonly props: CinematicStateProps) {
         super();
         this.on = { cinematicEnd: () => 'explore', blackout: fight, depart: () => 'explore' };
     }

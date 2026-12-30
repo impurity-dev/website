@@ -85,8 +85,8 @@ const BLOW_SOUNDS: Partial<Record<DeedVerb, readonly { effect: Effect; after: nu
     ]
 };
 
-/** A `pkill` tells one zap a husk, all at once: the nth within this long is held back so they ripple. */
-const RIPPLE = { within: 60, gap: 0.07, most: 0.5 } as const;
+/** A `pkill` tells one zap a husk, all at once: the nth within this long is held back so they ripple, and past `voices` of them there are no more to hear (a city's worth would stack and hang on). */
+const RIPPLE = { within: 60, gap: 0.07, most: 0.5, voices: 6 } as const;
 
 const BEAT_SOUNDS: Partial<Record<BeatId, Effect>> = {
     platform: 'chime',
@@ -279,6 +279,7 @@ class SoundDirector extends Lifecycle {
                     const now = performance.now();
                     rippled = deed.verb === 'zap' && now - zappedAt < RIPPLE.within ? rippled + 1 : 0;
                     if (deed.verb === 'zap') zappedAt = now;
+                    if (rippled > RIPPLE.voices) return;
                     const late = Math.min(RIPPLE.most, rippled * RIPPLE.gap);
                     for (const cue of blow) audio.play(cue.effect, cue.after + late);
                     if (rippled === 2) audio.play('blast', late + 0.15);

@@ -78,17 +78,21 @@ export type Ground = {
 
 const common = { place: (e: { at: string }) => at(e.at) };
 
+type WalkerAtStateProps = { id: string; navMesh: NavMesh };
+
 /** Standing at a waypoint: it may set off along any hop from it. */
 class WalkerAtState extends State<Spot, Input> {
     readonly to: readonly Spot[];
     override on: Handlers<Spot, Input> = { ...common, 'set-off': (e) => e.into };
 
-    constructor(props: { id: string; navMesh: NavMesh }) {
+    constructor(props: WalkerAtStateProps) {
         super();
         const { id, navMesh } = props;
         this.to = [...navMesh.waypoints.map(at), ...navMesh.neighbours(id).map((n) => along(id, n))];
     }
 }
+
+type WalkerAlongStateProps = { from: string; to: string; navMesh: NavMesh; gait: GaitMachine };
 
 /** Going along a hop; the gait runs inside it. */
 class WalkerAlongState extends State<Spot, Input> {
@@ -96,7 +100,7 @@ class WalkerAlongState extends State<Spot, Input> {
     override readonly child: Part;
     override on: Handlers<Spot, Input> = { ...common, 'set-off': (e) => e.into, pass: (e) => e.into, halt: (e) => e.into, arrive: (e) => at(e.at) };
 
-    constructor(props: { from: string; to: string; navMesh: NavMesh; gait: GaitMachine }) {
+    constructor(props: WalkerAlongStateProps) {
         super();
         const { from, to, navMesh, gait } = props;
         this.child = gait;
@@ -104,21 +108,25 @@ class WalkerAlongState extends State<Spot, Input> {
     }
 }
 
+type WalkerHaltedStateProps = { from: string; to: string; navMesh: NavMesh };
+
 /** Stopped part of the way along a hop: on again, or back. */
 class WalkerHaltedState extends State<Spot, Input> {
     readonly to: readonly Spot[];
     override on: Handlers<Spot, Input> = { ...common, 'set-off': (e) => e.into };
 
-    constructor(props: { from: string; to: string; navMesh: NavMesh }) {
+    constructor(props: WalkerHaltedStateProps) {
         super();
         const { from, to, navMesh } = props;
         this.to = [...navMesh.waypoints.map(at), along(from, to), along(to, from)];
     }
 }
 
+type WalkerMachineProps = { id: string; navMesh: NavMesh; gait: GaitMachine; start: string };
+
 /** The machine of the mesh: a state for each waypoint and each hop (and a halt on it). */
 class WalkerMachine extends StateMachine<Spot, Input> {
-    constructor(props: { id: string; navMesh: NavMesh; gait: GaitMachine; start: string }) {
+    constructor(props: WalkerMachineProps) {
         const { id, navMesh, gait, start } = props;
         const states: Record<string, State<Spot, Input>> = {};
         for (const waypoint of navMesh.waypoints) {

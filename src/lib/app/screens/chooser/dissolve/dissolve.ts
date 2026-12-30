@@ -4,6 +4,7 @@
  * cells cover it where it stands and flicker off. This is only the plan (who goes when, and which
  * way); `DissolvePainter` draws it and the cards' CSS wipes them.
  */
+import { UNSEEDED, type Draws } from '#lib/core/data/rng';
 import { cardOf, type CardName } from '#lib/app/screens/chooser/cards';
 
 export type Box = {
@@ -39,7 +40,7 @@ export type DissolvePlanProps = {
     chosen: CardName;
     boxes: ReadonlyMap<CardName, Box>;
     /** A 0 to 1 draw per cell; seeded in tests. */
-    random?: () => number;
+    dice?: Draws;
 };
 
 export class DissolvePlan {
@@ -51,8 +52,8 @@ export class DissolvePlan {
     private readonly random: () => number;
 
     constructor(props: DissolvePlanProps) {
-        const { chosen, boxes, random = Math.random } = props;
-        this.random = random;
+        const { chosen, boxes, dice = UNSEEDED } = props;
+        this.random = dice.next;
         const from = boxes.get(chosen)!;
         this.wave = { box: from, rgb: cardOf(chosen).rgb };
         for (const [name, box] of boxes) {

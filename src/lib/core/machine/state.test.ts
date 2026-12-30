@@ -1,3 +1,4 @@
+import { FnWork } from '#lib/_test/load-work';
 import { describe, expect, it, vi } from 'vitest';
 import { TestMachine } from '#lib/_test/states';
 import { LoadableMachine } from './loadable';
@@ -126,7 +127,7 @@ class ReadyState extends State<LoadingMachineState, LoadingEvent, LoadingMachine
 
 const gated = <T>(id: string) => {
     const gate: { done: (value: T) => void; fail: (error: unknown) => void } = { done: () => undefined, fail: () => undefined };
-    const one = new LoadableMachine<T>({ id, run: () => new Promise<T>((done, fail) => ([gate.done, gate.fail] = [done, fail])) });
+    const one = new LoadableMachine<T>({ work: new FnWork({ id, run: () => new Promise<T>((done, fail) => ([gate.done, gate.fail] = [done, fail])) }) });
     return { one, gate };
 };
 

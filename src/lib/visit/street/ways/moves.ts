@@ -8,6 +8,7 @@
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { RUN_PACE, RUNS, type ChaseWay, type Mark } from './street-chase';
 import { STREET_FEET, streetPoint } from '#lib/visit/street/layout';
+import { TREADMILL } from './train';
 
 export type MoveKind = 'run' | 'vault' | 'climb' | 'leap' | 'drop' | 'slide' | 'swing';
 
@@ -35,15 +36,15 @@ export const PARKOUR: Readonly<Partial<Record<ChaseWay, readonly Move[]>>> = {
         { kind: 'drop', at: 3, seconds: 0.95, over: 'the road, far below' }
     ],
     train: [
-        { kind: 'leap', at: 1, seconds: 0.75, over: 'the roof of the car as it starts to tip' },
+        { kind: 'leap', at: 1, seconds: 0.75, over: 'the flat roof of the front car' },
         {
             kind: 'drop',
             at: 3,
             seconds: 0.4,
-            over: 'the aisle, as the roof gives way',
+            over: 'the aisle, as the glass gives way',
             breaks: true
         },
-        { kind: 'leap', at: 5, seconds: 0.6, over: 'the gap opening to the second car' }
+        { kind: 'leap', at: 5, seconds: 1.1, over: 'the gap opened to the second car, long and slow' }
     ],
     gantry: [
         { kind: 'drop', at: 1, seconds: 0.8, over: 'the roof of the shed below' },
@@ -74,6 +75,12 @@ export const PARKOUR: Readonly<Partial<Record<ChaseWay, readonly Move[]>>> = {
         { kind: 'drop', at: 5, seconds: 0.45, over: 'the street past the stall' }
     ]
 };
+
+/**
+ * Stretches run at a share of a run (the treadmill, owner 2026-12-21): the aisle of the car as it
+ * slides back takes the floor from under your feet, `TREADMILL.share` of a run to the second car.
+ */
+const LABOURED: Readonly<Partial<Record<ChaseWay, ReadonlyMap<number, number>>>> = { train: new Map([[4, TREADMILL.share]]) };
 
 /** A glance down on the way, over the edge at the quarter going into its pit: on stretch `at`, at `look`. */
 export type Sight = { at: number; look: Mark; what: string };
@@ -112,7 +119,7 @@ export const stretchSeconds = (word: ChaseWay): number[] => {
     const lengths = lengthsOf(word);
     return lengths.map((length, i) => {
         const move = moveOn(word, i);
-        if (!move) return length / RUN_PACE;
+        if (!move) return length / (RUN_PACE * (LABOURED[word]?.get(i) ?? 1));
         const span = lengths.slice(move.at, move.at + (move.span ?? 1));
         return (move.seconds * length) / (span.reduce((a, b) => a + b, 0) || 1);
     });
@@ -169,6 +176,18 @@ export const blockOf = (word: ChaseWay): { comes: number; spot: Vec3Tuple } | un
         comes: Math.max(0, reached - BLOCK_LEAD),
         spot: a.map((v, i) => v + (b[i] - v) * block.share) as Vec3Tuple
     };
+};
+
+/**
+ * The foes in the wrecked car's aisle (plan 08, `WRECK-FOES`): the run holds `hold` of the way along the aisle's stretch
+ * until the one that climbs the car and these are down, and foe `n` stands `foes[n]` ahead of you, never nearer than the clear.
+ */
+export const AISLE = { way: 'train', stretch: 4, hold: 0.15, foes: [14, 18] } as const satisfies { way: ChaseWay; stretch: number; hold: number; foes: readonly number[] };
+
+/** Seconds into the run of the wreck that it holds mid-aisle, until what comes up the car is down. */
+export const aisleHoldAt = (): number => {
+    const seconds = stretchSeconds(AISLE.way);
+    return seconds.slice(0, AISLE.stretch).reduce((a, b) => a + b, 0) + seconds[AISLE.stretch] * AISLE.hold;
 };
 
 /**
@@ -329,8 +348,18 @@ const movingAt = (word: ChaseWay, at: Vec3Tuple, stretch: number): Parkour => {
     if (away > LOOK_AHEAD) return { stretch, q: 0, lift: 0, weight: 0 };
     // the top of what is vaulted, the wire, where a leap or a drop comes down
     const look = points[next.at + 1];
-    return { stretch, q: 0, lift: 0, look, weight: 0.5 * smooth(1 - away / LOOK_AHEAD) };
+    // coming off a move, the draw eases in over `LOOK_EASE` of running: it never snaps on as the move ends
+    const ended = PARKOUR[word]?.filter((m) => m.at + (m.span ?? 1) <= stretch).at(-1);
+    let since = Infinity;
+    if (ended) {
+        since = alongStretch(points, stretch, at) * lengths[stretch];
+        for (let i = ended.at + (ended.span ?? 1); i < stretch; i++) since += lengths[i];
+    }
+    return { stretch, q: 0, lift: 0, look, weight: 0.5 * smooth(1 - away / LOOK_AHEAD) * smooth(since / LOOK_EASE) };
 };
+
+/** How far (units) of running it takes, after a move ends, for what draws the eyes to the next one to come to its full pull. */
+const LOOK_EASE = 6;
 
 /** How far down a leap comes before the eyes stay on where it lands, not past it. */
 export const LEAP_DOWN = 4;

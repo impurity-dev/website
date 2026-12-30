@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { Dodge } from './dodge';
+import { Dodge, type DodgeProps } from './dodge';
 import { DODGES, type Hurl } from '#lib/visit/street';
 import { BLOCKED, HARMLESS } from '#lib/visit/story/script/lines';
 
 const HURL: Hurl = { id: 0, kind: 'drone', word: 'duck', share: 0.5, tell: 1.5, window: 2, side: 0 };
 
-const make = (due = () => true) => new Dodge({ hurl: HURL, way: 'crossing', due });
+const make = (moment: DodgeProps['moment'] = { after: 0 }) => new Dodge({ hurl: HURL, way: 'crossing', moment });
 
 describe('a thing thrown at you', () => {
     it('is dodged by a word the opening has no other use for', () => {
@@ -16,13 +16,11 @@ describe('a thing thrown at you', () => {
     });
 
     it('waits for its moment, is told, then open for its window', () => {
-        let now = false;
-        const dodge = make(() => now);
-        dodge.send({ type: 'tick', wall: 1 });
+        const dodge = make({ left: 5 });
+        dodge.send({ type: 'tick', wall: 1, left: 9 });
         expect(dodge.machine.state).toBe('waiting');
         expect(dodge.live).toBe(false);
-        now = true;
-        dodge.send({ type: 'tick', wall: 0.1 });
+        dodge.send({ type: 'tick', wall: 0.1, left: 4 });
         expect(dodge.machine.state).toBe('telling');
         expect(dodge.live).toBe(true);
         expect(dodge.left).toBeCloseTo(3.5);
@@ -59,7 +57,7 @@ describe('a thing thrown at you', () => {
         shot.send({ type: 'tick', wall: 0 });
         shot.send({ type: 'shot' });
         expect(shot.machine.state).toBe('shot');
-        const gone = make(() => false);
+        const gone = make({ left: 0 });
         gone.send({ type: 'left' });
         expect(gone.machine.state).toBe('gone');
         // over is over: nothing moves it on

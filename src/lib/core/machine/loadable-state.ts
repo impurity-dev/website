@@ -11,6 +11,9 @@ export type LoadingEvent = { type: 'patience' };
 
 type Loadables = Record<string, LoadableMachine<unknown>>;
 
+/** `also`: the state's other moves; `E` must have `LoadingEvent` among its events. */
+export type LoadableStateProps<S extends string, E extends StateMachineEvent> = { also?: Handlers<S, E> };
+
 export abstract class LoadableState<S extends string, E extends StateMachineEvent, P extends ParamMap<S>, K extends S, Next extends S, N extends Loadables> extends State<
     S,
     E,
@@ -26,9 +29,9 @@ export abstract class LoadableState<S extends string, E extends StateMachineEven
     abstract readonly next: Next;
 
     /** `also`: the state's other moves; `E` must have `LoadingEvent` among its events. */
-    constructor(also: Handlers<S, E> = {}) {
+    constructor(props: LoadableStateProps<S, E> = {}) {
         super();
-        this.on = { patience: () => moveTo(this.next, this.handOn(this.have())), ...also } as Handlers<S, E>;
+        this.on = { patience: () => moveTo(this.next, this.handOn(this.have())), ...props.also } as Handlers<S, E>;
     }
 
     private armed = false;

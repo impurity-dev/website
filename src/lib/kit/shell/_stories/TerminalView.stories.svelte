@@ -2,6 +2,7 @@
     import { defineMeta } from '@storybook/sveltekit';
     import { THEMES } from '#lib/kit/shell/themes/themes';
     import TerminalView from '#lib/kit/shell/ui/TerminalView.svelte';
+    import { StoryHelp } from './story-help';
 
     const lines = [
         { id: 1, type: 'input', text: 'ls' },
@@ -24,7 +25,7 @@
             theme: THEMES[0],
             accent: THEMES[0].accent ?? '#4ade80',
             history: ['ls'],
-            complete: (line: string) => ({ line, options: [] }),
+            assist: new StoryHelp(),
             onenter: () => {},
             onoptions: () => {}
         },
@@ -59,7 +60,7 @@
                     {theme}
                     accent={theme.accent ?? '#4ade80'}
                     history={[]}
-                    complete={(line) => ({ line, options: [] })}
+                    assist={new StoryHelp()}
                     onenter={() => {}}
                     onoptions={() => {}}
                 />

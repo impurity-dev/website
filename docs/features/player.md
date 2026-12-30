@@ -21,15 +21,15 @@ flowchart TB
 
 ## Files
 
-| Unit        | Holds                                                                                          |
-| ----------- | ---------------------------------------------------------------------------------------------- |
-| `player.ts` | `Player`: composes the units, owns their teardown, `update(phase, frame)`, `rigTime`, `fire`   |
-| `parts.ts`  | `PlayerParts`: makes the camera rig and the arms, which need the scene (a test hands in fakes) |
-| `camera/`   | `CameraController` (hosts the one camera, `ready`, `setRealm`), `CameraRig`, `CameraMachine`   |
-| `head/`     | `HeadLook` (face, glance, gesture), `Parallax` (look back, lens), `HeadActor`, `CUES`          |
-| `feet/`     | `CharacterController` (the `stance` machine), `Rush`, `ARCADE_GROUND`, `chase.ts` (`Spring`)   |
-| `body/`     | `ViewModel` (`world.ts`), `ArmActor`, `LegActor`, `ArmsPresence`, the model, pose, form        |
-| `wrist/`    | `WristDeck` (feed, pages), its screen and messages                                             |
+| Unit        | Holds                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------ |
+| `player.ts` | `Player`: composes the units, owns their teardown, `update(phase, frame)`, `rigTime`, `fire`           |
+| `parts.ts`  | `PlayerParts`: makes the camera rig and the arms, which need the scene (a test hands in fakes)         |
+| `camera/`   | `CameraController` (hosts the one camera, `ready`, `setRealm`), `CameraRig`, `CameraMachine`           |
+| `head/`     | `HeadLook` (face, glance, gesture), `Parallax` (look back, lens), `HeadActor`, `CUES`, `lens.ts` (fov) |
+| `feet/`     | `CharacterController` (the `stance` machine), `ARCADE_GROUND`, `chase.ts` (`Spring`)                   |
+| `body/`     | `ViewModel` (`world.ts`), `ArmActor`, `LegActor`, `ArmsPresence`, the model, pose, form                |
+| `wrist/`    | `WristDeck` (feed, pages), its screen and messages                                                     |
 
 Stays in `engine/cameras` (chapters and `Realm` author with it, so it sits below): `director.ts`
 (`Pose`, `Orbit`), `head.ts` (`level`, `lensFor`, `stride`, `bearing`, `LENS`), `way.ts`, and the

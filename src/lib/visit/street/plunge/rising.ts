@@ -67,13 +67,15 @@ export const risingMovers = (): Mover[] => {
     );
 };
 
+type RisingProps = { swarm: MoverSwarm };
+
 /** The tentacles of the chasm drawn: only once the street has begun to fall, and each only where its ground has fallen. */
 export class Rising {
-    constructor(private readonly swarm: MoverSwarm) {}
+    constructor(private readonly props: RisingProps) {}
 
     /** One frame: shown when `open`, each where `fallen` says its ground has; still under reduced motion. */
     step = (dt: number, open: boolean, still: boolean, fallen: (at: Vec3Tuple) => boolean) => {
-        this.swarm.skin.setActive(open);
-        if (open) this.swarm.update(still ? 0 : dt, (_, at) => !fallen([at[0], FLOOR, at[2]]));
+        this.props.swarm.skin.setActive(open);
+        if (open) this.props.swarm.update(still ? 0 : dt, (_, at) => !fallen([at[0], FLOOR, at[2]]));
     };
 }

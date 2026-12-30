@@ -6,7 +6,7 @@
      * share one terminal and each decides what its commands do.
      */
     import { untrack, type Snippet } from 'svelte';
-    import type { Hint } from '#lib/kit/shell/hints';
+    import type { PromptHelp } from '#lib/kit/shell/hints';
     import { tabOffer, type Countdown, type Offer } from '#lib/kit/shell/shell-offers';
     import TerminalOffers from './TerminalOffers.svelte';
     import type { Line } from '#lib/kit/shell/session';
@@ -34,12 +34,10 @@
         accent: string;
         /** Lines entered this visit, for the arrow keys. */
         history: readonly string[];
-        /** Complete a half-typed line; `options` are the choices when there are several. */
-        complete: (line: string) => { line: string; options: string[] };
         /** Enter: `via` says if the line was finished by Tab or brought back by the arrow keys. */
         onenter: (via?: 'tab' | 'history') => void;
-        /** What to suggest for what has been typed. */
-        hint?: (line: string) => Hint;
+        /** How Tab completes a half-typed line (`options` are the choices when there are several), and what to suggest for what has been typed. */
+        assist: PromptHelp;
         /** A whole command on offer while nothing is typed: Tab takes it. */
         offer?: string;
         /** Commands to be had now, over the prompt: Tab goes through them, a tap runs one. */
@@ -70,10 +68,9 @@
         theme,
         accent,
         history,
-        complete,
+        assist,
         onenter,
         onoptions,
-        hint,
         offer,
         offers = [],
         ontake = () => {},
@@ -84,7 +81,7 @@
         children
     }: Props = $props();
 
-    const suggestion = $derived(hint?.(input));
+    const suggestion = $derived(assist.hint(input));
 
     let container: HTMLDivElement;
     let inputEl: HTMLInputElement;
@@ -143,7 +140,7 @@
         } else if (event.key === 'Tab' && input && !event.shiftKey) {
             // only with something to complete, so Tab can still leave an empty prompt
             event.preventDefault();
-            const done = complete(input);
+            const done = assist.complete(input);
             if (done.line === input && !done.options.length && suggestion?.ghost) {
                 help('tab', input + suggestion.ghost);
                 return;

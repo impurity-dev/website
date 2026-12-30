@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hashString, rng, seedOf } from './rng';
+import { UNSEEDED, Dice, hashString, rng, seedOf } from './rng';
 
 describe('rng', () => {
     it('gives the same numbers for the same seed', () => {
@@ -14,5 +14,18 @@ describe('rng', () => {
         expect(hashString('a')).toBe(hashString('a'));
         expect(hashString('a')).not.toBe(hashString('b'));
         expect(hashString('')).toBe(2166136261);
+    });
+});
+
+describe('Dice', () => {
+    it('draws what rng(seed) draws, in order, and is detached from `this`', () => {
+        const [dice, plain] = [new Dice({ seed: 7 }), rng(7)];
+        const { next } = dice;
+        expect([next(), dice.next(), next()]).toEqual([plain(), plain(), plain()]);
+    });
+    it('UNSEEDED draws between 0 and 1', () => {
+        const draw = UNSEEDED.next();
+        expect(draw).toBeGreaterThanOrEqual(0);
+        expect(draw).toBeLessThan(1);
     });
 });

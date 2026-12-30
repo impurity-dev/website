@@ -15,6 +15,7 @@ import path from 'node:path';
 import { includeIgnoreFile } from '@eslint/compat';
 import js from '@eslint/js';
 import { defineConfig } from 'eslint/config';
+import oop from './scripts/eslint-oop.mjs';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 
@@ -36,8 +37,7 @@ const WRITTEN = [
     syntax(
         'MemberExpression[property.name=/^(getItem|setItem|removeItem)$/], Identifier[name=/^(localStorage|sessionStorage)$/]',
         'Anything kept between visits lives in a repository class (core/repository.ts).'
-    ),
-    syntax("MethodDefinition[kind='constructor'] > FunctionExpression[params.length>1]", 'A constructor takes nothing, or one `props: <Class>Props`.')
+    )
 ];
 
 export default defineConfig(
@@ -96,7 +96,12 @@ export default defineConfig(
     {
         files: SOURCE,
         ignores: TOOLING,
+        plugins: { oop },
         rules: {
+            // the object-oriented rules (scripts/eslint-oop.mjs); old breaks are the baseline in eslint-suppressions.json
+            'oop/constructor-props': 'error',
+            'oop/no-object-of-functions': 'error',
+            'oop/no-closure-props': 'error',
             'no-restricted-syntax': ['error', ...WRITTEN],
             // a file that grows past this is two files (owner, 2026-12-19)
             'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }],

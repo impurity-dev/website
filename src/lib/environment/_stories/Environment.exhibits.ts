@@ -2,7 +2,7 @@
 import { controlsFor, hexOf, rgbOf, type Control, type Values } from '#lib/_storybook/stage/controls';
 import { onPlinth, type Exhibit } from '#lib/_storybook/stage/plinth';
 import { NeonSigns } from '#lib/engine/effects/light/neon';
-import { Holograms } from '#lib/engine/effects/surface/holograms';
+import { HologramBatch } from '#lib/engine/effects/surface/hologram-batch';
 import { HologramSheet, NeonPanel, at, tune } from '#lib/environment';
 
 const own = controlsFor('class');
@@ -76,7 +76,7 @@ const hologram = onPlinth(
         const turn = (num(v, 'turn') * Math.PI) / 180;
         const sheet = new HologramSheet({ facing: [Math.sin(turn), -Math.cos(turn)], wide: num(v, 'wide'), high: num(v, 'high'), tint: rgbOf(v.tint) });
         sheet.place(at([0, 3, 0]));
-        const field = new Holograms({ scene, shaders, name: 'exhibit-environment-hologram', holograms: [sheet.hologram()] });
+        const field = new HologramBatch({ scene, shaders, name: 'exhibit-environment-hologram', holograms: [sheet.hologram()] });
         // lit through: how it comes on is the renderer's, not the sheet's
         field.power(() => 99);
         return {

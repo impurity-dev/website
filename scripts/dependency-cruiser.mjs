@@ -7,6 +7,8 @@
  * a unit: it is reached from outside only through `index.ts` (rules, data), `ui.ts` (screens) or
  * `world.ts` (Babylon). `visit` holds the chapters, one folder each (the city's parts are one
  * chapter); a chapter never reaches into another, but for the `CROSSINGS`, each with its reason.
+ * Units of one layer (kit, sims, player, the city's parts) reach each other only along the `PEERS`:
+ * systems talk by command and event (`messages.ts`), so a new edge needs the owner's say.
  * Tests are not held to this; stories are, since they sit by what they show.
  */
 import { readdirSync, statSync } from 'node:fs';
@@ -36,6 +38,29 @@ const CROSSINGS = {
     // the water is drawn by the city's realm, as it stands in its world (until it is redone)
     city: ['later']
 };
+
+/**
+ * The only same-layer edges between units: a unit may import these peers' doors and no other
+ * peer. Coupling between systems goes over the buses instead (AGENTS.md); a new edge needs the
+ * owner's say, and the edges stay acyclic but for the one `CYCLES` names.
+ */
+export const PEERS = {
+    'kit/audio': ['kit/watcher'],
+    'kit/face': ['kit/identity'],
+    'kit/rewards': ['kit/shell'],
+    'kit/shell': ['kit/link'],
+    'kit/stealth': ['kit/watcher'],
+    'kit/watcher': ['kit/face', 'kit/identity'],
+    'player/camera': ['player/feet'],
+    'player/feet': ['player/cinema', 'player/head'],
+    'player/head': ['player/body'],
+    'sims/system': ['sims/topology'],
+    'visit/city/ambush': ['visit/city/metropolis'],
+    'visit/city/hub': ['visit/city/metropolis']
+};
+
+/** Known loops between peers, to be broken; none now. A new loop fails the layout test. */
+export const CYCLES = [];
 
 const NOT_TEST = { pathNot: ['\\.test\\.ts$', '^src/lib/_test/', '^src/lib/_storybook/'] };
 const layerRules = Object.entries(USES).map(([layer, uses]) => ({
@@ -96,9 +121,25 @@ const doorRules = units.map((unit) => ({
     to: { path: `^${LIB}/${unit}/`, pathNot: `^${LIB}/${unit}/(index|ui|world)\\.ts$` }
 }));
 
+/** Units that share a layer: kit, sims, player, and the city's parts (the chapters have the CROSSINGS). */
+const families = [...['kit', 'sims', 'player'].map((layer) => units.filter((u) => u.startsWith(`${layer}/`))), units.filter((u) => u.startsWith('visit/city/'))];
+export const UNITS = units;
+const peerRules = families.flatMap((family) =>
+    family.map((unit) => {
+        const others = family.filter((u) => u !== unit && !(PEERS[unit] ?? []).includes(u));
+        return {
+            name: `peer-${unit.replaceAll('/', '-')}`,
+            comment: `${unit} reaches only its PEERS (kit/sims/player units talk over messages.ts, not by import)`,
+            severity: 'error',
+            from: { path: `^${LIB}/${unit}/`, ...NOT_TEST },
+            to: { path: `^${LIB}/(${others.join('|')})/` }
+        };
+    })
+);
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 export default {
-    forbidden: [...layerRules, ...levelRules, ...chapterRules, ...doorRules],
+    forbidden: [...layerRules, ...levelRules, ...chapterRules, ...doorRules, ...peerRules],
     options: {
         doNotFollow: { path: 'node_modules' },
         includeOnly: { path: '^src' },

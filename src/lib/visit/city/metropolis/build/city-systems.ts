@@ -29,9 +29,11 @@ const REACH_LAG = 0.18;
 const SECTIONS = Object.keys(SECTION_BUILDINGS);
 const MOUTH_AT = DOORS.map((section) => doorMouth(section));
 
+type CitySystemsProps = { host: CityRealm };
+
 /** What the city does each frame, system by system (the realm owns the parts they act on). */
 export class CitySystems {
-    constructor(private readonly props: { host: CityRealm }) {
+    constructor(private readonly props: CitySystemsProps) {
         const { ways } = props.host;
         this.wayList = CITY_WAYS.map((id) => ({ id, way: ways[id], before: new Float32Array(ways[id].rise.length) }));
     }

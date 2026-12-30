@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seededRandom } from '#lib/_test/random';
+import { Dice } from '#lib/core/data/rng';
 import { CHALLENGES, RULES, shouldIntercept, timeLimit } from '#lib/kit/watcher/hunt/rules';
 import { Watcher, type WatcherEvent, type WatcherProps } from './watcher';
 import { WatcherRepository } from './watcher-repository';
@@ -13,7 +13,7 @@ const repo = (initial?: string) => {
 };
 
 const setup = (props: Partial<WatcherProps> = {}) => {
-    const watcher = new Watcher({ random: seededRandom(4), repository: repo(), ...props });
+    const watcher = new Watcher({ dice: new Dice({ seed: 4 }), repository: repo(), ...props });
     const events: WatcherEvent[] = [];
     watcher.on((event) => events.push(event));
     const run = (seconds: number, step = 0.1) => {
@@ -74,7 +74,7 @@ describe('Watcher encounters', () => {
     });
 
     it('does not intercept a trip queued behind another', () => {
-        const { watcher } = setup({ random: () => 0 });
+        const { watcher } = setup({ dice: { next: () => 0 } });
         expect(watcher.travel()).toBe(false);
         expect(watcher.travel()).toBe(false);
     });
@@ -192,7 +192,7 @@ describe('Watcher persistence', () => {
     describe('as machines', () => {
         /** Trips until one is caught, each landing before the next. */
         const lockedOn = () => {
-            const watcher = new Watcher({ repository: repo(), random: () => 0.01 });
+            const watcher = new Watcher({ repository: repo(), dice: { next: () => 0.01 } });
             for (let i = 0; i < 8; i++) {
                 if (watcher.travel()) return watcher;
                 watcher.arrive();
@@ -231,7 +231,7 @@ describe('Watcher persistence', () => {
         });
 
         it('shows a stage’s part in the same update as its phase', () => {
-            const watcher = new Watcher({ repository: repo(), random: () => 0.5 });
+            const watcher = new Watcher({ repository: repo(), dice: { next: () => 0.5 } });
             const seen: string[] = [];
             watcher.subscribe(({ phase, kind, appearance }) => seen.push(`${phase}/${kind}/${appearance}`));
             seen.length = 0;
@@ -267,7 +267,7 @@ describe('Watcher persistence', () => {
         });
 
         it('keeps ghost mode as a machine of its own, beside the round', () => {
-            const watcher = new Watcher({ repository: repo(), random: () => 0.5 });
+            const watcher = new Watcher({ repository: repo(), dice: { next: () => 0.5 } });
             watcher.setGhost(true);
             expect(watcher.presence.state).toBe('ghost');
             expect(watcher.snapshot().ghost).toBe(true);

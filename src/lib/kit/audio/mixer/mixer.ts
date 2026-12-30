@@ -1,4 +1,5 @@
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
+import type { Draws } from '#lib/core/data/rng';
 import { STEP } from '#lib/kit/audio/synth/groove';
 
 /** How long the bass, pads and arpeggios take to swell back after a kick. */
@@ -8,7 +9,7 @@ export type MixerProps = {
     context: BaseAudioContext;
     out: AudioNode;
     hall: AudioNode;
-    random: () => number;
+    dice: Draws;
 };
 
 /**
@@ -50,7 +51,7 @@ export class Mixer extends Lifecycle {
 
     constructor(props: MixerProps) {
         super();
-        const { context, out, hall, random } = props;
+        const { context, out, hall, dice } = props;
         this.context = context;
         this.out = this.gain(0, out);
         this.tone = this.filter('lowpass', 16000, 0.7, this.glue(this.out));
@@ -67,7 +68,7 @@ export class Mixer extends Lifecycle {
         this.air = this.gain(0.2, this.tone);
 
         this.echo = this.pingPong(this.tone);
-        this.gate = this.gatedRoom(this.tone, random);
+        this.gate = this.gatedRoom(this.tone, dice.next);
         this.send(this.arp, this.echo, 0.22);
         this.send(this.arp, this.hall, 0.08);
         this.send(this.pad, this.hall, 0.25);

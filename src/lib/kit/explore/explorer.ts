@@ -29,12 +29,14 @@ export const EXPLORERS = token<ExplorerFactory>('explorers');
 
 export const createExplorer: ExplorerFactory = (props) => new Explorer(props);
 
+type ExplorerSpotStateProps<S extends string> = { spot: S; spots: readonly S[] };
+
 /** Standing at one spot of a place: it may walk to any other. */
 class ExplorerSpotState<S extends string> extends State<S, Walk<S>> {
     readonly to: readonly S[];
     override on: Handlers<S, Walk<S>>;
 
-    constructor(props: { spot: S; spots: readonly S[] }) {
+    constructor(props: ExplorerSpotStateProps<S>) {
         super();
         const { spot, spots } = props;
         this.to = spots.filter((other) => other !== spot);
@@ -42,9 +44,11 @@ class ExplorerSpotState<S extends string> extends State<S, Walk<S>> {
     }
 }
 
+type ExplorerMachineProps<S extends string> = { id: string; start: S; spots: readonly S[] };
+
 /** Where in a place the visitor stands. */
 class ExplorerMachine<S extends string> extends StateMachine<S, Walk<S>> {
-    constructor(props: { id: string; start: S; spots: readonly S[] }) {
+    constructor(props: ExplorerMachineProps<S>) {
         const { id, start, spots } = props;
         super({ id, initial: start, states: statesOf(spots, (spot) => new ExplorerSpotState({ spot, spots })) });
     }

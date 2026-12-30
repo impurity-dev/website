@@ -25,16 +25,18 @@ class ArmsRestState extends State<Presence, Input> {
     override on = { show: () => 'forming' as const };
 }
 
+type ArmsFormingStateProps = { body: PresenceBody };
+
 class ArmsFormingState extends State<Presence, Input> {
     readonly to = ['booting', 'hidden'] as const;
     override on = { done: () => 'booting' as const, hide: () => 'hidden' as const };
 
-    constructor(private readonly body: PresenceBody) {
+    constructor(private readonly props: ArmsFormingStateProps) {
         super();
     }
 
     override enter(from: Presence | undefined) {
-        this.body.paced(from === 'unseen' ? 'full' : 'quick');
+        this.props.body.paced(from === 'unseen' ? 'full' : 'quick');
     }
 }
 
@@ -48,13 +50,21 @@ class ArmsOnState extends State<Presence, Input> {
     override on = { hide: () => 'hidden' as const };
 }
 
+type ArmsMachineProps = { body: PresenceBody };
+
 /** How the arms come to be: unseen, forming, booting, on, or put away. */
 class ArmsMachine extends StateMachine<Presence, Input> {
-    constructor(body: PresenceBody) {
+    constructor(props: ArmsMachineProps) {
         super({
             id: 'arms',
             initial: 'unseen',
-            states: { unseen: new ArmsRestState(), hidden: new ArmsRestState(), forming: new ArmsFormingState(body), booting: new ArmsBootingState(), on: new ArmsOnState() }
+            states: {
+                unseen: new ArmsRestState(),
+                hidden: new ArmsRestState(),
+                forming: new ArmsFormingState({ body: props.body }),
+                booting: new ArmsBootingState(),
+                on: new ArmsOnState()
+            }
         });
     }
 }
@@ -66,7 +76,7 @@ export class ArmsPresence {
     private since = 0;
 
     constructor() {
-        this.machine = new ArmsMachine({ paced: (pace) => (this.pace = pace) });
+        this.machine = new ArmsMachine({ body: { paced: (pace) => (this.pace = pace) } });
         this.machine.onChange(() => (this.since = 0));
         this.machine.start();
     }

@@ -8,14 +8,17 @@ import { BeatState, IdleState, pose, type BeatParams, type CinemaInput, type Pla
  */
 export type LookBeat = 'idle' | 'flinch' | 'stare' | 'wrench' | 'settle';
 
+type MouthGlanceMachineProps = { playing: Playing };
+
 export class MouthGlanceMachine extends StateMachine<LookBeat, CinemaInput, BeatParams<LookBeat>> {
-    constructor(playing: Playing) {
-        const beat = (next: LookBeat, share: number, reached: ReturnType<typeof pose>) => new BeatState<LookBeat>({ playing, share, pose: reached, next, idle: 'idle' });
+    constructor(props: MouthGlanceMachineProps) {
+        const beat = (next: LookBeat, share: number, reached: ReturnType<typeof pose>) =>
+            new BeatState<LookBeat>({ playing: props.playing, share, pose: reached, next, idle: 'idle' });
         super({
             id: 'look',
             initial: 'idle',
             states: {
-                idle: new IdleState<LookBeat>({ playing, first: 'flinch' }),
+                idle: new IdleState<LookBeat>({ playing: props.playing, first: 'flinch' }),
                 flinch: beat('stare', 0.2, pose(-0.5, 1.5, 0.07)),
                 stare: beat('wrench', 0.5, pose(-0.7, 3, 0.1)),
                 wrench: beat('settle', 0.18, pose(-0.1, -0.5, -0.03)),

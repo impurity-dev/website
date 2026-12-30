@@ -4,7 +4,7 @@
  * ways (whose clearance checks take the longest). Off the main thread where workers exist, so
  * the page never freezes while the city is built behind it; here and now where they do not.
  */
-import { LoadableMachine } from '#lib/core/machine/loadable';
+import { LoadableMachine, LoadWork } from '#lib/core/machine/loadable';
 import { packCells } from '#lib/engine/voxels/lattice/lattice';
 import { cloudCells, colossiCells, nearCells, wildCells } from '#lib/visit/city/metropolis/skyline/spires';
 import { LINKS, type Link } from '#lib/visit/city/metropolis/nav/nav';
@@ -37,7 +37,12 @@ const inWorker = () =>
     });
 
 /** The scenery, built once: a state's `needs` (`app/game/loading.ts`) starts it; the realm takes the value. */
+class SceneryWork extends LoadWork<Scenery> {
+    readonly id = 'scenery';
+    run = inWorker;
+}
+
 // eslint-disable-next-line no-restricted-syntax -- one loadable for the page's life
-export const SCENERY = new LoadableMachine({ id: 'scenery', run: inWorker });
+export const SCENERY = new LoadableMachine({ work: new SceneryWork() });
 
 export const scenery = (): Promise<Scenery> => SCENERY.load();

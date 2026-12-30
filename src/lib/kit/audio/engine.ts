@@ -1,4 +1,6 @@
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
+import type { WindowService } from '#lib/core/runtime/window-service';
+import { UNSEEDED, type Draws } from '#lib/core/data/rng';
 import { writable, type Writable } from 'svelte/store';
 import { AudioRepository, type SoundSettings } from './audio-repository';
 import { soundMood, type SoundMood } from '#lib/kit/audio/mixer/mood';
@@ -28,8 +30,9 @@ const STALKED_HEART = 74;
 const KEEPS_TIME: readonly Arrangement[] = ['groove', 'warp', 'calm', 'falter', 'chase'];
 
 export type AudioEngineProps = {
-    createContext?: () => AudioContext;
-    random?: () => number;
+    /** The page: it makes the audio context. */
+    window: WindowService;
+    dice?: Draws;
     /** The synth and the session of each run, which need its context: a test hands in fakes. */
     parts?: AudioParts;
     /** Where the volume and mute are kept between visits; the default keeps nothing. */
@@ -83,16 +86,18 @@ export class AudioEngine {
     private step = 0;
     readonly settings: Writable<SoundSettings>;
 
-    private readonly createContext: () => AudioContext;
+    private readonly window: WindowService;
+    private readonly dice: Draws;
     private readonly random: () => number;
     private readonly repository: AudioRepository;
     private readonly parts: AudioParts;
 
     constructor(props: AudioEngineProps) {
-        const { createContext = () => new AudioContext(), random = Math.random, repository, parts = new AudioParts() } = props;
+        const { window, dice = UNSEEDED, repository, parts = new AudioParts() } = props;
         this.parts = parts;
-        this.createContext = createContext;
-        this.random = random;
+        this.window = window;
+        this.dice = dice;
+        this.random = dice.next;
         this.repository = repository;
         this.current = repository.settings();
         this.settings = writable<SoundSettings>(this.current);
@@ -110,12 +115,13 @@ export class AudioEngine {
             if (this.context.state === 'suspended') void this.context.resume();
             return;
         }
-        if (typeof AudioContext === 'undefined') return;
-        const context = (this.context = this.createContext());
+        const made = this.window.audioContext();
+        if (!made) return;
+        const context = (this.context = made);
         const synth = (this.synth = this.parts.synth({
             context,
             destination: context.destination,
-            random: this.random
+            dice: this.dice
         }));
         this.synth.setMood(this.mood);
         this.synth.setWhisper(this.whispering);

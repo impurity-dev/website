@@ -13,28 +13,36 @@ type Burning = { since: number; now: Laser };
 
 const OFF: Laser = { power: 0, radius: 0 };
 
+type LaserIdleStateProps = { burning: Burning };
+
 /** Between shots. */
 class LaserIdleState extends State<LaserBeat, LaserInput> {
     readonly to = ['aim'] as const;
     override on: Handlers<LaserBeat, LaserInput> = { fire: () => 'aim' };
 
-    constructor(private readonly burning: Burning) {
+    constructor(private readonly props: LaserIdleStateProps) {
         super();
     }
 
     override enter() {
-        this.burning.now = OFF;
+        this.props.burning.now = OFF;
     }
 }
+
+/** How a beat burns: for how long, then which beat, its strength a function of how far through (0 to 1). */
+type LaserBeatSpec = { lasts: number; next: LaserBeat; strength: (k: number) => Laser };
+
+type LaserBeatStateProps = { burning: Burning; spec: LaserBeatSpec };
 
 /** One beat of a laser: it runs `lasts` seconds, its strength a function of how far through (0 to 1), then the next. */
 class LaserBeatState extends State<LaserBeat, LaserInput> {
     readonly to: readonly LaserBeat[];
     override on: Handlers<LaserBeat, LaserInput>;
 
-    constructor(private readonly props: { burning: Burning; lasts: number; next: LaserBeat; strength: (k: number) => Laser }) {
+    constructor(private readonly props: LaserBeatStateProps) {
         super();
-        const { burning, lasts, next, strength } = props;
+        const { burning, spec } = props;
+        const { lasts, next, strength } = spec;
         this.to = next === 'idle' ? ['idle'] : [next, 'idle'];
         this.on = {
             tick: ({ dt }) => {
@@ -48,19 +56,21 @@ class LaserBeatState extends State<LaserBeat, LaserInput> {
 
     override enter() {
         this.props.burning.since = 0;
-        this.props.burning.now = this.props.strength(0);
+        this.props.burning.now = this.props.spec.strength(0);
     }
 }
 
+type LaserMachineProps = { burning: Burning };
+
 /** A crew member's laser as a machine: aimed (a thin faint line), fired (full), fading, then idle. */
 class LaserMachine extends StateMachine<LaserBeat, LaserInput> {
-    constructor(burning: Burning) {
-        const beat = (next: LaserBeat, lasts: number, strength: (k: number) => Laser) => new LaserBeatState({ burning, lasts, next, strength });
+    constructor(props: LaserMachineProps) {
+        const beat = (next: LaserBeat, lasts: number, strength: (k: number) => Laser) => new LaserBeatState({ burning: props.burning, spec: { lasts, next, strength } });
         super({
             id: 'laser',
             initial: 'idle',
             states: {
-                idle: new LaserIdleState(burning),
+                idle: new LaserIdleState({ burning: props.burning }),
                 aim: beat('fire', LASER.aim, (k) => ({ power: 0.15 + 0.2 * k, radius: LASER.radius * 0.5 })),
                 fire: beat('fade', LASER.fire, () => ({ power: 1, radius: LASER.radius })),
                 fade: beat('idle', LASER.fade, (k) => ({ power: 1 - k, radius: LASER.radius * 0.6 }))
@@ -72,7 +82,7 @@ class LaserMachine extends StateMachine<LaserBeat, LaserInput> {
 /** One laser: fired at a thing, it is aimed, fires and fades by itself. */
 export class CrewLaser {
     private readonly burning: Burning = { since: 0, now: OFF };
-    readonly machine = new LaserMachine(this.burning);
+    readonly machine = new LaserMachine({ burning: this.burning });
 
     constructor() {
         this.machine.start();

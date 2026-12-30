@@ -19,11 +19,11 @@ type Playable = { start: () => void; stop: () => void; send: (event: CinemaInput
 export class Cinema {
     private readonly playing: Playing = { seconds: 1, pose: REST };
     private readonly machines: Readonly<Record<CinemaMove, Playable>> = {
-        slide: new SlideMachine(this.playing),
-        vault: new VaultMachine(this.playing),
-        duck: new DuckMachine(this.playing),
-        aim: new AimMachine(this.playing),
-        look: new MouthGlanceMachine(this.playing)
+        slide: new SlideMachine({ playing: this.playing }),
+        vault: new VaultMachine({ playing: this.playing }),
+        duck: new DuckMachine({ playing: this.playing }),
+        aim: new AimMachine({ playing: this.playing }),
+        look: new MouthGlanceMachine({ playing: this.playing })
     };
     private on: CinemaMove | undefined;
 

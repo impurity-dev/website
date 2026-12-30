@@ -192,6 +192,13 @@ describe('what the world sounds like, event by event', () => {
         expect(played()).toEqual(expect.arrayContaining(['zap', 'husk', 'blast', 'punch', 'hit', 'glitch', 'evaded']));
     });
 
+    it('sounds a sweep of a whole city’s husks as a handful of bolts, never one for each', () => {
+        const { emit, played } = setup();
+        for (let i = 0; i < 100; i++) emit('opening.acted', { gesture: 'x', deed: { verb: 'zap', thing: 'husk', pulse: true } });
+        expect(played().filter((effect) => effect === 'zap').length).toBeLessThan(10);
+        expect(played()).toContain('blast');
+    });
+
     it('whines up as the deck charges and chimes when it is full, but not for a punch', () => {
         const { emit, played } = setup();
         emit('opening.shot', { phase: 'charging', seconds: 1.2, slots: [1], punch: false });

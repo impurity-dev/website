@@ -3,7 +3,7 @@
  * over the water (the way in, and the way a request comes). Pure.
  */
 import type { Rgb } from '#lib/content/locations';
-import type { Hologram } from '#lib/engine/effects/surface/holograms';
+import type { Hologram } from '#lib/engine/effects/surface/hologram';
 import { HologramSheet, at } from '#lib/environment';
 import type { WardId } from '#lib/sims/topology';
 import { HEIGHTS, placeOf } from '#lib/visit/city/metropolis/nav/plan';

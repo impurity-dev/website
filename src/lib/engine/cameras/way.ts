@@ -5,33 +5,42 @@
  */
 import type { Vec3Tuple } from '#lib/engine/math/math';
 
-export type Way<Id extends string> = {
+export type WayProps<Id extends string> = {
     /** The places along it, in order. */
     ids: readonly Id[];
     /** Where the feet stand at each. */
     feet: Readonly<Record<Id, Vec3Tuple>>;
-    /** How far along it, end to end. */
-    length: number;
-    /** How far along it a place is. */
-    distanceTo: (id: Id) => number;
-    /** Where the feet are `s` along it, and which way it runs there (on the ground). */
-    pointOn: (s: number) => { at: Vec3Tuple; heading: [number, number] };
 };
 
 /** The way through `feet`, in the order of `ids`. */
-export const wayThrough = <Id extends string>(ids: readonly Id[], feet: Readonly<Record<Id, Vec3Tuple>>): Way<Id> => {
-    const marks = {} as Record<Id, number>;
-    let along = 0;
-    ids.forEach((id, i) => {
-        if (i) {
-            const [a, b] = [feet[ids[i - 1]], feet[id]];
-            along += Math.hypot(b[0] - a[0], b[2] - a[2]);
-        }
-        marks[id] = along;
-    });
-    const length = along;
-    const pointOn = (s: number) => {
-        const at = Math.max(0, Math.min(length, s));
+export class Way<Id extends string> {
+    readonly ids: readonly Id[];
+    readonly feet: Readonly<Record<Id, Vec3Tuple>>;
+    /** How far along it, end to end. */
+    readonly length: number;
+    private readonly marks = {} as Record<Id, number>;
+
+    constructor(props: WayProps<Id>) {
+        this.ids = props.ids;
+        this.feet = props.feet;
+        let along = 0;
+        props.ids.forEach((id, i) => {
+            if (i) {
+                const [a, b] = [props.feet[props.ids[i - 1]], props.feet[id]];
+                along += Math.hypot(b[0] - a[0], b[2] - a[2]);
+            }
+            this.marks[id] = along;
+        });
+        this.length = along;
+    }
+
+    /** How far along it a place is. */
+    distanceTo = (id: Id) => this.marks[id];
+
+    /** Where the feet are `s` along it, and which way it runs there (on the ground). */
+    pointOn = (s: number): { at: Vec3Tuple; heading: [number, number] } => {
+        const { ids, feet, marks } = this;
+        const at = Math.max(0, Math.min(this.length, s));
         for (let i = 1; i < ids.length; i++) {
             const [from, to] = [ids[i - 1], ids[i]];
             if (at > marks[to] && i < ids.length - 1) continue;
@@ -42,10 +51,9 @@ export const wayThrough = <Id extends string>(ids: readonly Id[], feet: Readonly
             const heading: [number, number] = [(b[0] - a[0]) / (stretch || 1), (b[2] - a[2]) / (stretch || 1)];
             return { at: point, heading };
         }
-        return { at: [...feet[ids[0]]] as Vec3Tuple, heading: [1, 0] as [number, number] };
+        return { at: [...feet[ids[0]]] as Vec3Tuple, heading: [1, 0] };
     };
-    return { ids, feet, length, distanceTo: (id) => marks[id], pointOn };
-};
+}
 
 /** A walker on a way: how far along, and how far walked in all (for the steps). */
 export type Walk = { s: number; walked: number };

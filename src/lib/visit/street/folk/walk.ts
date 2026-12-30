@@ -299,13 +299,15 @@ const PASSED: Partial<Record<WalkNode, readonly WalkNode[]>> = {
     firstRelease: ['secondStop']
 };
 
+type WalkNodeStateProps = { node: WalkNode; body: WalkBody };
+
 /** One place along the walk: what it waits for, and where its time or a typed word takes it. */
 class WalkNodeState extends State<WalkNode, WalkInput> {
     readonly to: readonly WalkNode[];
     override on: Handlers<WalkNode, WalkInput>;
     private readonly body: WalkBody;
 
-    constructor(props: { node: WalkNode; body: WalkBody }) {
+    constructor(props: WalkNodeStateProps) {
         super();
         const { node, body } = props;
         this.body = body;
@@ -341,9 +343,11 @@ class WalkNodeState extends State<WalkNode, WalkInput> {
     }
 }
 
+type WalkMachineProps = { body: WalkBody };
+
 /** How far along the first walk is. */
 class WalkMachine extends StateMachine<WalkNode, WalkInput> {
-    constructor(props: { body: WalkBody }) {
+    constructor(props: WalkMachineProps) {
         super({ id: 'walk', initial: 'start', states: statesOf(NODES, (node) => new WalkNodeState({ node, body: props.body })) });
     }
 }

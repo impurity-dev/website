@@ -17,6 +17,7 @@ import { personFigure, posedStances } from '#lib/engine/voxels/figures/person';
 import { passengerFigures, PASSENGERS } from '#lib/visit/street/folk/passengers';
 import { PEOPLE } from '#lib/visit/street/folk/people';
 import { townCars } from '#lib/visit/street/ways/traffic';
+import type { StreetPeople } from '#lib/visit/street/street-people';
 import { whiffOptions } from '#lib/visit/street/fx/whiff';
 import { FigureSwarm, type Figure, type Stance } from '#lib/engine/voxels/figures/jointed-figures';
 import { critters } from '#lib/visit/street/folk/critters';
@@ -24,7 +25,7 @@ import type { AlleyRats } from '#lib/visit/street/folk/rats';
 import { birds, hoverCars } from '#lib/visit/street/town/sky';
 import { Screens } from '#lib/engine/effects/surface/screens';
 import { ALLEYS, DARK, ventOf } from '#lib/visit/street/buildings/side-alleys';
-import { Holograms } from '#lib/engine/effects/surface/holograms';
+import { HologramBatch } from '#lib/engine/effects/surface/hologram-batch';
 import { PaneGlass } from '#lib/engine/effects/particles/glass';
 import { MoverSwarm } from '#lib/engine/voxels/figures/movers';
 import { NeonSigns, SIGN_FONT } from '#lib/engine/effects/light/neon';
@@ -56,7 +57,11 @@ const CALM: Rgb = [0.25, 0.85, 1];
 const ANGRY: Rgb = [1, 0.04, 0.07];
 
 /** What the street is made of: the cubes, the folk and the swarms, steam, lamps and signs. */
+type Disposable = { dispose(): void };
+
 export type StreetParts = {
+    /** What the street lets go with itself. */
+    owned: readonly Disposable[];
     skin: LatticeSkin;
     approach: LatticeSkin;
     passengers: FigureSwarm;
@@ -74,7 +79,7 @@ export type StreetParts = {
     plunge: MoverSwarm;
     /** The tentacles, eyes and mouths that come up out of the chasm. */
     rising: Rising;
-    adverts: Holograms;
+    adverts: HologramBatch;
     screens: Screens;
     vents: SteamEmitter[];
     cars: MoverSwarm;
@@ -89,7 +94,7 @@ export type StreetParts = {
     pursuer: Pursuer;
     /** What the visor has hold of, outlined in the world: scanned or attacked. */
     marks: TargetField;
-    holograms: Holograms;
+    holograms: HologramBatch;
     steam: SteamEmitter;
     crema: SteamEmitter;
     cups: SteamEmitter[];
@@ -102,7 +107,6 @@ export type StreetParts = {
 
 /** What the parts are made from: what the street has made already, and how to make and own the rest. */
 export type StreetPartsProps = {
-    own: <T extends { dispose(): void }>(part: T) => T;
     scene: SceneContext;
     shaders: ShaderLibrary;
     voxels: VoxelFactory;
@@ -120,8 +124,8 @@ export type StreetPartsProps = {
     townAds: ReturnType<typeof townHolograms>;
     panes: ReturnType<typeof trainPanes>;
     steadyLight: boolean;
-    /** The chasers as they stand first (the street makes them from its pack). */
-    chaserStances: () => Stance[];
+    /** Its people: the chasers stand as it first makes them from the pack. */
+    people: StreetPeople;
 };
 
 export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
@@ -139,13 +143,18 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         townAds,
         panes,
         steadyLight,
-        own,
         scene,
         shaders,
         voxels,
         cubes,
-        chaserStances
+        people
     } = props;
+    /** What it makes and the street is to let go, in the order made. */
+    const owned: Disposable[] = [];
+    const own = <T extends Disposable>(part: T): T => {
+        owned.push(part);
+        return part;
+    };
     const skin = new LatticeSkin({
         scene,
         shaders,
@@ -209,7 +218,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         voxels,
         name: 'chasers',
         figures: chaserFigures,
-        stances: chaserStances(),
+        stances: people.chaserStances(),
         accent: ANGRY,
         calm: CALM
     });
@@ -271,7 +280,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
     const rising = new MoverSwarm({ scene, shaders, voxels, name: 'street-rising', movers: risingMovers(), accent: ANGRY, calm: CALM });
     rising.skin.setActive(false);
     own(rising);
-    const risen = new Rising(rising);
+    const risen = new Rising({ swarm: rising });
     const plunge = new MoverSwarm({
         scene,
         shaders,
@@ -282,7 +291,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         calm: CALM
     });
     own(plunge);
-    const adverts = new Holograms({
+    const adverts = new HologramBatch({
         scene,
         shaders,
         name: 'street-holograms',
@@ -348,11 +357,11 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
     own(blasts);
     const marks = new TargetField({ scene, shaders });
     own(marks);
-    const holograms = new Holograms({
+    const holograms = new HologramBatch({
         scene,
         shaders,
         name: 'town-holograms',
-        holograms: townAds
+        holograms: townAds.map((ad) => ad.hologram)
     });
     holograms.setActive(false);
     own(holograms);
@@ -414,6 +423,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
     own(steam);
     own(rift);
     return {
+        owned,
         skin,
         approach,
         passengers,

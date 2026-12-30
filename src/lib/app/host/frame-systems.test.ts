@@ -47,7 +47,7 @@ const setup = ({ reduced = false } = {}) => {
         alerts,
         alerted: vi.fn(),
         tracked: vi.fn((at: Vec3Tuple | undefined, status?: 'null', pid?: number, fritz = false) => alerts.track(at, status, pid, fritz)),
-        player: { parallax: { swinging: false } }
+        player: { parallax: { swinging: false }, feet: { standing: true }, gesture: vi.fn() }
     };
     const frames = new FrameSystems({ host: host as unknown as WorldHost, events: {} as never, settings: new Settings({ matches: () => reduced }), canvas: {} as never });
     const inside = frames as unknown as {
@@ -59,6 +59,7 @@ const setup = ({ reduced = false } = {}) => {
         blips: (travelling: boolean) => { at: Vec3Tuple; kind: string }[];
         keepPace: (wall: number) => void;
         thrown: () => { pid: number; at: Vec3Tuple; kind: string; seconds: number }[];
+        landed: () => void;
     };
     return { frames, inside, host, held, alerts, pursuer, setMaw: (at: Vec3Tuple | undefined) => void (maw = at), setThrown: (t: typeof thrown) => void (thrown = t) };
 };
@@ -209,5 +210,45 @@ describe('FrameSystems, the head and the radar at the mouth that pursues', () =>
         expect(radar).toContainEqual({ at: [0, 22, 120], kind: 'maw' });
         pursuer.shown = false;
         expect(inside.blips(false).some((b) => b.kind === 'maw')).toBe(false);
+    });
+});
+
+describe('FrameSystems, the pounce on the wrecked car', () => {
+    const wreck = (pounced: number | undefined) => ({ run: 'wrecking', pounced });
+
+    it('flashes the visor and jolts you once as the one that follows lands on it, and not before', () => {
+        const { inside, host } = setup();
+        const street = host.street as unknown as { train: unknown };
+        street.train = wreck(undefined);
+        inside.landed();
+        street.train = wreck(-0.1);
+        inside.landed();
+        expect(host.alerted).not.toHaveBeenCalled();
+        street.train = wreck(0.02);
+        inside.landed();
+        inside.landed();
+        street.train = wreck(1);
+        inside.landed();
+        expect(host.alerted).toHaveBeenCalledTimes(1);
+        expect(host.alerted).toHaveBeenCalledWith({ kind: 'hit' });
+        expect(host.player.gesture).toHaveBeenCalledTimes(1);
+        expect(host.player.gesture).toHaveBeenCalledWith('jolt');
+    });
+
+    it('is felt again on the next wreck, but never under reduced motion', () => {
+        const { inside, host } = setup();
+        const street = host.street as unknown as { train: unknown };
+        street.train = wreck(0.1);
+        inside.landed();
+        street.train = { run: 'running' };
+        inside.landed();
+        street.train = wreck(0.1);
+        inside.landed();
+        expect(host.alerted).toHaveBeenCalledTimes(2);
+        const calm = setup({ reduced: true });
+        (calm.host.street as unknown as { train: unknown }).train = wreck(0.1);
+        calm.inside.landed();
+        expect(calm.host.alerted).not.toHaveBeenCalled();
+        expect(calm.host.player.gesture).not.toHaveBeenCalled();
     });
 });

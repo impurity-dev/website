@@ -94,13 +94,14 @@ export const ENTER = { back: 28, speed: 24, fog: 70 } as const;
 export const CHARGE = { from: 56, whip: 1.4, behind: 34 } as const;
 
 /**
- * The one in the wrecked car (a fight): it slides back and forth along the aisle behind you,
- * `period` seconds a pass, between `far` and `near` of you; it can be shot only within `reach`.
- * Pure: where it is, and whether it is in reach, `t` seconds in.
+ * The tentacle guys climbing the wrecked car (a fight): one comes up over its back end, `from` behind you and
+ * `depth` below the floor, and along the aisle to your reach over `seconds`. Pure: how far up it is, `t` seconds in.
  */
-export const SLIDER = { period: 2.4, near: ENCOUNTER.clear, far: 26, reach: ENCOUNTER.clear + 3 } as const;
-export const slideDistance = (t: number) => SLIDER.near + (SLIDER.far - SLIDER.near) * (0.5 + 0.5 * Math.cos((2 * Math.PI * Math.max(0, t)) / SLIDER.period));
-export const slideInReach = (t: number) => slideDistance(t) <= SLIDER.reach;
+export const CLIMB = { from: 26, depth: 9, seconds: 2.6, short: ENCOUNTER.clear + 1 } as const;
+export const climbedAt = (t: number) => {
+    const k = Math.max(0, Math.min(1, t / CLIMB.seconds));
+    return k * k * (3 - 2 * k);
+};
 
 /** A husk dropping off a ledge into the pack: seconds it falls. */
 export const DROP = { seconds: 0.7 } as const;

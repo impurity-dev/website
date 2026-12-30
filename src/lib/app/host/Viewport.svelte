@@ -14,7 +14,8 @@
     import type { PlacedMarker } from '#lib/engine/scene/realm';
     import { Record } from '#lib/visit/city/places/ui';
     import { PlaceLabels } from '#lib/visit/city/places/ui';
-    import { createEngine, createSceneContext, disposeEngine } from '@babylonjs/lite';
+    import { createSceneContext, disposeEngine } from '@babylonjs/lite';
+    import { EngineWork } from '#lib/engine/scene/engine-work';
     import { WorldRunner } from './runner';
     import { ViewportMachine, type Lifecycle } from './host-lifecycle';
     import { SHADER_LIBRARY } from '#lib/engine/shaders/library';
@@ -211,7 +212,7 @@
 
         // the engine needs this canvas, so it is loaded here and not by a state's needs
 
-        new LoadableMachine({ id: 'engine', run: () => createEngine(canvas, { msaaSamples: 4 }) })
+        new LoadableMachine({ work: new EngineWork({ canvas }) })
             .load()
             .then((engine) => {
                 if (life.is('disposed')) {

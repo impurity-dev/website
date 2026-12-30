@@ -1,2 +1,2 @@
 # quick: seconds, on every commit. The long checks run on push (.husky/pre-push) and in CI.
-pnpm lint-staged && pnpm check && pnpm knip && pnpm depcruise && pnpm dup && pnpm plans:check && pnpm test:changed
+pnpm lint-staged && pnpm check && pnpm knip && pnpm depcruise && pnpm dup && pnpm plans:check && pnpm suppressions:check && pnpm test:changed

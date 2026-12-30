@@ -311,12 +311,14 @@ type LegPace = {
     begun: { name: LegMoveName; seconds: number } | undefined;
 };
 
+type LegMoveStateProps = { name: LegState; pace: LegPace };
+
 /** One state of the legs: still, or doing a move. */
 class LegMoveState extends State<LegState, LegInput> {
     readonly to: readonly LegState[] = ['still', ...LEG_MOVES];
     override on: Handlers<LegState, LegInput>;
 
-    constructor(private readonly props: { name: LegState; pace: LegPace }) {
+    constructor(private readonly props: LegMoveStateProps) {
         super();
         const { name, pace } = props;
         const held = () => name !== 'still' && pace.time < pace.lasts * LEG_HOLD;
@@ -353,10 +355,12 @@ class LegMoveState extends State<LegState, LegInput> {
     }
 }
 
+type LegMovesMachineProps = { pace: LegPace };
+
 /** What the legs are doing, as a machine. */
 class LegMovesMachine extends StateMachine<LegState, LegInput> {
-    constructor(pace: LegPace) {
-        super({ id: 'leg-moves', initial: 'still', states: statesOf(['still', ...LEG_MOVES], (name) => new LegMoveState({ name, pace })) });
+    constructor(props: LegMovesMachineProps) {
+        super({ id: 'leg-moves', initial: 'still', states: statesOf(['still', ...LEG_MOVES], (name) => new LegMoveState({ name, pace: props.pace })) });
     }
 }
 
@@ -370,7 +374,7 @@ export class LegActor {
     private readonly pace: LegPace = { time: 0, lasts: 0, waiting: undefined, begun: undefined };
 
     constructor() {
-        this.machine = new LegMovesMachine(this.pace);
+        this.machine = new LegMovesMachine({ pace: this.pace });
         this.machine.start();
         this.pace.begun = undefined;
     }

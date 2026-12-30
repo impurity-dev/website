@@ -58,27 +58,35 @@ const ZONES: Record<ZoneId, Zone> = {
 
 type Walking = 'strolling' | 'pausing' | 'entering' | 'lingering' | 'leaving' | 'staring';
 
+type FolkWalkingStateProps = { to: readonly Walking[] };
+
 /** One way of going about the street: it may stop for, or move on to, a few others. */
 class FolkWalkingState extends State<Walking> {
-    constructor(readonly to: readonly Walking[]) {
+    constructor(private readonly props: FolkWalkingStateProps) {
         super();
+    }
+
+    get to(): readonly Walking[] {
+        return this.props.to;
     }
 }
 
+type FolkMachineProps = { id: string; initial: Walking };
+
 /** What a walker is doing: strolling, pausing, going into an alley, lingering, leaving, staring. */
 class FolkMachine extends StateMachine<Walking> {
-    constructor(props: { id: string; initial: Walking }) {
+    constructor(props: FolkMachineProps) {
         const { id, initial } = props;
         super({
             id,
             initial,
             states: {
-                strolling: new FolkWalkingState(['pausing', 'entering', 'staring']),
-                pausing: new FolkWalkingState(['strolling', 'staring']),
-                entering: new FolkWalkingState(['lingering', 'staring']),
-                lingering: new FolkWalkingState(['leaving', 'staring']),
-                leaving: new FolkWalkingState(['strolling', 'staring']),
-                staring: new FolkWalkingState(['strolling'])
+                strolling: new FolkWalkingState({ to: ['pausing', 'entering', 'staring'] }),
+                pausing: new FolkWalkingState({ to: ['strolling', 'staring'] }),
+                entering: new FolkWalkingState({ to: ['lingering', 'staring'] }),
+                lingering: new FolkWalkingState({ to: ['leaving', 'staring'] }),
+                leaving: new FolkWalkingState({ to: ['strolling', 'staring'] }),
+                staring: new FolkWalkingState({ to: ['strolling'] })
             }
         });
     }

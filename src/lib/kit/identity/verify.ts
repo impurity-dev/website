@@ -27,46 +27,52 @@ type ScanBody = {
     drop(): void;
 };
 
+type ScanIdleStateProps = { body: ScanBody };
+
 class ScanIdleState extends State<ScanLine, ScanInput> {
     readonly to = ['running'] as const;
     override on: Handlers<ScanLine, ScanInput>;
 
-    constructor(body: ScanBody) {
+    constructor(props: ScanIdleStateProps) {
         super();
         this.on = {
             request: (asked) => {
-                body.begin(asked);
+                props.body.begin(asked);
                 return 'running';
             }
         };
     }
 }
 
+type ScanRunningStateProps = { body: ScanBody };
+
 class ScanRunningState extends State<ScanLine, ScanInput> {
     readonly to = ['idle'] as const;
     override on: Handlers<ScanLine, ScanInput>;
 
-    constructor(body: ScanBody) {
+    constructor(props: ScanRunningStateProps) {
         super();
         this.on = {
             // asked again during a scan: the same one
             request: () => {},
             complete: () => {
-                body.finish();
+                props.body.finish();
                 return 'idle';
             },
             cancel: () => {
-                body.drop();
+                props.body.drop();
                 return 'idle';
             }
         };
     }
 }
 
+type ScanMachineProps = { body: ScanBody };
+
 /** Whether a scan is on the screen. */
 class ScanMachine extends StateMachine<ScanLine, ScanInput> {
-    constructor(body: ScanBody) {
-        super({ id: 'scan', initial: 'idle', states: { idle: new ScanIdleState(body), running: new ScanRunningState(body) } });
+    constructor(props: ScanMachineProps) {
+        super({ id: 'scan', initial: 'idle', states: { idle: new ScanIdleState({ body: props.body }), running: new ScanRunningState({ body: props.body }) } });
     }
 }
 
@@ -80,25 +86,27 @@ export class Scans {
     private pending: Pending | undefined;
 
     private readonly machine = new ScanMachine({
-        begin: ({ alias, random }) => {
-            const request: ScanRequest = {
-                alias: alias ?? buildAlias(random),
-                known: !!alias
-            };
-            let resolve!: () => void;
-            const promise = new Promise<string>((done) => (resolve = () => done(request.alias)));
-            this.pending = { promise, resolve };
-            this.request.set(request);
-        },
-        finish: () => {
-            const finished = this.pending;
-            this.pending = undefined;
-            this.request.set(null);
-            finished?.resolve();
-        },
-        drop: () => {
-            this.pending = undefined;
-            this.request.set(null);
+        body: {
+            begin: ({ alias, random }) => {
+                const request: ScanRequest = {
+                    alias: alias ?? buildAlias(random),
+                    known: !!alias
+                };
+                let resolve!: () => void;
+                const promise = new Promise<string>((done) => (resolve = () => done(request.alias)));
+                this.pending = { promise, resolve };
+                this.request.set(request);
+            },
+            finish: () => {
+                const finished = this.pending;
+                this.pending = undefined;
+                this.request.set(null);
+                finished?.resolve();
+            },
+            drop: () => {
+                this.pending = undefined;
+                this.request.set(null);
+            }
         }
     });
 

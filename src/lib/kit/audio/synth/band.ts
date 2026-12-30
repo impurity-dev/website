@@ -2,6 +2,7 @@
  * The instruments: each `GrooveEvent` of the song (`groove.ts`) made from oscillators and noise
  * and played into the desk (`mixer.ts`).
  */
+import type { Draws } from '#lib/core/data/rng';
 import { STEP, STEPS_PER_BAR, type GrooveEvent } from './groove';
 import type { Mixer } from '#lib/kit/audio/mixer/mixer';
 import { pitch } from '#lib/kit/audio/beds/score';
@@ -25,7 +26,7 @@ export type BandProps = {
     context: BaseAudioContext;
     mixer: Mixer;
     noise: AudioBuffer;
-    random: () => number;
+    dice: Draws;
 };
 
 export class Band {
@@ -38,11 +39,11 @@ export class Band {
     private readonly random: () => number;
 
     constructor(props: BandProps) {
-        const { context, mixer, noise, random } = props;
+        const { context, mixer, noise, dice } = props;
         this.context = context;
         this.mixer = mixer;
         this.noise = noise;
-        this.random = random;
+        this.random = dice.next;
     }
 
     play = (event: GrooveEvent, at: number, step = STEP) => {

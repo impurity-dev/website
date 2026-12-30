@@ -71,7 +71,7 @@ export class Pursuer {
     private glanced = false;
     private glanceLeft = 0;
     /** When it roars next: first `ROAR.first` seconds after it is behind you, then as near as it is says (`roarEvery`). */
-    private readonly roar = new Cooldown(ROAR.first);
+    private readonly roar = new Cooldown({ first: ROAR.first });
 
     /** Told when the head turns back to it as you run (the eyes make a cinematic of it): for how many seconds. */
     glance: (seconds: number) => void = () => undefined;

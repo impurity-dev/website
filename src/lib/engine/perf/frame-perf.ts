@@ -105,27 +105,31 @@ class PerfOffState extends State<PerfState, PerfEvent> {
     override on = { toggle: () => 'on' as const };
 }
 
+type PerfOnStateProps = { body: PerfBody };
+
 class PerfOnState extends State<PerfState, PerfEvent> {
     readonly to = ['off'] as const;
     override on = { toggle: () => 'off' as const };
 
-    constructor(private readonly body: PerfBody) {
+    constructor(private readonly props: PerfOnStateProps) {
         super();
     }
 
     override enter() {
-        this.body.begin();
+        this.props.body.begin();
     }
 
     override exit() {
-        this.body.end();
+        this.props.body.end();
     }
 }
 
+type PerfMachineProps = { body: PerfBody };
+
 /** Whether the frame is being measured. */
 class PerfMachine extends StateMachine<PerfState, PerfEvent> {
-    constructor(body: PerfBody) {
-        super({ id: 'perf', initial: 'off', states: { off: new PerfOffState(), on: new PerfOnState(body) } });
+    constructor(props: PerfMachineProps) {
+        super({ id: 'perf', initial: 'off', states: { off: new PerfOffState(), on: new PerfOnState({ body: props.body }) } });
     }
 }
 
@@ -141,7 +145,7 @@ export class FramePerf {
     private drawCalls = 0;
 
     constructor(private readonly props: FramePerfProps) {
-        this.state = new PerfMachine({ begin: this.begin, end: () => this.props.timing.enable(false) });
+        this.state = new PerfMachine({ body: { begin: this.begin, end: () => this.props.timing.enable(false) } });
         this.state.start();
     }
 
