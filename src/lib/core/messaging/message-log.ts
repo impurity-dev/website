@@ -44,7 +44,10 @@ export class MessageLog {
     /** Records whose name starts with this also keep the stack that sent them (dev only; empty is off). */
     stacks = '';
     private readonly size: number;
+    /** Oldest first, and changed in place as messages end; `entries` is the copy read from outside. */
     private records: MessageRecord[] = [];
+    private byId = new Map<number, MessageRecord>();
+    private snapshot: readonly MessageRecord[] | undefined;
     private readonly watchers = new Set<() => void>();
     /** The messages being delivered or handled now, innermost last: what a new message is a child of. */
     private readonly active: Span[] = [];
@@ -56,7 +59,8 @@ export class MessageLog {
 
     /** Newest first. */
     get entries(): readonly MessageRecord[] {
-        return this.records;
+        // a copy of each, made when somebody looks, so sending a message costs nothing in proportion to the log's size
+        return (this.snapshot ??= this.records.map((one) => ({ ...one })).reverse());
     }
 
     /** A message is sent: it gets its id, and its place under whichever message is being delivered now. */
@@ -66,7 +70,9 @@ export class MessageLog {
         const span = { id, trace: parent?.trace ?? id, depth: parent ? parent.depth + 1 : 0 };
         const stack = this.stacks && start.name.startsWith(this.stacks) ? new Error().stack : undefined;
         const record: MessageRecord = { ...span, parent: parent?.id, at: performance.now(), heardBy: start.heardBy ?? [], status: 'open', stack, ...start };
-        this.records = [record, ...this.records].slice(0, this.size);
+        this.records.push(record);
+        this.byId.set(id, record);
+        if (this.records.length > this.size) this.byId.delete(this.records.shift()!.id);
         this.changed();
         return span;
     };
@@ -83,13 +89,16 @@ export class MessageLog {
 
     /** The message is done, and how it ended. */
     end = (span: Span, status: Exclude<SpanStatus, 'open'>) => {
-        const at = performance.now();
-        this.records = this.records.map((one) => (one.id === span.id ? { ...one, status, took: at - one.at } : one));
+        const one = this.byId.get(span.id);
+        if (!one) return;
+        one.status = status;
+        one.took = performance.now() - one.at;
         this.changed();
     };
 
     clear = () => {
         this.records = [];
+        this.byId.clear();
         this.changed();
     };
 
@@ -99,5 +108,8 @@ export class MessageLog {
         return () => void this.watchers.delete(run);
     };
 
-    private changed = () => this.watchers.forEach((run) => run());
+    private changed = () => {
+        this.snapshot = undefined;
+        this.watchers.forEach((run) => run());
+    };
 }
