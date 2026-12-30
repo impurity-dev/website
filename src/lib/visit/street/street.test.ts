@@ -50,7 +50,6 @@ import { moverAt } from '#lib/engine/voxels/figures/movers';
 import { critters } from '#lib/visit/street/folk/critters';
 import { birds, drones, flyingLights, hoverCars } from '#lib/visit/street/town/sky';
 import { BILLBOARDS, SCREENS_TURN, screenState, streetHolograms, streetScreens } from '#lib/visit/street/signage/ads';
-import { screenMatrices } from '#lib/engine/effects/surface/screens';
 import { EYES_IN_THE_DARK, LURK, lurks } from '#lib/visit/street/buildings/side-alleys';
 import { gridOf } from './layout';
 import { LAMP_COUNT } from '#lib/engine/effects/light/lamps';
@@ -637,15 +636,18 @@ describe('the screens on the walls', () => {
     });
 
     it('show an eye only once they look', () => {
-        const calm = screenMatrices(screens);
+        const matrices = () => {
+            const out = new Float32Array(screens.length * 16);
+            screens.forEach((screen, i) => screen.writeMatrix(out, i * 16));
+            return out;
+        };
+        const calm = matrices();
         screens.forEach((screen, i) => {
             const drawn = calm.subarray(i * 16, i * 16 + 16).some((v) => v !== 0);
             expect(drawn).toBe(screen.shows === 'talker');
         });
-        const looking = screenMatrices(
-            screens,
-            screens.map(() => ({ on: 1, look: 1, anger: 0 }))
-        );
+        screens.forEach((screen) => screen.set({ on: 1, look: 1, anger: 0 }));
+        const looking = matrices();
         screens.forEach((_, i) => expect(looking[i * 16 + 15]).toBe(1));
     });
 });

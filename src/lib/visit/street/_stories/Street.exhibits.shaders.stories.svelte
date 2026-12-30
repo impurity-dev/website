@@ -30,7 +30,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/visit/street/_stories/Street.exhibits.ts` (id `rift`).\n\n**`RIFT`**: The portal: how long it takes to open, and when (into the beat `through`) you reach it.\n\n- Where: `src/lib/visit/street/fx/fall.ts:66`\n- Used by: `src/lib/visit/street/buildings/stands.ts`, `src/lib/visit/street/fx/rift.ts`\n\n**`RiftDisc`**: The inside of the green portal under you in the fall: not voxels but light, a disc drawn by the `rift` shader, lying in the ring of voxels the street\u0027s own cubes make round it. It opens out from its middle as the ring locks together.\n\n- Where: `src/lib/visit/street/fx/rift.ts:44`\n- Used by: `src/lib/visit/street/street-parts.ts`'
+                story: 'Made in `src/lib/visit/street/_stories/Street.exhibits.ts` (id `rift`).\n\n**`RIFT`**: The portal: how long it takes to open, and when (into the beat `through`) you reach it.\n\n- Where: `src/lib/visit/street/fx/fall.ts:66`\n- Used by: `src/lib/visit/street/buildings/stands.ts`, `src/lib/visit/street/fx/rift.ts`\n\n**`RiftDisc`**: The inside of the green portal under you in the fall: not voxels but light, a disc drawn by the `rift` shader, lying in the ring of voxels the street\u0027s own cubes make round it. It opens out from its middle as the ring locks together.\n\n- Where: `src/lib/visit/street/fx/rift.ts:31`\n- Used by: `src/lib/visit/street/street-parts.ts`'
             },
             source: {
                 type: 'code',
@@ -47,7 +47,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/visit/street/_stories/Street.exhibits.ts` (id `throat`).\n\n**`Throat`**: The inside of the great mouth (`mouth.ts`): a disc behind its teeth, drawn by the `throat` shader.\n\n- Where: `src/lib/visit/street/plunge/throat.ts:29`\n- Used by: `src/lib/visit/street/street-parts.ts`'
+                story: 'Made in `src/lib/visit/street/_stories/Street.exhibits.ts` (id `throat`).\n\n**`Throat`**: The inside of the great mouth (`mouth.ts`): a disc behind its teeth, drawn by the `throat` shader.\n\n- Where: `src/lib/visit/street/plunge/throat.ts:17`\n- Used by: `src/lib/visit/street/street-parts.ts`'
             },
             source: {
                 type: 'code',

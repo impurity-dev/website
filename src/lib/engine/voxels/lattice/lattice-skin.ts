@@ -1,20 +1,14 @@
-import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
+import { Cloud } from '#lib/engine/instancing/cloud';
 import {
-    addToScene,
     createShaderMaterial,
     createStorageBuffer,
-    removeFromScene,
     setShaderFloat,
     setShaderStorageBuffer,
     setShaderUniform,
-    setThinInstanceCount,
-    setThinInstances,
     updateStorageBuffer,
     type EngineContext,
-    type Mesh,
     type StorageBuffer,
-    type SceneContext,
-    type ShaderMaterial
+    type SceneContext
 } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
 import { applyBuild, buildUniforms, type BuildShape } from '#lib/engine/effects/build';
@@ -62,24 +56,17 @@ export type LatticeSkinProps = {
  * spires and tendrils there are, they are one draw call. The shader moves them (see
  * `lattice.vertex.wgsl`); this only holds the cells and the few knobs the skin has.
  */
-export class LatticeSkin extends Lifecycle {
-    private readonly mesh: Mesh;
-    private readonly material: ShaderMaterial;
-    private readonly total: number;
-    private shown = 0;
-    private room = 0;
-    private visible = true;
-    private time = 0;
+export class LatticeSkin extends Cloud {
+    private readonly room: number;
     private engine: EngineContext | undefined;
     private stateBuffer: StorageBuffer | undefined;
     private lampBuffer: StorageBuffer | undefined;
     private readonly lampData = packLamps([]);
 
     constructor(props: LatticeSkinProps) {
-        super();
         const { scene, shaders, voxelManager, cells, accent, name = 'lattice', sway = 14, lost = 1, ceiling = 290, shader = 'lattice', states = 0, room = 0, calm } = props;
-        this.mesh = voxelManager.getVoxel(name);
-        this.material = createShaderMaterial({
+        const mesh = voxelManager.getVoxel(name);
+        const material = createShaderMaterial({
             name,
             ...shaders.get(shader),
             attributes: ['position', 'normal'],
@@ -155,7 +142,9 @@ export class LatticeSkin extends Lifecycle {
             ],
             backFaceCulling: true
         });
-        this.mesh.material = this.material;
+        const { matrices, count } = 'matrices' in cells ? cells : packCells(cells);
+        super({ scene, mesh, material, matrices, count });
+        this.room = Math.max(count, room);
         if (states) {
             this.engine = scene.surface.engine;
             this.stateBuffer = createStorageBuffer(this.engine, new Float32Array(states * 4), `${name}-state`);
@@ -166,22 +155,11 @@ export class LatticeSkin extends Lifecycle {
             this.lampBuffer = createStorageBuffer(this.engine, this.lampData, `${name}-lamps`);
             setShaderStorageBuffer(this.material, 'lampLights', this.lampBuffer);
         }
-        const { matrices, count } = 'matrices' in cells ? cells : packCells(cells);
-        this.total = count;
-        this.shown = count;
-        this.room = Math.max(count, room);
-        setThinInstances(this.mesh, matrices, count);
-        addToScene(scene, this.mesh);
-        this.ownSubscriber(() => removeFromScene(scene, this.mesh));
-    }
-
-    get count() {
-        return this.total;
     }
 
     /** The same cells moved: their matrices again, as many as before (nothing while undrawn). */
     setPacked = (matrices: Float32Array) => {
-        if (this.visible) setThinInstances(this.mesh, matrices, this.shown);
+        if (this.shown) this.lay(matrices, this.count);
     };
 
     /**
@@ -190,9 +168,7 @@ export class LatticeSkin extends Lifecycle {
      */
     setCells = (cells: readonly Cell[], size?: number) => {
         const { matrices, count } = packCells(cells, size);
-        this.shown = Math.min(count, this.room);
-        setThinInstances(this.mesh, matrices, this.shown);
-        if (this.visible) setThinInstanceCount(this.mesh, this.shown);
+        this.lay(matrices, Math.min(count, this.room));
     };
 
     /** What each thing is doing, a vec4 each (see `pods.fragment.wgsl`). */
@@ -311,13 +287,5 @@ export class LatticeSkin extends Lifecycle {
     /** How far the world has turned (`engine/effects/turn.ts`). */
     setTurn = (turn: Turn) => applyTurn(this.material, turn);
 
-    setActive = (active: boolean) => {
-        this.visible = active;
-        setThinInstanceCount(this.mesh, active ? this.shown : 0);
-    };
-
-    update = (dt: number) => {
-        this.time += dt;
-        setShaderFloat(this.material, 'time', this.time);
-    };
+    update = (dt: number) => this.tick(dt);
 }

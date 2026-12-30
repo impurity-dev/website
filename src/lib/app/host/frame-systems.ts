@@ -6,7 +6,7 @@ import { hudStatus, type WatcherSnapshot } from '#lib/kit/watcher';
 import { RADAR_REACH, type BlipKind } from '#lib/app/host/visor/hud';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { Rgb } from '#lib/content/locations';
-import type { BodyShell, Mark } from '#lib/engine/effects/surface/target-field';
+import type { BodyShell, MarkSpec } from '#lib/engine/effects/surface/target-field';
 import { toneLine } from '#lib/app/host/visor/alert/visor-log';
 import { passBegins, isChaser, isHurlSlot, WAY_AIMS } from '#lib/visit/street';
 import type { EventChannel } from '#lib/core/messaging/channels';
@@ -431,7 +431,7 @@ export class FrameSystems {
     private mark = (wall: number) => {
         const street = this.host.street;
         if (!street) return;
-        const marks: Mark[] = [];
+        const marks: MarkSpec[] = [];
         const shot = this.host.shot;
         // from the charge to the end of the shot's fire: the bodies it is on are scanned as the alleys' man is, but in green, and the
         // scan stays through the slow part until the dissolve takes them; what is thrown, not a body, has the volume round it

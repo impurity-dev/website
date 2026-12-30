@@ -8,17 +8,17 @@ game-like structure. Every claim links to its line; findings are proposals until
 
 ## 1. God classes
 
-| Class                                                       | Lines | Mixed in it                                            |
-| ----------------------------------------------------------- | ----- | ------------------------------------------------------ |
-| [Synth](../src/lib/kit/audio/synth/synth.ts)                | ~540  | split (plan 04): effects table, primitives             |
-| [CityRealm](../src/lib/visit/city/metropolis/metropolis.ts) | ~1410 | split (plan 04): atmosphere, watch, rig, markers       |
-| [Story](../src/lib/visit/story/story.ts)                    | ~860  | split (plan 04): chase, tips, lines                    |
-| [StreetSet](../src/lib/visit/street/street-set.ts)          | ~1270 | split (plan 04): ride, fight effects, lamps            |
-| [WorldHost](../src/lib/app/host/host.ts)                    | ~1030 | split (plan 04): intro, parallax (trips are `warp.ts`) |
+| Class                                                       | Lines | Mixed in it                                  |
+| ----------------------------------------------------------- | ----- | -------------------------------------------- |
+| [Synth](../src/lib/kit/audio/synth/synth.ts)                | ~540  | split: effects table, primitives             |
+| [CityRealm](../src/lib/visit/city/metropolis/metropolis.ts) | ~1410 | split: atmosphere, watch, rig, markers       |
+| [Story](../src/lib/visit/story/story.ts)                    | ~860  | split: chase, tips, lines                    |
+| [StreetSet](../src/lib/visit/street/street-set.ts)          | ~1270 | split: ride, fight effects, lamps            |
+| [WorldHost](../src/lib/app/host/host.ts)                    | ~1030 | split: intro, parallax (trips are `warp.ts`) |
 
 Seams and tests per class: [architecture-review.md](features/architecture-review.md#god-classes).
 
-## 2. Singletons (fixed by plan 03, 2026-12-17)
+## 2. Singletons (fixed 2026-12-17)
 
 Twelve module singletons are now tokens (`story`: `STORY`, …) built once in the composition root
 (`app/game/services.ts`: app, visit and world scopes); `app/index.ts` makes the page's visit scope and

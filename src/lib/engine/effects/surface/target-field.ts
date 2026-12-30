@@ -4,28 +4,19 @@
  * Added over whatever is behind; light, not blocks. A handful at most.
  */
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import {
-    addToScene,
-    createBox,
-    createShaderMaterial,
-    removeFromScene,
-    setShaderFloat,
-    setShaderUniform,
-    setThinInstanceCount,
-    setThinInstances,
-    type Mesh,
-    type SceneContext,
-    type ShaderMaterial
-} from '@babylonjs/lite';
+import { createBox, createShaderMaterial, setShaderFloat, setShaderUniform, type Mesh, type SceneContext, type ShaderMaterial } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
+import type { Instanced } from '#lib/engine/instancing/batch';
+import { InstancedMesh } from '#lib/engine/instancing/instanced-mesh';
+import { Pool } from '#lib/engine/instancing/pool';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 
 /** What the volume is for. */
 type MarkMode = 'scan' | 'attack';
 
-/** Something picked out: where its middle is, and why. */
-export type Mark = { at: Vec3Tuple; mode: MarkMode; /** Its colour, if not the mode's own (the shot's lock warms as it is charged and fired). */ tone?: Rgb };
+/** What to pick out: where its middle is, and why. */
+export type MarkSpec = { at: Vec3Tuple; mode: MarkMode; /** Its colour, if not the mode's own (the shot's lock warms as it is charged and fired). */ tone?: Rgb };
 
 /** The colour each is drawn in. */
 const TINTS: Readonly<Record<MarkMode, Rgb>> = { scan: [0.35, 0.95, 1], attack: [0.35, 0.95, 1] };
@@ -36,18 +27,48 @@ const BODY_CUBES = 640;
 /** How big the volume is round a person standing (their middle is about the volume's middle, a little above it). */
 export const FIELD = { wide: 3.6, high: 7.2, lower: 1 } as const;
 
-/** Each as a matrix: across it, up it and out of it, its colour in their spare row, and which it is in the last. */
-export const fieldMatrices = (marks: readonly Mark[], capacity: number): Float32Array => {
-    const matrices = new Float32Array(capacity * 16);
-    marks.slice(0, capacity).forEach(({ at, mode, tone }, i) => {
+/** One volume of light round a person: across it, up it and out of it, its colour in their spare row, and which it is in the last. */
+export class Mark implements Instanced {
+    private spec: MarkSpec = { at: [0, 0, 0], mode: 'scan' };
+    private dirty = true;
+
+    get changed() {
+        return this.dirty;
+    }
+
+    set = (spec: MarkSpec) => {
+        this.spec = spec;
+        this.dirty = true;
+    };
+
+    writeMatrix = (out: Float32Array, offset: number) => {
+        const { at, mode, tone } = this.spec;
         const [r, g, b] = tone ?? TINTS[mode];
-        matrices.set([FIELD.wide, 0, 0, r], i * 16);
-        matrices.set([0, FIELD.high, 0, g], i * 16 + 4);
-        matrices.set([0, 0, FIELD.wide, b], i * 16 + 8);
-        matrices.set([at[0], at[1] - FIELD.lower, at[2], mode === 'attack' ? 1 : 0], i * 16 + 12);
-    });
-    return matrices;
-};
+        out.set([FIELD.wide, 0, 0, r], offset);
+        out.set([0, FIELD.high, 0, g], offset + 4);
+        out.set([0, 0, FIELD.wide, b], offset + 8);
+        out.set([at[0], at[1] - FIELD.lower, at[2], mode === 'attack' ? 1 : 0], offset + 12);
+    };
+
+    settle = () => {
+        this.dirty = false;
+    };
+}
+
+export type MarkPoolProps = { scene: SceneContext; mesh: Mesh; capacity: number };
+
+/** A fixed number of marks, made once; `place` sets the first few and draws them. */
+export class MarkPool extends Pool<Mark> {
+    constructor(props: MarkPoolProps) {
+        super({ scene: props.scene, mesh: props.mesh, items: Array.from({ length: props.capacity }, () => new Mark()) });
+    }
+
+    place = (marks: readonly MarkSpec[]) => {
+        const n = Math.min(marks.length, this.capacity);
+        for (let i = 0; i < n; i++) this.items[i].set(marks[i]);
+        this.fill(n);
+    };
+}
 
 /** A person's own cubes, scanned: where each is (a figure's matrices), and where their feet are (the pulse runs from there up). */
 export type BodyShell = { matrices: Float32Array; feet: number; /** The light's colour, if not the scan's own (a shot's is green). */ tone?: Rgb };
@@ -55,95 +76,90 @@ export type BodyShell = { matrices: Float32Array; feet: number; /** The light's 
 /** How tall a person stands, for the pulse to run the length of (a person is `EYES`, 6.4, and a little more). */
 const BODY_HIGH = 7;
 
-/** The shell's matrices with its colour in the spare row, and `scan` as what it is. */
-export const shellMatrices = (matrices: Float32Array, [r, g, b]: Rgb): Float32Array => {
-    const out = new Float32Array(matrices);
-    for (let o = 0; o < out.length; o += 16) {
+/** Write the shell's matrices (a person's own cubes) with its colour in the spare row, and `scan` as what it is; a cube that is not there stays nothing. */
+export const writeShell = (out: Float32Array, matrices: Float32Array, [r, g, b]: Rgb, cubes: number) => {
+    out.set(matrices.subarray(0, cubes * 16));
+    for (let o = 0; o < cubes * 16; o += 16) {
         if (!out[o + 15]) continue;
         [out[o + 3], out[o + 7], out[o + 11], out[o + 15]] = [r, g, b, 0];
     }
-    return out;
 };
+
+export type ShellCloudProps = { scene: SceneContext; mesh: Mesh };
+
+/** The same light laid over a person's own cubes, so the scan is on them and not round them. */
+export class ShellCloud extends InstancedMesh {
+    private readonly cubes = new Float32Array(BODY_CUBES * 16);
+
+    constructor(props: ShellCloudProps) {
+        super(props);
+        this.lay(this.cubes, BODY_CUBES);
+        this.showFirst(0);
+    }
+
+    /** Lay the scan over `body`'s cubes (at most `BODY_CUBES`). */
+    cover = (matrices: Float32Array, tone: Rgb, count: number) => {
+        writeShell(this.cubes, matrices, tone, count);
+        this.lay(this.cubes, count);
+    };
+
+    /** Take the scan off. */
+    clear = () => this.showFirst(0);
+}
 
 export type TargetFieldProps = { scene: SceneContext; shaders: ShaderLibrary; capacity?: number };
 
+const targetMesh = (scene: SceneContext, shaders: ShaderLibrary, name: string, order: number): { mesh: Mesh; material: ShaderMaterial } => {
+    const mesh = createBox(scene.surface.engine, { size: 1 });
+    mesh.name = name;
+    mesh.renderOrder = order;
+    const material = createShaderMaterial({
+        name,
+        ...shaders.get('target'),
+        attributes: ['position', 'normal'],
+        uniforms: ['view', 'viewProjection', { name: 'time', type: 'f32' }, { name: 'span', type: 'vec4<f32>', defaultValue: [0, 0, 0, 0] }],
+        needAlphaBlending: true,
+        blendMode: 'additive',
+        depthWrite: false,
+        backFaceCulling: true
+    });
+    mesh.material = material;
+    return { mesh, material };
+};
+
 export class TargetField extends Lifecycle {
-    private readonly mesh: Mesh;
+    private readonly marks: MarkPool;
+    private readonly shell: ShellCloud;
     private readonly material: ShaderMaterial;
-    /** The same light laid over a person's own cubes, so the scan is on them and not round them. */
-    private readonly shell: Mesh;
     private readonly shellMaterial: ShaderMaterial;
-    private readonly capacity: number;
     private time = 0;
-    private shown = 0;
-    private covered = 0;
 
     constructor(props: TargetFieldProps) {
         super();
         const { scene, shaders, capacity = 8 } = props;
-        this.capacity = capacity;
-        this.mesh = createBox(scene.surface.engine, { size: 1 });
-        this.mesh.name = 'target-field';
-        this.mesh.pickable = false;
-        this.mesh.renderOrder = 190;
-        this.material = createShaderMaterial({
-            name: 'target-field',
-            ...shaders.get('target'),
-            attributes: ['position', 'normal'],
-            uniforms: ['view', 'viewProjection', { name: 'time', type: 'f32' }, { name: 'span', type: 'vec4<f32>', defaultValue: [0, 0, 0, 0] }],
-            needAlphaBlending: true,
-            blendMode: 'additive',
-            depthWrite: false,
-            backFaceCulling: true
-        });
-        this.mesh.material = this.material;
-        setThinInstances(this.mesh, new Float32Array(capacity * 16), capacity);
-        setThinInstanceCount(this.mesh, 0);
-        addToScene(scene, this.mesh);
-        this.shell = createBox(scene.surface.engine, { size: 1 });
-        this.shell.name = 'target-body';
-        this.shell.pickable = false;
-        this.shell.renderOrder = 191;
-        this.shellMaterial = createShaderMaterial({
-            name: 'target-body',
-            ...shaders.get('target'),
-            attributes: ['position', 'normal'],
-            uniforms: ['view', 'viewProjection', { name: 'time', type: 'f32' }, { name: 'span', type: 'vec4<f32>', defaultValue: [0, 0, 0, 0] }],
-            needAlphaBlending: true,
-            blendMode: 'additive',
-            depthWrite: false,
-            backFaceCulling: true
-        });
-        this.shell.material = this.shellMaterial;
-        setThinInstances(this.shell, new Float32Array(BODY_CUBES * 16), BODY_CUBES);
-        setThinInstanceCount(this.shell, 0);
-        addToScene(scene, this.shell);
-        this.ownSubscriber(() => {
-            removeFromScene(scene, this.mesh);
-            removeFromScene(scene, this.shell);
-        });
+        const field = targetMesh(scene, shaders, 'target-field', 190);
+        const body = targetMesh(scene, shaders, 'target-body', 191);
+        this.material = field.material;
+        this.shellMaterial = body.material;
+        this.marks = this.own(new MarkPool({ scene, mesh: field.mesh, capacity }));
+        this.shell = this.own(new ShellCloud({ scene, mesh: body.mesh }));
     }
 
     /** How many are picked out now. */
     get count() {
-        return this.shown;
+        return this.marks.count;
     }
 
     /** A frame: these are picked out (none: nothing is), and time passes. */
-    show = (marks: readonly Mark[], dt: number, body?: BodyShell) => {
+    show = (marks: readonly MarkSpec[], dt: number, body?: BodyShell) => {
         this.time += dt;
         setShaderFloat(this.material, 'time', this.time);
         setShaderFloat(this.shellMaterial, 'time', this.time);
         const cubes = body ? Math.min(BODY_CUBES, body.matrices.length / 16) : 0;
         if (body && cubes) {
-            setThinInstances(this.shell, shellMatrices(body.matrices, body.tone ?? TINTS.scan).subarray(0, BODY_CUBES * 16), cubes);
+            this.shell.cover(body.matrices, body.tone ?? TINTS.scan, cubes);
             setShaderUniform(this.shellMaterial, 'span', [body.feet, BODY_HIGH, 0, 0]);
-        }
-        if (cubes !== this.covered) setThinInstanceCount(this.shell, cubes);
-        this.covered = cubes;
-        const n = Math.min(marks.length, this.capacity);
-        if (n) setThinInstances(this.mesh, fieldMatrices(marks, this.capacity), n);
-        if (n !== this.shown) setThinInstanceCount(this.mesh, n);
-        this.shown = n;
+        } else this.shell.clear();
+        this.marks.place(marks);
     };
 }

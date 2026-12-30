@@ -1,17 +1,18 @@
 /**
  * The glass in the train's windows: one thin pane to each opening, carried along the line and
  * round its bend with the train, coming in as the train is built, and each door's going with its
- * door as it slides. A handful of panes, so the page places them each frame (`PaneGlass`).
+ * door as it slides. A handful of panes, so the page places them each frame (`PaneBatch`).
  * Pure.
  */
 import { rng } from '#lib/core/data/rng';
 import { BUILD, builtAt } from '#lib/engine/effects/build';
+import type { Pane } from '#lib/engine/effects/surface/pane';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { ARCADE, FINE, FLOOR, RAIL, STREET_FRAME } from '#lib/visit/street/layout';
 import { bendAt, onLine } from '#lib/visit/street/ways/line';
 import { BREAK, inDoor, TRAIN, TRAIN_FLOOR, TRAIN_LENGTH, trainBuiltAt, WRECK, windowAt, yourBay } from '#lib/visit/street/ways/train';
 
-export type Pane = {
+export type PaneSpec = {
     /** Its middle as the train is laid, in `[u, y, s]`. */
     at: Vec3Tuple;
     wide: number;
@@ -31,8 +32,8 @@ export type WreckGlass = { tilt: number; broken: boolean };
 const THICK = 0.08;
 
 /** Every pane: the runs of window along each side of each car. */
-export const trainPanes = (): Pane[] => {
-    const panes: Pane[] = [];
+export const trainPanes = (): PaneSpec[] => {
+    const panes: PaneSpec[] = [];
     for (let c = 0; c < TRAIN.cars; c++) {
         const u0 = -TRAIN_LENGTH / 2 + c * (TRAIN.car + TRAIN.gap);
         for (const s of [RAIL.s - TRAIN.half + FINE / 2, RAIL.s + TRAIN.half - FINE / 2]) {
@@ -85,24 +86,17 @@ export const trainPanes = (): Pane[] => {
 const HANGS_FROM = -TRAIN_LENGTH / 2 + TRAIN.car;
 
 /**
- * Where each pane is now, as matrices for a unit box: the train carried to `offset` along the
- * line, `built` seconds into the arrival's build (none: whole), its doors `open` (0 to 1).
- * Nothing between trains. In the wreck the front car's panes dip with it, and go once its glass
- * has (`wreck`).
+ * Where each pane is now: the train carried to `offset` along the line, `built` seconds into the
+ * arrival's build (none: whole), its doors `open` (0 to 1). Nothing between trains. In the wreck the
+ * front car's panes dip with it, and go once its glass has (`wreck`). `items[i]` is `panes[i]`.
  */
-export const paneMatrices = (
-    panes: readonly Pane[],
-    offset: number | undefined,
-    built: number | undefined,
-    open: number,
-    out = new Float32Array(panes.length * 16),
-    wreck?: WreckGlass
-) => {
-    if (offset === undefined) return out.fill(0);
+export const placePanes = (items: readonly Pane[], panes: readonly PaneSpec[], offset: number | undefined, built: number | undefined, open: number, wreck?: WreckGlass) => {
     panes.forEach((pane, i) => {
-        if (wreck && pane.car === 0 && wreck.broken) return void out.fill(0, i * 16, i * 16 + 16);
+        const item = items[i];
+        if (offset === undefined) return item.hide();
+        if (wreck && pane.car === 0 && wreck.broken) return item.hide();
         // the roof's glass is shown in the wreck only
-        if (pane.roof && !wreck) return void out.fill(0, i * 16, i * 16 + 16);
+        if (pane.roof && !wreck) return item.hide();
         const [u, , s] = pane.at;
         const y = pane.at[1] - (wreck && pane.car === 0 ? Math.sin(wreck.tilt) * (HANGS_FROM - u) : 0);
         const grown = built === undefined ? 1 : Math.max(0, Math.min(1, (built - trainBuiltAt(u, y)) / BUILD.pop));
@@ -116,21 +110,20 @@ export const paneMatrices = (
         const ax = -back[0] * c + along[0] * n;
         const az = -back[2] * c + along[2] * n;
         const high = wide > 0 ? pane.high * grown : 0;
-        out.set([ax * wide, 0, az * wide, 0], i * 16);
         // lying on the roof, its height is its thickness and its depth runs across
-        out.set(pane.roof ? [0, wide > 0 ? THICK : 0, 0, 0] : [0, high, 0, 0], i * 16 + 4);
-        out.set(pane.roof ? [-az * high, 0, ax * high, 0] : [-az * THICK, 0, ax * THICK, 0], i * 16 + 8);
-        out.set([x, y, z, 1], i * 16 + 12);
+        item.place({
+            position: [x, y, z],
+            rotation: [0, Math.atan2(-az, ax), 0],
+            scale: pane.roof ? [wide, wide > 0 ? THICK : 0, high] : [wide, high, THICK]
+        });
     });
-    return out;
 };
 
 /**
- * The arcade's doors, as matrices for a unit box: two leaves of the same glass, `shut` (0 to 1)
- * of the way in from the sides of the frame, `built` seconds into the build round `focus` (none:
- * whole).
+ * The arcade's doors: two leaves of the same glass, `shut` (0 to 1) of the way in from the sides of
+ * the frame, `built` seconds into the build round `focus` (none: whole). `items` are the two leaves.
  */
-export const arcadeDoors = (shut: number, built?: { elapsed: number; focus: Vec3Tuple }, out = new Float32Array(2 * 16)) => {
+export const placeDoors = (items: readonly Pane[], shut: number, built?: { elapsed: number; focus: Vec3Tuple }) => {
     const { half, high } = ARCADE.door;
     const wide = half * shut;
     const y = FLOOR + high / 2;
@@ -141,12 +134,8 @@ export const arcadeDoors = (shut: number, built?: { elapsed: number; focus: Vec3
         const [ax, az] = [ux - x, uz - z];
         const grown = built ? Math.max(0, Math.min(1, (built.elapsed - builtAt(built.focus, [x, y, z])) / BUILD.pop)) : 1;
         const w = wide * grown;
-        out.set([ax * w, 0, az * w, 0], i * 16);
-        out.set([0, w > 0 ? high * grown : 0, 0, 0], i * 16 + 4);
-        out.set([-az * THICK, 0, ax * THICK, 0], i * 16 + 8);
-        out.set([x, y, z, 1], i * 16 + 12);
+        items[i].place({ position: [x, y, z], rotation: [0, Math.atan2(-az, ax), 0], scale: [w, w > 0 ? high * grown : 0, THICK] });
     });
-    return out;
 };
 
 /** The shards of the glass roof as it gives way: how many, how far they fly, how long they are seen, and how hard they fall. */

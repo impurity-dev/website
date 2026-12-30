@@ -84,7 +84,7 @@ stateDiagram-v2
 Waiting beats time out, so a beat asking for a word also moves on without it where it has a
 clock. A safehouse drill (`signal` to `ghost`) fumbled twice lets you on.
 
-## The chase, node by node (plan 05, `visit/story/script/nodes.ts`)
+## The chase, node by node (`visit/story/script/nodes.ts`)
 
 Every step has an ID (`NODES`; `Story.node()` says the one now). A leg of the chase is a run, then its
 intersection: the only place a way is chosen (`cd <way>`). The safehouse (`visit/later/`) follows `PORTAL`.
@@ -121,7 +121,7 @@ stateDiagram-v2
 - Words `jump`, `duck`, `slide` (`DODGES`): never a way, never a shell verb (tested). The old `jump` lure is `fence`.
 - `opening.hurled` carries each move on; it is a `hurled` visor threat and a `hit` raises the visor's `hit`.
 
-### The mouth that pursues (`MOUTH-*`, `visit/story/chase/chase-mouth.ts`, plan 06)
+### The mouth that pursues (`MOUTH-*`, `visit/story/chase/chase-mouth.ts`)
 
 One `MouthMachine` (a `Pursuit`) in the story, a state per node, a layer under every node from `SEEN` to the fall.
 It owns `gap`, how far behind you the mouth is; the world draws it from `opening.pursued` and never moves it.
@@ -145,7 +145,7 @@ stateDiagram-v2
 - A run closes the gap (`GAP.closing` a second; `GAP.rush` times that while gaining); a hit takes `GAP.hit`, a kill `GAP.kill`, a clean dodge
   `GAP.clean` (`opening.acted` deeds `hit`, `zap`, `dodge`). Bounded by `GAP.near` and `GAP.far`: it never catches you, a missed word never ends the visit.
 - Drawn over the street in `seen`, `turned`, `chase1`, `chase2` and, for its look back, `chase3` (`SEEN_IN`); the later legs keep their own `MOUTHS`. `hidden` and
-  `returning` stand on legs 3 to 5 until plan 07 names the second roof.
+  `returning` stand on legs 3 to 5 until a second roof is named.
 - **The turn (owner, 2026-12-26):** it chases the whole of the main street, then at the turn into the alley (`chase3`) the head looks back and the
   mouth is seen eating past you along the road (`Pursuer`, `PASS`, `passAt`: from where it was down to the junction's far side, blasting and
   dissolving what it passes), then it is out of sight, and returns on the roofs.

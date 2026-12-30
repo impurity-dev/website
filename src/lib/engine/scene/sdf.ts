@@ -521,7 +521,7 @@ export const voxelize = (sdfFn: SDFFn, bounds: Bounds, opts: VoxelizeOptions = {
  *
  * @example
  * const { matrices, metadata, count } = packVoxels(voxels);
- * setThinInstances(mesh, matrices, count);
+ * // matrices and count go to a `Cloud`, which lays them on its mesh
  */
 export const packVoxels = (
     voxels: Voxel[]

@@ -7,8 +7,9 @@ import type { Deed } from '#lib/kit/explore';
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import type { SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
-import { PaneGlass } from '#lib/engine/effects/particles/glass';
-import { NeonSigns, SIGN_FONT } from '#lib/engine/effects/light/neon';
+import { Pane } from '#lib/engine/effects/surface/pane';
+import { PaneBatch } from '#lib/engine/effects/surface/pane-batch';
+import { NeonBatch, SIGN_FONT } from '#lib/engine/effects/light/neon';
 import type { Spot as Lamp } from '#lib/engine/effects/light/spotlights';
 import { Turn } from '#lib/engine/effects/turn';
 import type { Sight } from '#lib/engine/scene/realm';
@@ -29,8 +30,8 @@ import { Track } from '#lib/visit/arcade/cabinets/track';
 import { ConfettiEmitter } from './confetti';
 import { Scoreboard } from '#lib/visit/arcade/cabinets/scoreboard';
 import { WIDTH, middleAt } from '#lib/visit/arcade/cabinets/course';
-import { NEON_SIGNS, signStates } from './arcade-signs';
-import { PANES, paneMatrices } from './panes';
+import { neonSigns, signStates } from './arcade-signs';
+import { PANES, placePanes } from './panes';
 import { CabinetScreens } from './arcade-screens';
 import type { Settings } from '#lib/core/runtime/settings';
 
@@ -119,8 +120,8 @@ export class ArcadeSet extends Lifecycle {
     private readonly confetti: ConfettiEmitter;
     private readonly board: Scoreboard;
     private readonly drivers: FigureSwarm;
-    private readonly glass: PaneGlass;
-    private readonly neon: NeonSigns;
+    private readonly glass: PaneBatch;
+    private readonly neon: NeonBatch;
     private flash = 0;
     private committed = 0;
     /** The loop in the back hall: its cluster is told what is done in the gokarts spot. */
@@ -194,11 +195,11 @@ export class ArcadeSet extends Lifecycle {
         });
         this.own(this.confetti);
         this.own(this.board);
-        this.glass = new PaneGlass({
+        this.glass = new PaneBatch({
             scene,
             shaders,
             name: 'arcade-glass',
-            count: PANES.length
+            panes: PANES.map(() => new Pane())
         });
         this.glass.setCalm(true);
         this.drivers = new FigureSwarm({
@@ -213,11 +214,11 @@ export class ArcadeSet extends Lifecycle {
         });
         this.drivers.skin.setTurn(calm);
         this.drivers.skin.setIndoors(clearOf(0));
-        this.neon = new NeonSigns({
+        this.neon = new NeonBatch({
             scene,
             shaders,
             name: 'arcade-signs',
-            signs: NEON_SIGNS,
+            signs: neonSigns(),
             font: SIGN_FONT,
             indoors: true
         });
@@ -298,7 +299,10 @@ export class ArcadeSet extends Lifecycle {
         this.board.setActive(active);
         this.glass.setActive(active);
         this.neon.setActive(active);
-        if (active) this.glass.place(paneMatrices(this.frame), 1);
+        if (active) {
+            placePanes(this.glass.panes, this.frame);
+            this.glass.place(1);
+        }
         // told again as the city is: a demo running is not cut short
         if (active !== this.shown) this.screens.setActive(active);
         this.shown = active;

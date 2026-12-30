@@ -1,17 +1,6 @@
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import {
-    addToScene,
-    createBox,
-    createShaderMaterial,
-    removeFromScene,
-    setShaderFloat,
-    setThinInstanceColors,
-    setThinInstanceCount,
-    setThinInstances,
-    type Mesh,
-    type SceneContext,
-    type ShaderMaterial
-} from '@babylonjs/lite';
+import { createBox, createShaderMaterial, type Mesh, type SceneContext, type ShaderMaterial } from '@babylonjs/lite';
+import { Cloud } from '#lib/engine/instancing/cloud';
 import { translationToArray } from '#lib/engine/math/math';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { CITADEL, footprintUniforms, shelfHeight, shoreDistance } from '#lib/visit/city/metropolis/skyline/citadel';
@@ -77,77 +66,62 @@ export const groundSpray = (at: [number, number], rise: number, random: () => nu
 
 export type SprayEmitterProps = { scene: SceneContext; shaders: ShaderLibrary };
 
+/** Spray packed once and thrown by the GPU; a splash of ground-spray is packed anew where it comes. */
+export type SprayCloudProps = { scene: SceneContext; mesh: Mesh; material: ShaderMaterial; spray: { matrices: Float32Array; colors: Float32Array; count: number } };
+
+export class SprayCloud extends Cloud {
+    constructor(props: SprayCloudProps) {
+        super({ scene: props.scene, mesh: props.mesh, material: props.material, matrices: props.spray.matrices, count: props.spray.count, colours: props.spray.colors });
+    }
+
+    /** Throw it anew. */
+    throwAgain = (spray: { matrices: Float32Array; colors: Float32Array; count: number }) => this.pack(spray.matrices, spray.count, spray.colors);
+
+    /** A frame: its clock, and the storm it is thrown in. */
+    update = (dt: number, storm: StormState) => {
+        this.tick(dt);
+        applyStorm(this.material, storm);
+    };
+
+    /** Draw none of it for now. */
+    hide = () => this.showFirst(0);
+}
+
+const sprayMaterial = (shaders: ShaderLibrary, name: string, ground: number) =>
+    createShaderMaterial({
+        name,
+        ...shaders.get('spray'),
+        attributes: ['position', 'normal'],
+        uniforms: [
+            'view',
+            'viewProjection',
+            { name: 'time', type: 'f32' },
+            { name: 'voxelSize', type: 'f32', defaultValue: SPRAY_VOXEL_SIZE },
+            { name: 'ground', type: 'f32', defaultValue: ground },
+            ...footprintUniforms(),
+            ...STORM_UNIFORMS
+        ]
+    });
+
 export class SprayEmitter extends Lifecycle {
-    private readonly mesh: Mesh;
-    private readonly material: ShaderMaterial;
-    private readonly total: number;
-    private time = 0;
+    private readonly cloud: SprayCloud;
+    /** The small pool of spray that is thrown where ground comes up out of the water. */
+    private readonly ground: SprayCloud;
+    private splashing = 0;
+    private active = true;
 
     constructor(props: SprayEmitterProps) {
         super();
         const { scene, shaders } = props;
-        this.mesh = createBox(scene.surface.engine, { size: 1 });
-        this.mesh.name = 'spray';
-        this.mesh.pickable = false;
-        this.material = createShaderMaterial({
-            name: 'spray',
-            ...shaders.get('spray'),
-            attributes: ['position', 'normal'],
-            uniforms: [
-                'view',
-                'viewProjection',
-                { name: 'time', type: 'f32' },
-                { name: 'voxelSize', type: 'f32', defaultValue: SPRAY_VOXEL_SIZE },
-                { name: 'ground', type: 'f32', defaultValue: 0 },
-                ...footprintUniforms(),
-                ...STORM_UNIFORMS
-            ]
-        });
-        this.mesh.material = this.material;
-        this.ground = this.makeGround(scene, shaders);
-
-        const { matrices, colors, count } = buildSprayEmitters();
-        this.total = count;
-        setThinInstances(this.mesh, matrices, count);
-        setThinInstanceColors(this.mesh, colors);
-
-        addToScene(scene, this.mesh);
-        this.ownSubscriber(() => removeFromScene(scene, this.mesh));
-    }
-
-    /** The small pool of spray that is thrown where ground comes up out of the water. */
-    private readonly ground: { mesh: Mesh; material: ShaderMaterial };
-    private splashing = 0;
-    private active = true;
-
-    private makeGround = (scene: SceneContext, shaders: ShaderLibrary) => {
         const mesh = createBox(scene.surface.engine, { size: 1 });
-        mesh.name = 'spray-ground';
-        mesh.pickable = false;
-        const material = createShaderMaterial({
-            name: 'spray-ground',
-            ...shaders.get('spray'),
-            attributes: ['position', 'normal'],
-            uniforms: [
-                'view',
-                'viewProjection',
-                { name: 'time', type: 'f32' },
-                { name: 'voxelSize', type: 'f32', defaultValue: SPRAY_VOXEL_SIZE },
-                { name: 'ground', type: 'f32', defaultValue: 1 },
-                ...footprintUniforms(),
-                ...STORM_UNIFORMS
-            ]
-        });
-        mesh.material = material;
+        mesh.name = 'spray';
+        this.cloud = this.own(new SprayCloud({ scene, mesh, material: sprayMaterial(shaders, 'spray', 0), spray: buildSprayEmitters() }));
+        const groundMesh = createBox(scene.surface.engine, { size: 1 });
+        groundMesh.name = 'spray-ground';
         // the shader is built for instanced drawing, so it needs instances before it is hidden
-        const seed = groundSpray([0, 0], 0);
-        setThinInstances(mesh, seed.matrices, seed.count);
-        setThinInstanceColors(mesh, seed.colors);
-        setThinInstanceCount(mesh, 0);
-        addToScene(scene, mesh);
-        this.ownSubscriber(() => removeFromScene(scene, mesh));
-        return { mesh, material };
-    };
+        this.ground = this.own(new SprayCloud({ scene, mesh: groundMesh, material: sprayMaterial(shaders, 'spray-ground', 1), spray: groundSpray([0, 0], 0) }));
+        this.ground.hide();
+    }
 
     /**
      * Throw spray where a stretch of ground came up at (x, z): `rise` 0 to 1, and `reduced` is
@@ -155,27 +129,22 @@ export class SprayEmitter extends Lifecycle {
      */
     splash = (at: [number, number], rise: number, reduced: boolean, random = Math.random) => {
         if (reduced || !this.active) return;
-        const { matrices, colors, count } = groundSpray(at, rise, random);
-        setThinInstances(this.ground.mesh, matrices, count);
-        setThinInstanceColors(this.ground.mesh, colors);
+        this.ground.throwAgain(groundSpray(at, rise, random));
         this.splashing = SPLASH_SECONDS;
     };
 
     update = (dt: number, storm: StormState) => {
-        this.time += dt;
-        setShaderFloat(this.material, 'time', this.time);
-        applyStorm(this.material, storm);
-        setShaderFloat(this.ground.material, 'time', this.time);
-        applyStorm(this.ground.material, storm);
+        this.cloud.update(dt, storm);
+        this.ground.update(dt, storm);
         if (this.splashing > 0) {
             this.splashing -= dt;
-            if (this.splashing <= 0) setThinInstanceCount(this.ground.mesh, 0);
+            if (this.splashing <= 0) this.ground.hide();
         }
     };
 
     setActive = (active: boolean) => {
         this.active = active;
-        setThinInstanceCount(this.mesh, active ? this.total : 0);
-        if (!active) setThinInstanceCount(this.ground.mesh, 0);
+        this.cloud.setActive(active);
+        if (!active) this.ground.hide();
     };
 }

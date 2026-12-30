@@ -6,19 +6,8 @@
  * the rules are `track.ts`, never here.
  */
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import {
-    addToScene,
-    createBox,
-    createShaderMaterial,
-    removeFromScene,
-    setShaderFloat,
-    setShaderUniform,
-    setThinInstanceCount,
-    setThinInstances,
-    type Mesh,
-    type SceneContext,
-    type ShaderMaterial
-} from '@babylonjs/lite';
+import { Batch, type Instanced } from '#lib/engine/instancing/batch';
+import { createBox, createShaderMaterial, setShaderFloat, setShaderUniform, type SceneContext, type ShaderMaterial } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/math/math';
@@ -91,14 +80,38 @@ export const kartPose = (frame: Frame, kart: Kart) => {
     };
 };
 
-/** All of a kart's parts as matrices (Babylon layout, the part's number in the first column's `w`). */
-export const kartMatrices = (frame: Frame, kart: Kart) => {
-    const { at, forward, across, slope } = kartPose(frame, kart);
-    // tipped to the slope it is on: along is forward and up, up is back and up
-    const run = Math.hypot(1, slope);
-    const [c, n] = [1 / run, slope / run];
-    const out = new Float32Array(PARTS.length * 16);
-    PARTS.forEach(({ part, at: [px, py, pz], size: [w, h, l] }, i) => {
+type KartPose = ReturnType<typeof kartPose>;
+
+type KartPartProps = { part: Part };
+
+/** One part of a kart (its body, a wheel, the wing), set where the kart is: tipped to the slope it is on. */
+export class KartPart implements Instanced {
+    private pose: KartPose | undefined;
+    private dirty = true;
+
+    constructor(private readonly props: KartPartProps) {}
+
+    get changed() {
+        return this.dirty;
+    }
+
+    set = (pose: KartPose) => {
+        this.pose = pose;
+        this.dirty = true;
+    };
+
+    /** Babylon layout, the part's number in the first column's `w`. */
+    writeMatrix = (out: Float32Array, offset: number) => {
+        if (!this.pose) return void out.fill(0, offset, offset + 16);
+        const { at, forward, across, slope } = this.pose;
+        const {
+            part,
+            at: [px, py, pz],
+            size: [w, h, l]
+        } = this.props.part;
+        // tipped to the slope it is on: along is forward and up, up is back and up
+        const run = Math.hypot(1, slope);
+        const [c, n] = [1 / run, slope / run];
         out.set(
             [
                 across[0] * w,
@@ -118,11 +131,56 @@ export const kartMatrices = (frame: Frame, kart: Kart) => {
                 at[2] + across[2] * px + forward[2] * c * pz - forward[2] * n * py,
                 1
             ],
-            i * 16
+            offset
         );
-    });
-    return out;
-};
+    };
+
+    settle = () => {
+        this.dirty = false;
+    };
+}
+
+type KartBatchProps = { scene: SceneContext; shaders: ShaderLibrary; index: number; tint: Rgb };
+
+/** One kart: its parts drawn in one call (its role and tint are its own, so it has its own mesh). Starts hidden. */
+export class KartBatch extends Batch<KartPart> {
+    readonly material: ShaderMaterial;
+    private time = 0;
+
+    constructor(props: KartBatchProps) {
+        const { scene, shaders, index, tint } = props;
+        const mesh = createBox(scene.surface.engine, { size: 1 });
+        mesh.name = `kart-${index}`;
+        const material = createShaderMaterial({
+            name: `kart-${index}`,
+            ...shaders.get('kart'),
+            attributes: ['position', 'normal'],
+            uniforms: [
+                'view',
+                'viewProjection',
+                { name: 'time', type: 'f32' },
+                { name: 'role', type: 'f32', defaultValue: 1 },
+                { name: 'tint', type: 'vec3<f32>', defaultValue: [...tint] }
+            ]
+        });
+        mesh.material = material;
+        super({ scene, mesh, items: PARTS.map((part) => new KartPart({ part })) });
+        this.material = material;
+        this.setActive(false);
+    }
+
+    update = (dt: number) => {
+        this.time += dt;
+        setShaderFloat(this.material, 'time', this.time);
+    };
+
+    /** Put the kart where the cluster has it. */
+    place = (frame: Frame, kart: Kart) => {
+        const pose = kartPose(frame, kart);
+        for (const part of this.items) part.set(pose);
+        this.sync();
+    };
+}
 
 /** The drivers: one sat in each kart that runs, hands on the wheel, in a helmet of their kart's hue. */
 export const DRIVERS: readonly Person[] = TINTS.map((_, i) => ({
@@ -153,8 +211,7 @@ export type KartsProps = {
 };
 
 export class Karts extends Lifecycle {
-    private readonly karts: { mesh: Mesh; material: ShaderMaterial }[];
-    private time = 0;
+    private readonly karts: KartBatch[];
     private shown = false;
     /** Each kart's lap as last shown: a new one is a lap made. */
     private readonly laps: (number | undefined)[] = TINTS.map(() => undefined);
@@ -167,29 +224,7 @@ export class Karts extends Lifecycle {
         const { scene, shaders, frame, onLap = () => {} } = props;
         this.frame = frame;
         this.onLap = onLap;
-        this.karts = TINTS.map((tint, i) => {
-            const mesh = createBox(scene.surface.engine, { size: 1 });
-            mesh.name = `kart-${i}`;
-            mesh.pickable = false;
-            const material = createShaderMaterial({
-                name: `kart-${i}`,
-                ...shaders.get('kart'),
-                attributes: ['position', 'normal'],
-                uniforms: [
-                    'view',
-                    'viewProjection',
-                    { name: 'time', type: 'f32' },
-                    { name: 'role', type: 'f32', defaultValue: 1 },
-                    { name: 'tint', type: 'vec3<f32>', defaultValue: [...tint] }
-                ]
-            });
-            mesh.material = material;
-            setThinInstances(mesh, new Float32Array(PARTS.length * 16), PARTS.length);
-            setThinInstanceCount(mesh, 0);
-            addToScene(scene, mesh);
-            this.ownSubscriber(() => removeFromScene(scene, mesh));
-            return { mesh, material };
-        });
+        this.karts = TINTS.map((tint, index) => this.own(new KartBatch({ scene, shaders, index, tint })));
     }
 
     /** Put each kart where the cluster has it. */
@@ -200,21 +235,19 @@ export class Karts extends Lifecycle {
             const was = this.laps[i];
             if (madeLap(was, now)) this.onLap({ kart: i });
             this.laps[i] = now;
-            const { mesh, material } = this.karts[i];
-            setThinInstances(mesh, kartMatrices(this.frame, kart), PARTS.length);
-            setShaderFloat(material, 'role', roleOf(kart, snap));
-            setShaderUniform(material, 'tint', [...TINTS[i]]);
+            const batch = this.karts[i];
+            batch.place(this.frame, kart);
+            setShaderFloat(batch.material, 'role', roleOf(kart, snap));
+            setShaderUniform(batch.material, 'tint', [...TINTS[i]]);
         });
     };
 
     setActive = (active: boolean) => {
         this.shown = active;
-        for (const { mesh } of this.karts) setThinInstanceCount(mesh, active ? PARTS.length : 0);
+        for (const kart of this.karts) kart.setActive(active);
     };
 
     update = (dt: number) => {
-        this.time += dt;
-        if (!this.shown) return;
-        for (const { material } of this.karts) setShaderFloat(material, 'time', this.time);
+        for (const kart of this.karts) kart.update(dt);
     };
 }

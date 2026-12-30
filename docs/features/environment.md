@@ -44,7 +44,7 @@ Channels (a number between `min` and `max`, written with `tune(target, name, val
 
 ## Used by
 
-- `NeonPanel`: the street's signs and the arcade's. `HologramSheet` (one `Hologram`, placed by a `Transform`; a `HologramBatch` draws them): the town's holograms and the city's. `Lamp`: the arcade's breathing fixtures.
+- `NeonPanel`: the street's signs and the arcade's (its `state()` lights a `NeonSign`, which a `NeonBatch` draws; [instancing](instancing.md)). `HologramSheet` (one `Hologram`, placed by a `Transform`; a `HologramBatch` draws them): the town's holograms and the city's. `Lamp`: the arcade's breathing fixtures.
 - `Stall`, `VendingMachine`, `Road`, `Pavement`, `Wire`, `LanternString` (with `PaperLantern`), `Bracket`: the street's furniture (`visit/street/buildings/furniture.ts`).
 - `Frontage` (`Frontage.of(spec, ground).emit(blocks)`, `.far(blocks)`): the street's two rows and every ward of the city. It composes `Storefront`, `WindowBays`, `NeonTrim`, `Ledge`, `Balcony`, `FireEscape`, `AirConditioner`, `Drainpipe`, `SideWindows`, `Wall`, `Parapet` and `Rooftop` (`WaterTank`, `Antenna`, `Dish`, `Planter`); wall fittings are measured from a `WallLine`.
 - `Row` (buildings and a `LampPost` before every other): the quay and every ward's lamps. `Alley`: the street's side alleys (their tenants and fittings stay in the chapter).

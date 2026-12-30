@@ -5,7 +5,7 @@
  * on a leg's look back, is what the head turns to. It never moves the gap; the story does. Under
  * reduced motion it stays over the arcade's doors, whole and still, with no bites.
  */
-import type { Chunk } from '#lib/engine/effects/particles/debris';
+import type { ChunkSpec } from '#lib/engine/effects/particles/debris';
 import type { Cube } from '#lib/engine/effects/particles/shot-dissolve';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { streetPoint } from '#lib/visit/street/layout';
@@ -44,7 +44,7 @@ export type PursuerProps = {
     /** Pieces of the city it eats, dissolving in its colour. */
     eaten: { begin: (id: number, at: Vec3Tuple, cubes: readonly Cube[]) => void; step: (dt: number) => void };
     /** The blasts' cubes, drawn each frame. */
-    blasts: { place: (chunks: readonly Chunk[]) => void };
+    blasts: { place: (chunks: readonly ChunkSpec[]) => void };
     /** Whether less motion is asked for. */
     steady: boolean;
 };

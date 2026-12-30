@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WORLD_FRAME } from '#lib/engine/voxels/town';
-import { BOARD, boardLines, boardMatrix, NAMES } from './scoreboard';
+import { BOARD, boardLines, Board, NAMES } from './scoreboard';
 import { Track } from './track';
 
 describe('the scoreboard', () => {
@@ -26,8 +26,8 @@ describe('the scoreboard', () => {
     });
 
     it('hangs over the course, facing the deck, the right way round to read', () => {
-        const m = boardMatrix(WORLD_FRAME);
-        expect(m).toHaveLength(16);
+        const m = new Float32Array(16);
+        new Board({ frame: WORLD_FRAME }).writeMatrix(m, 0);
         expect(m[0]).toBeCloseTo(BOARD.width);
         expect(m[5]).toBeCloseTo(BOARD.height);
         // across is the room’s x, out is down the hall

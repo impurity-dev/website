@@ -6,14 +6,16 @@
 import { controlsFor, hexOf, rgbOf, type Control, type Values } from '#lib/_storybook/stage/controls';
 import { onPlinth, type Exhibit } from '#lib/_storybook/stage/plinth';
 import { Beam } from '#lib/engine/effects/light/beam';
-import { DebrisEmitter, type Chunk } from '#lib/engine/effects/particles/debris';
+import { DebrisEmitter, type ChunkSpec } from '#lib/engine/effects/particles/debris';
 import { Dissolve } from '#lib/engine/effects/particles/shot-dissolve';
 import { TargetField } from '#lib/engine/effects/surface/target-field';
-import { PaneGlass } from '#lib/engine/effects/particles/glass';
+import { Pane } from '#lib/engine/effects/surface/pane';
+import { PaneBatch } from '#lib/engine/effects/surface/pane-batch';
 import { Hologram } from '#lib/engine/effects/surface/hologram';
 import { HologramBatch } from '#lib/engine/effects/surface/hologram-batch';
-import { NeonSigns, type NeonState } from '#lib/engine/effects/light/neon';
-import { Screens, type Screen } from '#lib/engine/effects/surface/screens';
+import { NeonBatch, NeonSign, type NeonState } from '#lib/engine/effects/light/neon';
+import { Screen } from '#lib/engine/effects/surface/screen';
+import { ScreenBatch } from '#lib/engine/effects/surface/screen-batch';
 import { SteamEmitter } from '#lib/engine/effects/particles/steam';
 
 /** Seconds a looping demonstration runs before it starts again. */
@@ -170,21 +172,18 @@ const steam = onPlinth(
 
 const glassControls: readonly Control[] = [
     classOf.number('count', 1, [1, 8, 1], 'How many panes there is room for.', {
-        on: 'PaneGlass constructor { count }'
+        on: 'PaneBatch constructor { panes }'
     }),
     classOf.number('lit', 1, [0, 1.5], 'How brightly lit, as what is round them.', {
-        on: 'PaneGlass.place(matrices, lit)',
+        on: 'PaneBatch.place(lit)',
         live: true
     }),
-    showcase.number('width', 5, [0.5, 10], 'A pane’s width. The class is given matrices: this builds them.', {
-        live: true
-    }),
-    showcase.number('height', 3.5, [0.5, 8], 'A pane’s height.', { live: true }),
-    showcase.number('thickness', 0.05, [0.01, 1], 'A pane’s depth.', { live: true }),
-    showcase.number('gap', 1, [0, 4], 'Space between panes, when there are several.', {
-        live: true
-    }),
-    showcase.number('raise', 3, [0, 8], 'How high the panes’ middle is.', { live: true })
+    classOf.number('width', 5, [0.5, 10], 'A pane’s width.', { on: 'Pane.place(transform).scale[0]', live: true }),
+    classOf.number('height', 3.5, [0.5, 8], 'A pane’s height.', { on: 'Pane.place(transform).scale[1]', live: true }),
+    classOf.number('thickness', 0.05, [0.01, 1], 'A pane’s depth.', { on: 'Pane.place(transform).scale[2]', live: true }),
+    classOf.number('raise', 3, [0, 8], 'How high the panes’ middle is.', { on: 'Pane.place(transform).position[1]', live: true }),
+    classOf.number('turn', 0, [-180, 180, 5], 'Which way each faces, a turn about the vertical in degrees.', { on: 'Pane.place(transform).rotation[1]', live: true }),
+    showcase.number('gap', 1, [0, 4], 'Space between panes, when there are several.', { live: true })
 ];
 
 const glass = onPlinth(
@@ -192,25 +191,24 @@ const glass = onPlinth(
     'Window glass',
     ({ scene, shaders }, v) => {
         const count = num(v, 'count');
-        const panes = new PaneGlass({ scene, shaders, name: 'exhibit-glass', count });
+        const items = Array.from({ length: count }, () => new Pane());
+        const panes = new PaneBatch({ scene, shaders, name: 'exhibit-glass', panes: items });
         panes.setActive(true);
         return {
             update: (dt) => {
-                // each: across it, up it, out of it, then its middle
                 const w = num(v, 'width');
-                const matrices = new Float32Array(count * 16);
-                for (let i = 0; i < count; i++) {
+                items.forEach((pane, i) => {
                     const x = (i - (count - 1) / 2) * (w + num(v, 'gap'));
-                    matrices.set([w, 0, 0, 0, 0, num(v, 'height'), 0, 0, 0, 0, num(v, 'thickness'), 0, x, num(v, 'raise'), 0, 1], i * 16);
-                }
-                panes.place(matrices, num(v, 'lit'));
+                    pane.place({ position: [x, num(v, 'raise'), 0], rotation: [0, (num(v, 'turn') * Math.PI) / 180, 0], scale: [w, num(v, 'height'), num(v, 'thickness')] });
+                });
+                panes.place(num(v, 'lit'));
                 panes.update(dt);
             },
             dispose: panes.dispose
         };
     },
     undefined,
-    { thing: 'PaneGlass', controls: glassControls }
+    { thing: 'PaneBatch', controls: glassControls }
 );
 
 // --- Holograms --------------------------------------------------------------------------------
@@ -313,28 +311,14 @@ const screens = onPlinth(
     'Screens',
     ({ scene, shaders }, v) => {
         const [wide, high, height, apart] = ['wide', 'high', 'height', 'apart'].map((n) => num(v, n));
-        const shows = (name: string) => String(v[name]) as Screen['shows'];
-        const wall = new Screens({
+        const shows = (name: string) => String(v[name]) as 'talker' | 'eye';
+        const wall = new ScreenBatch({
             scene,
             shaders,
             name: 'exhibit-screens',
             screens: [
-                {
-                    at: [-apart, height, 0],
-                    facing: [0, -1],
-                    wide,
-                    high,
-                    shows: shows('showsLeft'),
-                    seed: num(v, 'seedLeft')
-                },
-                {
-                    at: [apart, height, 0],
-                    facing: [0, -1],
-                    wide,
-                    high,
-                    shows: shows('showsRight'),
-                    seed: num(v, 'seedRight')
-                }
+                new Screen({ at: [-apart, height, 0], facing: [0, -1], wide, high, shows: shows('showsLeft'), seed: num(v, 'seedLeft') }),
+                new Screen({ at: [apart, height, 0], facing: [0, -1], wide, high, shows: shows('showsRight'), seed: num(v, 'seedRight') })
             ]
         });
         let time = 0;
@@ -353,7 +337,7 @@ const screens = onPlinth(
         };
     },
     undefined,
-    { thing: 'Screens', controls: screenControls }
+    { thing: 'ScreenBatch', controls: screenControls }
 );
 
 // --- Neon signs -------------------------------------------------------------------------------
@@ -417,16 +401,19 @@ const neon = onPlinth(
     'neon',
     'Neon signs',
     ({ scene, shaders }, v) => {
-        const signs = new NeonSigns({
+        const signs = new NeonBatch({
             scene,
             shaders,
             name: 'exhibit-neon',
-            signs: SIGNS.map((s) => ({
-                id: s.id,
-                text: String(v[`${s.id}Text`]),
-                vertical: flag(v, `${s.id}Vertical`),
-                size: num(v, `${s.id}Size`)
-            })),
+            signs: SIGNS.map(
+                (s) =>
+                    new NeonSign({
+                        id: s.id,
+                        text: String(v[`${s.id}Text`]),
+                        vertical: flag(v, `${s.id}Vertical`),
+                        size: num(v, `${s.id}Size`)
+                    })
+            ),
             font: { family: 'Noto Sans JP Signs', url: '/fonts/noto-sans-jp-subset.woff2' }
         });
         signs.setActive(true);
@@ -449,7 +436,7 @@ const neon = onPlinth(
         };
     },
     undefined,
-    { thing: 'NeonSigns', controls: neonControls }
+    { thing: 'NeonBatch', controls: neonControls }
 );
 
 // --- Falling debris ---------------------------------------------------------------------------
@@ -487,7 +474,7 @@ const debris = onPlinth(
                 time += dt;
                 const fall = (time % num(v, 'fall')) / num(v, 'fall');
                 const [spread, height] = [num(v, 'spread'), num(v, 'height')];
-                const chunks: Chunk[] = Array.from({ length: num(v, 'count') }, (_, i) => ({
+                const chunks: ChunkSpec[] = Array.from({ length: num(v, 'count') }, (_, i) => ({
                     at: [Math.sin(i * 2.4) * spread, height - fall * height * (0.6 + (i % 5) * 0.1), Math.cos(i * 1.7) * spread],
                     spin: time * (num(v, 'spin') + (i % 4)),
                     size: num(v, 'size') + (i % 3) * 0.25

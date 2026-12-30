@@ -39,7 +39,7 @@ flowchart LR
 - **States are classes** (`State`, `core/machine/state-machine.ts`): `enter(from, params)`, `exit(to)` (what it
   returns is handed to the next state), `on` (a handler may return `moveTo(state, params)`). `go(to,
 params)` carries params too. `P` is a machine's map of what each state takes, so params are checked
-  as written. Record states still work until every machine is migrated (plan 08).
+  as written. Record states still work until every machine is migrated.
 - **A loading state** (`LoadableState`, `core/machine/loadable-state.ts`) waits on `LoadableMachine`s (`idle →
 running → ready | failed`), then moves on by itself, handing the values on. A failed load does not
   block; `patience` moves it on with what is in. Nothing fetches before `arm()` (`game.load()`).
@@ -95,7 +95,7 @@ flowchart LR
   `getScope()` (`core/lifecycle/scope-context.ts`); stories call `provideStoryScope()`
   (`lib/_storybook/story-scope.ts`); a test builds its parts with `gameParts()` / `testVisitScope()`
   (`lib/_test/game-parts.ts`), which `override` tokens.
-- **Injection** (plan 12, owner 2026-12-18): what is shared, could be shared or needs a mock in a
+- **Injection** (owner 2026-12-18): what is shared, could be shared or needs a mock in a
   test is **injected** (a token in a scope, or a prop), never `new`-ed inside a class. Lifetimes:
   `singleton` (default, kept and disposed by its scope) and `transient` (new each `get`, the caller
   owns it). `override(token, factory)` is for tests and refuses after the first `get`; a cycle
@@ -103,7 +103,7 @@ flowchart LR
   (`EXPLORERS`, `CITIES`, `WORLD_PARTS`). Classes never see `Scope`; only `app/`, `core/` and
   `lib/_test` do (ESLint: no `Scope` import elsewhere;
   `app/game/services.test.ts`: every token is provided).
-    - **Who builds what** (plan 03, done): when a class needs a part, ask whether a test
+    - **Who builds what** (done): when a class needs a part, ask whether a test
       must fake or record it. If so it is a typed member of the class's `props` (the instance, built by the
       composition root: `app/game/services.ts`, a `*Parts` object, a test's `setup()`), or, where the part needs
       what only the class has (the scene, its own closures), a member of a named parts object that makes
@@ -111,7 +111,7 @@ flowchart LR
       `AudioParts`, `PlaceSkinParts`, `ScenarioRuns`, `Chases`, `ChaseFights`). Beams are built where the
       parts are assembled and passed in (`Atmosphere.searchlights`, `StreetLamps.welcome`). If no test fakes
       it, the class writes `new X(...)` and the test runs the real one. There is no `make` function, no
-      `MAKE` token and no maker passed round (`src/lib/no-make.test.ts` fails if one returns). Optional
+      `MAKE` token and no maker passed round (`services.test.ts` fails if one returns). Optional
       props with a default (`Cluster.network`, `PlaceRealm.hunt/fight`, `Game.intrusion`,
       `Story.explorers`, `City.env/telemetry`, `LabSession.cities`, `ViewModel.presence/actor/legActor`)
       let a test hand in its own.

@@ -18,7 +18,7 @@ named by its **path**: machine and state, pair after pair, joined by `:`
 (`app:world:stages:opening`). Two cities (owner, 2026-12-17): the **metropolis** is the nice one
 (train, street), the **necropolis** the turned one rebuilt in the safehouse (`era`, `app/host/arrival/arrival-era.ts`).
 
-**Game words** (owner, 2026-12-17: names follow game development; plan 03): `Game` (`app/game/game.ts`)
+**Game words** (owner, 2026-12-17: names follow game development): `Game` (`app/game/game.ts`)
 is the root that owns the stage machines and the buses; `WorldHost` hosts the 3D world each frame;
 `Player` (`player/`) is the visitor's body; `CharacterController` is its feet, `HeadLook` its look, `Warp` a trip between realms,
 `BuildIn` the arrival's spawn-in, `Hud` what is laid over the world; `Renderer`, `ShaderLibrary`,
@@ -52,7 +52,13 @@ plural file holds the table, the singular the one thing; a file name means one t
 | [resume](features/resume.md)                           | `/resume` and its two sims                 |
 | [hexfield](features/hexfield.md)                       | Honeycomb background and its ripples       |
 | [landing](features/landing.md)                         | The chooser page: cards, terminal, leaving |
-| [opening](features/opening.md)                         | Break-in to the harbour                    |
+| [opening](features/opening.md)                         | Break-in to the harbour: the index         |
+| [opening-street](features/opening-street.md)           | The street, the first walk, the processes  |
+| [opening-chase](features/opening-chase.md)             | The shot, the visor, runs, hurls, the legs |
+| [opening-fights](features/opening-fights.md)           | Fights, the alley, the moments             |
+| [opening-ride](features/opening-ride.md)               | The ride in on the train                   |
+| [opening-later](features/opening-later.md)             | After the chase: crew, push and pull       |
+| [opening-fall](features/opening-fall.md)               | Behind the shutter, and the fall           |
 | [cinema](features/cinema.md)                           | Moves as sequences; the crew above         |
 | [arcade](features/arcade.md)                           | FOUR NINES: lessons, tells, secrets        |
 | [city](features/city.md)                               | City realm, wards, journey, places         |
@@ -64,6 +70,7 @@ plural file holds the table, the singular the one thing; a file name means one t
 | [wrist](features/wrist.md)                             | Your arms, the wrist deck and its screen   |
 | [visor](features/visor.md)                             | Alerts, glitches and arrows on the visor   |
 | [rendering](features/rendering.md)                     | Babylon Lite, realms, lattice, shaders     |
+| [instancing](features/instancing.md)                   | One class per thing, a batch to draw them  |
 | [sound-and-mood](features/sound-and-mood.md)           | Music, the visit's mood, the world's turn  |
 | [storybook](features/storybook.md)                     | Every screen and one 3D part alone, live   |
 | [testing](features/testing.md)                         | Unit vs integration tests, CI jobs         |

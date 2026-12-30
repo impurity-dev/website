@@ -165,7 +165,7 @@ stateDiagram-v2
 ## The mouth (`visit/street/plunge/mouth.ts`)
 
 Not a machine yet: a pure function of time. `MOUTH-opening` is `mouthOpen` at `seen`; it gnashes (`gnashAt`, each ring out of
-step) behind you through the chase, growing nearer (`pressed`). Plan 06 gives it states.
+step) behind you through the chase, growing nearer (`pressed`). It has its own states now (`MOUTH-*`).
 
 ## The wrecked car (`visit/street/ways/train.ts` `TrainRun.phase`)
 

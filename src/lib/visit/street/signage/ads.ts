@@ -5,7 +5,7 @@
  */
 import type { Rgb } from '#lib/content/locations';
 import type { Hologram } from '#lib/engine/effects/surface/hologram';
-import type { Screen, ScreenState } from '#lib/engine/effects/surface/screens';
+import { Screen, type ScreenState } from '#lib/engine/effects/surface/screen';
 import { HologramSheet, at as placed } from '#lib/environment';
 import { Material, type Blocks } from '#lib/engine/voxels/town';
 import { aliveAt } from '#lib/visit/street/town/alive';
@@ -118,14 +118,14 @@ export const streetScreens = (): Screen[] =>
         const turn = talks ? ANGLED : 0;
         const [c, n] = [Math.cos(turn), Math.sin(turn)];
         const out = FINE * 2 + 0.2 + (long / 2) * n;
-        return {
+        return new Screen({
             at: STREET_FRAME.at([side * (HALF - out), FLOOR + y + high / 2, s + long / 2]),
-            facing: [-side * x[0] * c - z[0] * n, -side * x[2] * c - z[2] * n] as const,
+            facing: [-side * x[0] * c - z[0] * n, -side * x[2] * c - z[2] * n],
             wide: long,
             high,
             shows: talks ? 'talker' : 'eye',
             seed: (0.07 + i * 0.317) % 1
-        };
+        });
     });
 
 /** How long they take to go wrong, all together. */

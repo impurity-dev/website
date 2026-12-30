@@ -43,7 +43,7 @@ flowchart LR
 - It comes up only when asked: `lookat` or a click on the glass; `lookat menu` opens the menu.
 - The arms rest low in the corners, hands leading ahead, the right palm in, the left rolled so its
   deck faces up (owner, 2026-12-09). Their own narrower lens (`armsLens`) keeps them unstretched.
-- A kill is a shot (`ShotMachine`, `docs/features/opening.md`): both arms `charge` (pull back and in,
+- A kill is a shot (`ShotMachine`, `docs/features/opening-chase.md`): both arms `charge` (pull back and in,
   tremble, then hold), `recoil` as it fires (thrust out at the target, the emitter flares, the lens dips
   by at most `RECOIL_DIP.most`), then the deck arm `recharge`s. Several in a frame sweep (`spray`).
   `strike` is the right arm's punch (`strike`, begun by the `wind` deed).

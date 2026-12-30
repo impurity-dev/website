@@ -4,18 +4,9 @@
  * it, one thin-instanced flat box a piece, in the `confetti` shader. The sound is `arcade.lapped`'s.
  */
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import {
-    addToScene,
-    createBox,
-    createShaderMaterial,
-    removeFromScene,
-    setShaderFloat,
-    setThinInstanceCount,
-    setThinInstances,
-    type Mesh,
-    type SceneContext,
-    type ShaderMaterial
-} from '@babylonjs/lite';
+import { createBox, createShaderMaterial, setShaderFloat, type Mesh, type SceneContext, type ShaderMaterial } from '@babylonjs/lite';
+import type { Instanced } from '#lib/engine/instancing/batch';
+import { Pool } from '#lib/engine/instancing/pool';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { composeToArray, type Vec3Tuple } from '#lib/engine/math/math';
 import { rng } from '#lib/core/data/rng';
@@ -23,7 +14,8 @@ import { rng } from '#lib/core/data/rng';
 /** How long a piece flies, how hard it falls, how many fly at most, and how many a cannon fires. */
 export const PAPER = { life: 2.8, gravity: 15, max: 420, burst: 70, drag: 0.9 } as const;
 
-export type Piece = {
+/** One piece of paper in flight: where it is, how fast it goes, how old it is. */
+export type Flight = {
     at: Vec3Tuple;
     vel: Vec3Tuple;
     age: number;
@@ -34,7 +26,7 @@ export type Piece = {
 
 /** The flight of the paper: fired, falling, tumbling, gone. */
 export class ConfettiEmitterBurst {
-    readonly pieces: Piece[] = [];
+    readonly pieces: Flight[] = [];
     private bursts = 0;
 
     /** A cannon fires from `at` up and toward `toward` (a unit step on the ground). */
@@ -72,16 +64,48 @@ const euler = (x: number, y: number, z: number): [number, number, number, number
     return [sx * cy * cz + cx * sy * sz, cx * sy * cz - sx * cy * sz, cx * cy * sz + sx * sy * cz, cx * cy * cz - sx * sy * sz];
 };
 
-/** The pieces as matrices (Babylon layout), a flat bit of paper each, its hue in the first column's `w`. */
-export const paperMatrices = (pieces: readonly Piece[]): Float32Array => {
-    const out = new Float32Array(Math.max(1, pieces.length) * 16);
-    pieces.forEach((p, i) => {
+/** One piece of paper, a flat bit of it, its hue in the first column's `w`. */
+export class Piece implements Instanced {
+    private flight: Flight | undefined;
+    private dirty = true;
+
+    get changed() {
+        return this.dirty;
+    }
+
+    set = (flight: Flight) => {
+        this.flight = flight;
+        this.dirty = true;
+    };
+
+    writeMatrix = (out: Float32Array, offset: number) => {
+        const p = this.flight;
+        if (!p) return void out.fill(0, offset, offset + 16);
         const turn = p.age * p.spin * Math.PI * 2;
-        composeToArray([0.55, 0.06, 0.34], euler(turn, turn * 0.7 + p.hue * 6, turn * 1.3), p.at, out, i * 16);
-        out[i * 16 + 3] = p.hue;
-    });
-    return out;
-};
+        composeToArray([0.55, 0.06, 0.34], euler(turn, turn * 0.7 + p.hue * 6, turn * 1.3), p.at, out, offset);
+        out[offset + 3] = p.hue;
+    };
+
+    settle = () => {
+        this.dirty = false;
+    };
+}
+
+/** The most paper there can be in the air: a `Piece` each, made once. */
+export type PiecePoolProps = { scene: SceneContext; mesh: Mesh };
+
+export class PiecePool extends Pool<Piece> {
+    constructor(props: PiecePoolProps) {
+        super({ scene: props.scene, mesh: props.mesh, items: Array.from({ length: PAPER.max }, () => new Piece()) });
+    }
+
+    /** Draw exactly `flights` (none: nothing drawn). */
+    place = (flights: readonly Flight[]) => {
+        const n = Math.min(flights.length, this.capacity);
+        for (let i = 0; i < n; i++) this.items[i].set(flights[i]);
+        this.fill(n);
+    };
+}
 
 export type ConfettiEmitterProps = {
     scene: SceneContext;
@@ -91,7 +115,7 @@ export type ConfettiEmitterProps = {
 };
 
 export class ConfettiEmitter extends Lifecycle {
-    private readonly mesh: Mesh;
+    private readonly pool: PiecePool;
     private readonly material: ShaderMaterial;
     readonly shower: InstanceType<typeof ConfettiEmitterBurst>;
     private time = 0;
@@ -104,20 +128,16 @@ export class ConfettiEmitter extends Lifecycle {
         this.shower = new ConfettiEmitterBurst();
         const { scene, shaders, floor } = props;
         this.floor = floor;
-        this.mesh = createBox(scene.surface.engine, { size: 1 });
-        this.mesh.name = 'arcade-confetti';
-        this.mesh.pickable = false;
+        const mesh = createBox(scene.surface.engine, { size: 1 });
+        mesh.name = 'arcade-confetti';
         this.material = createShaderMaterial({
             name: 'arcade-confetti',
             ...shaders.get('confetti'),
             attributes: ['position', 'normal'],
             uniforms: ['view', 'viewProjection', { name: 'time', type: 'f32' }]
         });
-        this.mesh.material = this.material;
-        setThinInstances(this.mesh, new Float32Array(PAPER.max * 16), PAPER.max);
-        setThinInstanceCount(this.mesh, 0);
-        addToScene(scene, this.mesh);
-        this.ownSubscriber(() => removeFromScene(scene, this.mesh));
+        mesh.material = this.material;
+        this.pool = this.own(new PiecePool({ scene, mesh }));
     }
 
     /** Fire a cannon (in the world) up and toward `toward`. */
@@ -129,7 +149,7 @@ export class ConfettiEmitter extends Lifecycle {
         this.shown = active;
         if (!active) {
             this.shower.pieces.length = 0;
-            setThinInstanceCount(this.mesh, 0);
+            this.pool.place([]);
         }
     };
 
@@ -137,9 +157,7 @@ export class ConfettiEmitter extends Lifecycle {
         this.time += dt;
         if (!this.shown) return;
         this.shower.step(dt, this.floor);
-        const { pieces } = this.shower;
         setShaderFloat(this.material, 'time', this.time);
-        if (pieces.length) setThinInstances(this.mesh, paperMatrices(pieces), pieces.length);
-        setThinInstanceCount(this.mesh, pieces.length);
+        this.pool.place(this.shower.pieces);
     };
 }

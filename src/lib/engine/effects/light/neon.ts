@@ -4,34 +4,29 @@
  * glow round them. Not blocks: no voxel text.
  */
 import { Registry } from '#lib/core/lifecycle/registry';
-import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import { LoadWork } from '#lib/core/machine/loadable';
 import {
-    addToScene,
     createBox,
     createDynamicTexture,
     createShaderMaterial,
     createStorageBuffer,
-    removeFromScene,
     setShaderFloat,
     setShaderStorageBuffer,
     setShaderTexture,
-    setThinInstanceCount,
-    setThinInstances,
     updateDynamicTexture,
     updateStorageBuffer,
     type DynamicTexture2D,
     type EngineContext,
-    type Mesh,
     type SceneContext,
     type ShaderMaterial,
     type StorageBuffer
 } from '@babylonjs/lite';
+import { Batch, type Instanced } from '#lib/engine/instancing/batch';
 import type { Rgb } from '#lib/content/locations';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 
-export type NeonSign = {
+export type NeonSignProps = {
     id: string;
     text: string;
     /** Read top to bottom. */
@@ -65,7 +60,7 @@ const DEPTH = 0.45;
 const advance = (c: string) => (c === ' ' ? 0.35 : c.charCodeAt(0) < 0x2e80 ? 0.68 : 1.02);
 
 /** A sign's cell in the picture: its words and the space round them, in pixels. */
-export const cellOf = ({ text, vertical }: NeonSign) => {
+export const cellOf = ({ text, vertical }: Pick<NeonSignProps, 'text' | 'vertical'>) => {
     const chars = [...text];
     return vertical
         ? { wide: EM * 1.5, high: Math.round(EM * (chars.length * 1.08 + 0.45)) }
@@ -116,16 +111,88 @@ const draw = (signs: readonly NeonSign[], places: readonly { x: number; y: numbe
 /** The numbers the shader reads for each sign: three `vec4`s. */
 const STRIDE = 12;
 
-export type NeonSignsProps = {
-    scene: SceneContext;
-    shaders: ShaderLibrary;
-    name: string;
-    signs: readonly NeonSign[];
-    /** The face they are lettered in, and where it is fetched from. */
-    font: { family: string; url: string };
-    /** Under a roof: no fog or banks on it. */
-    indoors?: boolean;
-};
+/**
+ * One neon sign: its words (drawn once into the batch's picture), and how it hangs and burns now
+ * (`NeonState`). It knows nothing of the GPU; a `NeonBatch` draws it with the others. One not lit is
+ * dark and not drawn.
+ */
+export class NeonSign implements Instanced {
+    private readonly cell: { wide: number; high: number };
+    private seat = { index: 0, x: 0, y: 0 };
+    private state: NeonState | undefined;
+    private dirty = true;
+
+    constructor(private readonly props: NeonSignProps) {
+        this.cell = cellOf(props);
+    }
+
+    get id() {
+        return this.props.id;
+    }
+
+    get text() {
+        return this.props.text;
+    }
+
+    get vertical() {
+        return this.props.vertical;
+    }
+
+    /** Its cell in the picture, in pixels. */
+    get size() {
+        return this.cell;
+    }
+
+    get changed() {
+        return this.dirty;
+    }
+
+    /** Where it is in the batch, and where its cell is in the picture. */
+    seatAt = (index: number, x: number, y: number) => {
+        this.seat = { index, x, y };
+        this.dirty = true;
+    };
+
+    /** Hang and light it as `state` says. */
+    light = (state: NeonState) => {
+        this.state = state;
+        this.dirty = true;
+    };
+
+    /** Put it out. */
+    dark = () => {
+        if (!this.state) return;
+        this.state = undefined;
+        this.dirty = true;
+    };
+
+    writeMatrix = (out: Float32Array, offset: number) => {
+        if (!this.state) return void out.fill(0, offset, offset + 16);
+        const { index } = this.seat;
+        const { wide, high } = this.cell;
+        const unit = this.props.size / EM;
+        const [w, h] = [wide * unit, high * unit];
+        const { across, out: away, at } = this.state;
+        out.set([across[0] * w, 0, across[1] * w, index], offset);
+        out.set([0, h, 0, 0], offset + 4);
+        out.set([away[0] * DEPTH, 0, away[1] * DEPTH, 0], offset + 8);
+        out.set([...at, 1], offset + 12);
+    };
+
+    /** Its twelve floats for the shader: its cell in the picture, then its colour, light and flicker. */
+    writeState = (out: Float32Array, offset: number) => {
+        const { x, y, index } = this.seat;
+        const { wide, high } = this.cell;
+        out.set([x / ATLAS.width, y / ATLAS.height, (x + wide) / ATLAS.width, (y + high) / ATLAS.height], offset);
+        if (!this.state) return;
+        const unit = this.props.size / EM;
+        out.set([...this.state.colour, this.state.lit, this.state.flicker, index * 0.37, wide * unit, high * unit], offset + 4);
+    };
+
+    settle = () => {
+        this.dirty = false;
+    };
+}
 
 export type SignFont = { family: string; url: string };
 
@@ -157,41 +224,38 @@ export class FaceWork extends LoadWork<void> {
     }
 }
 
-export class NeonSigns extends Lifecycle {
-    private readonly mesh: Mesh;
+export type NeonBatchProps = {
+    scene: SceneContext;
+    shaders: ShaderLibrary;
+    name: string;
+    signs: readonly NeonSign[];
+    /** The face they are lettered in, and where it is fetched from. */
+    font: { family: string; url: string };
+    /** Under a roof: no fog or banks on it. */
+    indoors?: boolean;
+};
+
+export class NeonBatch extends Batch<NeonSign> {
     private readonly material: ShaderMaterial;
     private readonly engine: EngineContext;
     private readonly texture: DynamicTexture2D;
     private readonly buffer: StorageBuffer;
-    private readonly cells: { wide: number; high: number }[];
-    private readonly matrices: Float32Array;
     private readonly states: Float32Array;
-    private readonly index: Registry<number>;
-    private shown = true;
+    private readonly index = new Registry<NeonSign>({ what: 'sign' });
     private time = 0;
     private disposed = false;
     private last = '';
 
-    constructor(props: NeonSignsProps) {
-        super();
-        this.ownSubscriber(() => (this.disposed = true));
+    constructor(props: NeonBatchProps) {
         const { scene, shaders, name, signs, font, indoors = false } = props;
-        this.engine = scene.surface.engine;
-        this.cells = signs.map(cellOf);
-        this.index = new Registry({ what: 'sign' });
-        signs.forEach((s, i) => this.index.put(s.id, i));
-        this.signs = signs;
-        const places = packCells(this.cells);
-        this.matrices = new Float32Array(signs.length * 16);
-        this.states = new Float32Array(signs.length * STRIDE);
-        places.forEach(({ x, y }, i) => {
-            const { wide, high } = this.cells[i];
-            this.states.set([x / ATLAS.width, y / ATLAS.height, (x + wide) / ATLAS.width, (y + high) / ATLAS.height], i * STRIDE);
-        });
-        this.mesh = createBox(this.engine, { size: 1 });
-        this.mesh.name = name;
-        this.mesh.pickable = false;
-        this.material = createShaderMaterial({
+        const engine = scene.surface.engine;
+        const places = packCells(signs.map((sign) => sign.size));
+        signs.forEach((sign, i) => sign.seatAt(i, places[i].x, places[i].y));
+        const states = new Float32Array(signs.length * STRIDE);
+        signs.forEach((sign, i) => sign.writeState(states, i * STRIDE));
+        const mesh = createBox(engine, { size: 1 });
+        mesh.name = name;
+        const material = createShaderMaterial({
             name,
             ...shaders.get('neon'),
             attributes: ['position', 'normal'],
@@ -200,61 +264,52 @@ export class NeonSigns extends Lifecycle {
             storageBuffers: [{ name: 'signState', type: 'array<vec4<f32>>' }],
             backFaceCulling: true
         });
-        this.texture = createDynamicTexture(this.engine, ATLAS.width, ATLAS.height, {
-            mipMaps: true
-        });
-        this.buffer = createStorageBuffer(this.engine, this.states, `${name}-state`);
-        setShaderTexture(this.material, 'atlas', this.texture);
-        setShaderStorageBuffer(this.material, 'signState', this.buffer);
-        this.mesh.material = this.material;
-        setThinInstances(this.mesh, this.matrices, signs.length);
-        addToScene(scene, this.mesh);
-        this.ownSubscriber(() => removeFromScene(scene, this.mesh));
+        const texture = createDynamicTexture(engine, ATLAS.width, ATLAS.height, { mipMaps: true });
+        const buffer = createStorageBuffer(engine, states, `${name}-state`);
+        setShaderTexture(material, 'atlas', texture);
+        setShaderStorageBuffer(material, 'signState', buffer);
+        mesh.material = material;
+        super({ scene, mesh, items: signs });
+        this.ownSubscriber(() => (this.disposed = true));
+        this.engine = engine;
+        this.material = material;
+        this.texture = texture;
+        this.buffer = buffer;
+        this.states = states;
+        signs.forEach((sign) => this.index.put(sign.id, sign));
         void this.letter(places, font);
     }
-
-    private readonly signs: readonly NeonSign[];
-
-    /** How far under a roof the signs are, 0.5 to 1 (as the skins' `clear`): fog and banks fade out as it rises. */
-    setIndoors = (clear: number) => setShaderFloat(this.material, 'clear', clear);
 
     /** Draw the words in the face (the app has loaded it before the world is built; failing that, the system's will do). */
     private letter = (places: readonly { x: number; y: number }[], { family }: { family: string }) => {
         // no page: nothing to draw the words on
         if (typeof document === 'undefined' || this.disposed) return;
-        updateDynamicTexture(this.engine, this.texture, draw(this.signs, places, family), {
-            invertY: false
-        });
+        updateDynamicTexture(this.engine, this.texture, draw(this.items, places, family), { invertY: false });
     };
+
+    /** The shader's own numbers, sent after each lay. */
+    protected override onLaid() {
+        // (the first lay is the base's own, before this has its buffer)
+        if (!this.states) return;
+        this.items.forEach((sign, i) => sign.writeState(this.states, i * STRIDE));
+        updateStorageBuffer(this.engine, this.buffer, this.states);
+    }
+
+    /** How far under a roof the signs are, 0.5 to 1 (as the skins' `clear`): fog and banks fade out as it rises. */
+    setIndoors = (clear: number) => setShaderFloat(this.material, 'clear', clear);
 
     /** Light the signs named, where each is now; the rest are put out. */
     show = (states: readonly NeonState[]) => {
         const key = JSON.stringify(states);
         if (key === this.last) return;
         this.last = key;
-        this.matrices.fill(0);
-        for (const state of states) {
-            const i = this.index.find(state.id);
-            if (i === undefined) continue;
-            const { wide, high } = this.cells[i];
-            const unit = this.signs[i].size / EM;
-            const [w, h] = [wide * unit, high * unit];
-            const o = i * 16;
-            this.matrices.set([state.across[0] * w, 0, state.across[1] * w, i], o);
-            this.matrices.set([0, h, 0, 0], o + 4);
-            this.matrices.set([state.out[0] * DEPTH, 0, state.out[1] * DEPTH, 0], o + 8);
-            this.matrices.set([...state.at, 1], o + 12);
-            this.states.set([...state.colour, state.lit, state.flicker, i * 0.37, w, h], i * STRIDE + 4);
+        const lit = new Map(states.map((state) => [state.id, state]));
+        for (const sign of this.items) {
+            const state = lit.get(sign.id);
+            if (state) sign.light(state);
+            else sign.dark();
         }
-        updateStorageBuffer(this.engine, this.buffer, this.states);
-        if (this.shown) setThinInstances(this.mesh, this.matrices, this.signs.length);
-    };
-
-    setActive = (active: boolean) => {
-        if (active === this.shown) return;
-        this.shown = active;
-        if (active) setThinInstances(this.mesh, this.matrices, this.signs.length);
-        setThinInstanceCount(this.mesh, active ? this.signs.length : 0);
+        this.sync();
     };
 
     update = (dt: number) => {

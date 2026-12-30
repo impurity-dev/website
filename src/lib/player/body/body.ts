@@ -6,21 +6,9 @@
  * typed (`acts.ts`); legs and arms together move over what is vaulted, leapt, fallen from
  * (`legs.ts`).
  */
+import { InstancedMesh } from '#lib/engine/instancing/instanced-mesh';
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import {
-    addToScene,
-    createBox,
-    createShaderMaterial,
-    removeFromScene,
-    setShaderFloat,
-    setShaderUniform,
-    setThinInstanceColors,
-    setThinInstanceCount,
-    setThinInstances,
-    type Mesh,
-    type SceneContext,
-    type ShaderMaterial
-} from '@babylonjs/lite';
+import { createBox, createShaderMaterial, setShaderFloat, setShaderUniform, type SceneContext, type ShaderMaterial } from '@babylonjs/lite';
 import { BUILT } from '#lib/engine/effects/build';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { FORM } from './form';
@@ -82,32 +70,26 @@ type PartProps = {
     voxels: ArmVoxel[];
 };
 
-/** One part of one arm: a thin-instanced mesh of its voxels. */
-class Part extends Lifecycle {
-    private readonly mesh: Mesh;
+/** One part of one arm: its voxels, moved by the pose it is given (no clock, so not a `Cloud`). */
+class Part extends InstancedMesh {
     private readonly material: ShaderMaterial;
     private readonly colours: Float32Array;
-    private readonly count: number;
-    private shown = true;
 
     constructor(props: PartProps) {
-        super();
         const { scene, shaders, name, voxels } = props;
-        this.count = voxels.length;
-        const matrices = new Float32Array(this.count * 16);
-        this.colours = new Float32Array(this.count * 4);
+        const matrices = new Float32Array(voxels.length * 16);
+        const colours = new Float32Array(voxels.length * 4);
         voxels.forEach(({ at, colour, open, glow, along }, i) => {
             const side = 1 / DETAIL;
             // how far along the arm it is rides in the matrix's free corner (the shader reads it)
             matrices.set([side, 0, 0, along, 0, side, 0, 0, 0, 0, side, 0, ...at, 1], i * 16);
-            this.colours.set([...colour, glow ? 2 : open], i * 4);
+            colours.set([...colour, glow ? 2 : open], i * 4);
         });
-        this.mesh = createBox(scene.surface.engine, { size: 1 });
-        this.mesh.name = name;
-        this.mesh.pickable = false;
+        const mesh = createBox(scene.surface.engine, { size: 1 });
+        mesh.name = name;
         // after the world and its glass: it is nearer than any of it
-        this.mesh.renderOrder = 200;
-        this.material = createShaderMaterial({
+        mesh.renderOrder = 200;
+        const material = createShaderMaterial({
             name,
             ...shaders.get('arms'),
             attributes: ['position', 'normal'],
@@ -124,19 +106,19 @@ class Part extends Lifecycle {
             ],
             backFaceCulling: true
         });
-        this.mesh.material = this.material;
-        setThinInstances(this.mesh, matrices, this.count);
-        setThinInstanceColors(this.mesh, this.colours);
-        addToScene(scene, this.mesh);
-        this.ownSubscriber(() => removeFromScene(scene, this.mesh));
+        mesh.material = material;
+        super({ scene, mesh });
+        this.material = material;
+        this.colours = colours;
+        this.lay(matrices, voxels.length);
+        this.layColours(colours);
     }
 
     show = (shown: boolean) => {
         if (shown === this.shown) return;
-        this.shown = shown;
-        setThinInstanceCount(this.mesh, shown ? this.count : 0);
+        this.setActive(shown);
         // colours first synced at count 0 are marked sent with none: send them again
-        if (shown) setThinInstanceColors(this.mesh, this.colours);
+        if (shown) this.layColours(this.colours);
     };
 
     place = ({ origin, x, y, z }: ArmPose, lens: [number, number]) => {

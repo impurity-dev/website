@@ -1,24 +1,12 @@
-import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import {
-    addToScene,
-    createBox,
-    createShaderMaterial,
-    removeFromScene,
-    setShaderFloat,
-    setShaderUniform,
-    setShaderVector3,
-    setThinInstanceCount,
-    setThinInstances,
-    type Mesh,
-    type SceneContext,
-    type ShaderMaterial
-} from '@babylonjs/lite';
+import { Cloud } from '#lib/engine/instancing/cloud';
+import { createBox, createShaderMaterial, setShaderFloat, setShaderUniform, setShaderVector3, type SceneContext } from '@babylonjs/lite';
 import type { WatcherSnapshot } from '#lib/kit/watcher/watcher';
 import type { BeamShape } from '#lib/engine/effects/light/beam';
 import { add3, len3, scale3, sub3 } from '#lib/engine/voxels/shapes';
 import { mawCells, MawPart } from '#lib/engine/voxels/figures/maw';
 import { composeToArray, type Vec3Tuple } from '#lib/engine/math/math';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
+import type { Rgb } from '#lib/content/locations';
 import { EYE_SCALE, IN_YOUR_PATH, irisOffset, PERCHES, placeEye, screenToWorld, searchPoint, type ScreenPoint, type View } from '#lib/engine/scene/framing';
 import type { HostEye } from '#lib/engine/scene/realm';
 import { AT_REST, easeMood, eyeMood, type EyeMood } from './eye-mood';
@@ -70,59 +58,53 @@ export type EyeFrame = {
 
 export type WatcherEyeProps = { scene: SceneContext; shaders: ShaderLibrary };
 
+/** The material the Watcher's eye and each drone's face are drawn by: the same shader, its own uniforms. */
+export const watcherMaterial = (shaders: ShaderLibrary, name: string, tint: Rgb) => {
+    const vector = (uniform: string) => ({ name: uniform, type: 'vec3<f32>' as const });
+    const scalar = (uniform: string) => ({ name: uniform, type: 'f32' as const });
+    return createShaderMaterial({
+        name,
+        ...shaders.get('watcher'),
+        attributes: ['position', 'normal'],
+        uniforms: [
+            'view',
+            'viewProjection',
+            scalar('time'),
+            vector('eyeCentre'),
+            vector('eyeRight'),
+            vector('eyeUp'),
+            vector('eyeNormal'),
+            scalar('eyeSize'),
+            { name: 'gaze', type: 'vec2<f32>' },
+            scalar('pupil'),
+            scalar('assemble'),
+            scalar('lid'),
+            scalar('body'),
+            scalar('unfold'),
+            scalar('twitch'),
+            { name: 'tint', type: 'vec3<f32>' as const, defaultValue: [...tint] }
+        ]
+    });
+};
+
 /**
  * Draws the Watcher in whichever realm is showing. It hangs in front of the camera and
  * eases between moods; where a realm has its own eye, this only casts that eye's beam.
  */
-export class WatcherEye extends Lifecycle {
-    private readonly mesh: Mesh;
-    private readonly material: ShaderMaterial;
-    private readonly total: number;
-    private time = 0;
+export class WatcherEye extends Cloud {
     private current: EyeMood = AT_REST;
-    private visible = false;
     /** How far a drawn host eye has formed: all of it, unless it has been put away. */
     private formed = 1;
 
     constructor(props: WatcherEyeProps) {
-        super();
         const { scene, shaders } = props;
-        this.mesh = createBox(scene.surface.engine, { size: 1 });
-        this.mesh.name = 'watcher';
-        this.mesh.pickable = false;
-        const vector = (name: string) => ({ name, type: 'vec3<f32>' as const });
-        const scalar = (name: string) => ({ name, type: 'f32' as const });
-        this.material = createShaderMaterial({
-            name: 'watcher',
-            ...shaders.get('watcher'),
-            attributes: ['position', 'normal'],
-            uniforms: [
-                'view',
-                'viewProjection',
-                scalar('time'),
-                vector('eyeCentre'),
-                vector('eyeRight'),
-                vector('eyeUp'),
-                vector('eyeNormal'),
-                scalar('eyeSize'),
-                { name: 'gaze', type: 'vec2<f32>' },
-                scalar('pupil'),
-                scalar('assemble'),
-                scalar('lid'),
-                scalar('body'),
-                scalar('unfold'),
-                scalar('twitch'),
-                { name: 'tint', type: 'vec3<f32>' as const, defaultValue: [1, 0.04, 0.07] }
-            ]
-        });
-        this.mesh.material = this.material;
+        const mesh = createBox(scene.surface.engine, { size: 1 });
+        mesh.name = 'watcher';
+        const material = watcherMaterial(shaders, 'watcher', [1, 0.04, 0.07]);
 
         const { matrices, count } = packEye(buildEyeVoxels());
-        this.total = count;
-        setThinInstances(this.mesh, matrices, count);
-        addToScene(scene, this.mesh);
-        this.ownSubscriber(() => removeFromScene(scene, this.mesh));
-        setThinInstanceCount(this.mesh, 0);
+        super({ scene, mesh, material, matrices, count });
+        this.setActive(false);
     }
 
     get mood() {
@@ -133,12 +115,11 @@ export class WatcherEye extends Lifecycle {
     hide = () => {
         this.current = AT_REST;
         this.formed = 0;
-        this.visible = false;
-        setThinInstanceCount(this.mesh, 0);
+        this.setActive(false);
     };
 
     update = (dt: number, { snapshot, view, host }: EyeFrame): BeamShape | undefined => {
-        this.time += dt;
+        this.tick(dt);
         const wanted = eyeMood(snapshot);
         this.current = easeMood(this.current, wanted, dt);
         // a drawn host eye hangs in the world all the time, half open at rest
@@ -148,10 +129,7 @@ export class WatcherEye extends Lifecycle {
 
         // another host's eye is already in the world, with nothing of ours to draw
         const visible = drawn || (host ? mood.beam : mood.assemble) > 0.02;
-        if (visible !== this.visible) {
-            this.visible = visible;
-            setThinInstanceCount(this.mesh, visible ? this.total : 0);
-        }
+        if (visible !== this.shown) this.setActive(visible);
         if (!visible) return undefined;
 
         const intercepting = snapshot?.kind === 'intercept';
@@ -168,7 +146,6 @@ export class WatcherEye extends Lifecycle {
         const beamEnd = screenToWorld(view, target, Math.max(6, reach));
 
         const { material } = this;
-        setShaderFloat(material, 'time', this.time);
         setShaderVector3(material, 'eyeCentre', placement.centre);
         setShaderVector3(material, 'eyeRight', placement.right);
         setShaderVector3(material, 'eyeUp', placement.up);

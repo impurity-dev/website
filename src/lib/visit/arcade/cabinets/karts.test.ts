@@ -1,9 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { WORLD_FRAME } from '#lib/engine/voxels/town';
-import { driversAt, madeLap, kartRoom, KART, kartMatrices, kartPose, PARTS, roleOf, ROLES, shownAt } from './karts';
+import { driversAt, madeLap, kartRoom, KART, KartPart, kartPose, PARTS, roleOf, ROLES, shownAt } from './karts';
 import { awayFrom, WIDTH } from './course';
 import { HALL, ROOM } from '#lib/visit/arcade/room/room';
-import { Track } from './track';
+import { Track, type Kart } from './track';
+import type { Frame } from '#lib/engine/voxels/town';
+
+/** All of a kart's parts as matrices, as the batch lays them. */
+const kartMatrices = (frame: Frame, kart: Kart) => {
+    const out = new Float32Array(PARTS.length * 16);
+    PARTS.forEach((part, i) => {
+        const item = new KartPart({ part });
+        item.set(kartPose(frame, kart));
+        item.writeMatrix(out, i * 16);
+    });
+    return out;
+};
 
 describe('the karts on the loop', () => {
     it('stand on the oval, on the floor of the pit, heading along it', () => {

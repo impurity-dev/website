@@ -2,17 +2,17 @@
 
 [Documents](../README.md) · Summary: [QUALITY.md](../QUALITY.md)
 
-Line links, checked against the source on 2026-12-17. Findings only; the god-class cuts below were made by plan 04 (2026-12-18), so their line links are of the file as it was.
+Line links, checked against the source on 2026-12-17. Findings only; the god-class cuts below were made on 2026-12-18, so their line links are of the file as it was.
 
 ## God classes
 
 | Class           | Seam to cut along                                                                                                                                                                                | Tests                                 |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
-| Synth           | `play` switch ([synth.ts:683](../../src/lib/kit/audio/synth/synth.ts#L683), `switch` at [:687](../../src/lib/kit/audio/synth/synth.ts#L687)) to an `EFFECTS` table, one file per `EFFECT_FAMILY` | `synth.test.ts`, `audio.test.ts`      |
+| Synth           | `play` switch ([synth.ts:683](../../src/lib/kit/audio/synth/synth.ts#L683), `switch` at [:687](../../src/lib/kit/audio/synth/synth.ts#L687)) to an `EFFECTS` table, one file per `EFFECT_FAMILY` | `synth.test.ts`                       |
 | CityRealm       | atmosphere (fog, lanterns, searchlights), watch (eye, lid), rig (poses), markers (sights, pick)                                                                                                  | `metropolis.test.ts`, `towns.test.ts` |
-| Story           | content tables (`story.ts` 40-340) to `lines.ts`; chase and quick-time to `chase.ts`; tips to `tips.ts`                                                                                          | `story.test.ts`, `fight.test.ts`      |
+| Story           | content tables (`story.ts` 40-340) to `lines.ts`; chase and quick-time to `chase.ts`; tips to `tips.ts`                                                                                          | `story.test.ts`                       |
 | StreetSet       | ride and bridge staging, fight effects, lamps                                                                                                                                                    | `street-set.test.ts`                  |
-| WorldHost       | intro and arrival, jump, parallax (`onUpdate` is already a system list: [app.md](app.md#the-frame))                                                                                              | `entry.test.ts`                       |
+| WorldHost       | intro and arrival, jump, parallax (`onUpdate` is already a system list: [app.md](app.md#the-frame))                                                                                              | `host.test.ts`                        |
 | shell-fs        | one factory of ~18 commands to nav, proc, misc ([shell-fs.ts:96](../../src/lib/kit/shell/commands/shell-fs.ts#L96) helpers)                                                                      | `shell-fs.test.ts` (371 lines)        |
 | arcade interior | structure, cabinets, props, people                                                                                                                                                               | none: add a block-count test first    |
 
@@ -21,7 +21,7 @@ split into components last.
 
 ## Singletons and module state
 
-**Done (plan 03):** every row below is now a token provided in `app/game/services.ts`; the table is what
+**Done:** every row below is now a token provided in `app/game/services.ts`; the table is what
 the audit found. Only the memo globals after it remain.
 
 | Singleton                                                                                                                                                                   | Notes                                                                                                                                                                                                                                                                                    |
@@ -88,7 +88,7 @@ Home for each: `engine/math` for ease and `core/data/rng` for seed (kit and visi
 - Unused scripts (since deleted, 2026-12-18): `audition-page.js`, `capture-wards.mjs`. Generated
   `visit/city/metropolis/_stories/CityStructures.stories.svelte` is 544 KB. `vitest-browser-svelte` has no import found.
 
-## Package consistency (plan 09, 2026-12-17)
+## Package consistency (2026-12-17)
 
 Checked by `scripts/dependency-cruiser.mjs` (layers, chapters, doors, no Babylon in a door) and ESLint (`no-restricted-imports`). The rest of the old `the shape of a unit` test (an `index.ts` per unit, `ui.ts` exactly when it has screens, groups one folder deep, role names) is by review now.
 
@@ -106,7 +106,7 @@ Kept on purpose: `holograms`, `traffic`, `layout`, `sounds`, `theme`, `signs` in
 (each is that unit's own on one shared engine idea, never imported across units); `waves.ts` (the
 table) beside `wave-spec.ts`; `serve*` and `build*` already matched their meaning.
 
-The 800 hand-planted bugs (`scripts/mutations.mjs`) are gone: StrykerJS generates mutants instead.
+The 800 hand-planted bugs are gone: StrykerJS (`scripts/stryker.config.mjs`) generates mutants instead.
 
 ## Constructor props (done 2026-12-17)
 
@@ -130,7 +130,7 @@ portals), so there is little component data to query; the cost is on the GPU; an
 lives in machines and buses. The frame is an ordered `SystemList` and realms are capabilities
 instead ([app.md](app.md#the-frame)). Revisit for hundreds of CPU-simulated agents in one realm.
 
-## Loose tables (plan 10)
+## Loose tables
 
 Counted once by regex over non-test `src` (no longer guarded): `Map<string` **87 → 2**
 (the two inside `Registry` and `Tally`), `Record<string` **152 → 146**.
@@ -156,7 +156,7 @@ The sims' old `Registry` actor is now `ServiceRegistry`. What `Record<string` re
 | Locals built and returned in one function                           | 5     | `build*` rule                                                                                                                                                          |
 | Constant tables keyed by text (see below)                           | 18    | (105 now, less the 87 of the rows above, which did not change) the keys are typed words, file names or paths: free text, narrowed with a guard where they meet a union |
 
-## Typed ids (plan 11)
+## Typed ids
 
 `Record<string` in non-test `src`: **146 → 105** (the count was no longer guarded; counted once by regex).
 Each family is one union, made once, with the tables keyed by it; a typo in a key fails `pnpm check`.
@@ -182,7 +182,7 @@ Each family is one union, made once, with the tables keyed by it; a typo in a ke
   handler tables.
 - A test that used an id that did not exist was fixed to a real one: a deed `look`, an arm deed `cat`, a speaker `nobody`.
 
-## Shared interfaces: rescan (plan 08, 2026-12-18)
+## Shared interfaces: rescan (2026-12-18)
 
 Method names counted across classes, then read. An interface is added only where two or more callers
 take it as a type (a list, a registry, a director).

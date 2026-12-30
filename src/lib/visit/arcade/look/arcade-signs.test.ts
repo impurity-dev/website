@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WORLD_FRAME } from '#lib/engine/voxels/town';
-import { NEON_SIGNS, SIGNS, signStates } from './arcade-signs';
+import { neonSigns, SIGNS, signStates } from './arcade-signs';
 
 describe('signs', () => {
     it('hangs each sign once, with words, at a height it can be read from', () => {
@@ -16,8 +16,8 @@ describe('signs', () => {
     });
 
     it('letters the same words, one panel to a sign', () => {
-        expect(NEON_SIGNS.map((n) => n.id)).toEqual(SIGNS.map((s) => s.id));
-        expect(NEON_SIGNS.map((n) => n.text)).toEqual(SIGNS.map((s) => s.text));
+        expect(neonSigns().map((n) => n.id)).toEqual(SIGNS.map((s) => s.id));
+        expect(neonSigns().map((n) => n.text)).toEqual(SIGNS.map((s) => s.text));
     });
 
     it('puts the signs in the world lit, with across at a right angle to out', () => {

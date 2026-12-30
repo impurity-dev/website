@@ -1,25 +1,13 @@
 /**
- * What the shot takes (docs/features/opening.md): the body is cubes, and a noise front eats them
+ * What the shot takes (docs/features/opening-chase.md): the body is cubes, and a noise front eats them
  * away from the top down. The whole body is matrix code in the beam's colour (`BEAM_COLOUR`, the
  * arm's own) from the first frame, and each cube wears away where it stands as the front passes, shrinking to nothing; none falls. Under reduced motion nothing shrinks or falls: the
  * body stands and fades to the beam's colour. A handful of bodies at most, so the matrices are rebuilt on the CPU.
  */
-import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
 import { rng } from '#lib/core/data/rng';
-import {
-    addToScene,
-    createBox,
-    createShaderMaterial,
-    removeFromScene,
-    setShaderUniform,
-    setThinInstanceCount,
-    setThinInstances,
-    type Mesh,
-    type SceneContext,
-    type ShaderMaterial
-} from '@babylonjs/lite';
+import { createBox, createShaderMaterial, setShaderUniform, type SceneContext, type ShaderMaterial } from '@babylonjs/lite';
 import { BEAM_COLOUR } from '#lib/engine/effects/beam-colour';
-import { chunkMatrices, type Chunk } from '#lib/engine/effects/particles/debris';
+import { ChunkPool, type ChunkSpec } from '#lib/engine/effects/particles/debris';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 
@@ -82,12 +70,12 @@ export const dissolvedAt = (age: number): number => {
  * The cubes to draw of a body standing at `at`, `progress` through its dissolve: whole ahead of the
  * front, shrinking where it stands as it passes (code, never falling), gone once past. Reduced: whole until gone.
  */
-export const dissolveChunks = (at: Vec3Tuple, cubes: readonly Cube[], progress: number, reduced = false): Chunk[] => {
+export const dissolveChunks = (at: Vec3Tuple, cubes: readonly Cube[], progress: number, reduced = false): ChunkSpec[] => {
     const front = progress * (1 + DISSOLVE.band);
     return cubes.flatMap(({ at: offset, reaches, size }) => {
         const past = front - reaches;
         const edge = size ?? DISSOLVE.cube;
-        const place = (lift: number, size: number, spin: number): Chunk => ({ at: [at[0] + offset[0], at[1] + offset[1] + lift, at[2] + offset[2]], spin, size });
+        const place = (lift: number, size: number, spin: number): ChunkSpec => ({ at: [at[0] + offset[0], at[1] + offset[1] + lift, at[2] + offset[2]], spin, size });
         if (reduced) return progress >= 1 ? [] : [place(0, edge, 0)];
         if (past <= 0) return [place(0, edge, 0)];
         if (past >= DISSOLVE.band) return [];
@@ -107,24 +95,18 @@ export type DissolveProps = {
     colour?: readonly [number, number, number];
 };
 
-export class Dissolve extends Lifecycle {
+export class Dissolve extends ChunkPool {
     /** Seconds the code has been raining, for the glyphs to change by. */
     private time = 0;
-    private readonly mesh: Mesh;
     private readonly material: ShaderMaterial;
     private readonly bodies = new Map<number, { at: Vec3Tuple; age: number; cubes: Cube[] }>();
-    private readonly capacity: number;
     private readonly reduced: boolean;
 
     constructor(props: DissolveProps) {
-        super();
         const { scene, shaders, capacity, reduced = false, colour = BEAM_COLOUR.hdr } = props;
-        this.capacity = capacity;
-        this.reduced = reduced;
-        this.mesh = createBox(scene.surface.engine, { size: 1 });
-        this.mesh.name = 'dissolve';
-        this.mesh.pickable = false;
-        this.material = createShaderMaterial({
+        const mesh = createBox(scene.surface.engine, { size: 1 });
+        mesh.name = 'dissolve';
+        const material = createShaderMaterial({
             name: 'dissolve',
             ...shaders.get('dissolve'),
             attributes: ['position', 'normal'],
@@ -138,15 +120,14 @@ export class Dissolve extends Lifecycle {
             ],
             backFaceCulling: true
         });
-        this.mesh.material = this.material;
-        setThinInstances(this.mesh, new Float32Array(capacity * 16), capacity);
-        setThinInstanceCount(this.mesh, 0);
-        addToScene(scene, this.mesh);
-        this.ownSubscriber(() => removeFromScene(scene, this.mesh));
+        mesh.material = material;
+        super({ scene, mesh, capacity });
+        this.material = material;
+        this.reduced = reduced;
     }
 
     /** What is being dissolved, by the id it was begun with. */
-    get count() {
+    get dissolving() {
         return this.bodies.size;
     }
 
@@ -159,7 +140,7 @@ export class Dissolve extends Lifecycle {
 
     /** Time passes: each body is eaten further, and the finished ones are gone. */
     step = (dt: number) => {
-        const chunks: Chunk[] = [];
+        const chunks: ChunkSpec[] = [];
         let fade = 0;
         for (const [id, body] of this.bodies) {
             body.age += dt;
@@ -172,8 +153,6 @@ export class Dissolve extends Lifecycle {
         // a cube is code once it is smaller than the least of them (the body's own cubes differ)
         const least = Math.min(DISSOLVE.cube, ...[...this.bodies.values()].flatMap((b) => b.cubes.map((c) => (c.size ?? DISSOLVE.cube) * 1.5)));
         setShaderUniform(this.material, 'look', [least, this.reduced ? fade : 0, this.time, 0]);
-        const n = Math.min(chunks.length, this.capacity);
-        if (n) setThinInstances(this.mesh, chunkMatrices(chunks, this.capacity), n);
-        setThinInstanceCount(this.mesh, n);
+        this.place(chunks);
     };
 }

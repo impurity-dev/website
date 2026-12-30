@@ -3,22 +3,9 @@
  * for each column, drawn on the sea's 1-unit grid) and the manager that draws them with the
  * `monolith` shader. The structures themselves are the living lattice (`spires.ts`).
  */
-import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
+import { Cloud } from '#lib/engine/instancing/cloud';
 import { LoadWork } from '#lib/core/machine/loadable';
-import {
-    addToScene,
-    createBox,
-    createShaderMaterial,
-    removeFromScene,
-    setShaderFloat,
-    setShaderUniform,
-    setThinInstanceCount,
-    setThinInstances,
-    type Mesh,
-    type SceneContext,
-    type ShaderMaterial,
-    type ShaderUniformDecl
-} from '@babylonjs/lite';
+import { createBox, createShaderMaterial, setShaderFloat, setShaderUniform, type SceneContext, type ShaderUniformDecl } from '@babylonjs/lite';
 import { applySpots, spotUniforms, type Spot } from '#lib/engine/effects/light/spotlights';
 import { translationToArray, type Vec3Tuple } from '#lib/engine/math/math';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
@@ -132,20 +119,14 @@ export type CitadelProps = {
     voxels: { matrices: Float32Array; count: number };
 };
 
-export class Citadel extends Lifecycle {
-    private readonly mesh: Mesh;
-    private readonly material: ShaderMaterial;
-    private readonly total: number;
-    private time = 0;
-
+export class Citadel extends Cloud {
     /** Built from the voxels of `buildCitadelVoxels`, which the page waits for apart. */
     constructor(props: CitadelProps) {
-        super();
         const { scene, shaders, voxels } = props;
-        this.mesh = createBox(scene.surface.engine, { size: 1 });
-        this.mesh.name = 'citadel';
+        const mesh = createBox(scene.surface.engine, { size: 1 });
+        mesh.name = 'citadel';
         const eye = towerEye();
-        this.material = createShaderMaterial({
+        const material = createShaderMaterial({
             name: 'citadel',
             ...shaders.get('monolith'),
             attributes: ['position', 'normal'],
@@ -173,21 +154,10 @@ export class Citadel extends Lifecycle {
                 ...STORM_UNIFORMS
             ]
         });
-        this.mesh.material = this.material;
 
         const { matrices, count } = voxels;
-        this.total = count;
-        setThinInstances(this.mesh, matrices, count);
-
-        addToScene(scene, this.mesh);
-        this.ownSubscriber(() => removeFromScene(scene, this.mesh));
+        super({ scene, mesh, material, matrices, count });
     }
-
-    get count() {
-        return this.total;
-    }
-
-    setActive = (active: boolean) => setThinInstanceCount(this.mesh, active ? this.total : 0);
 
     /** Whether the necropolis's red is on the rock and tower (1), or the metropolis's plain stone (0). */
     setNecropolis = (on: boolean) => setShaderFloat(this.material, 'necro', on ? 1 : 0);
@@ -215,8 +185,7 @@ export class Citadel extends Lifecycle {
     setLight = (light: DoorLight) => applyDoorLight(this.material, light);
 
     update = (dt: number, storm: StormState) => {
-        this.time += dt;
-        setShaderFloat(this.material, 'time', this.time);
+        this.tick(dt);
         applyStorm(this.material, storm);
     };
 

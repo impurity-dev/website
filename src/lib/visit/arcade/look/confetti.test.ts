@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PAPER, paperMatrices, ConfettiEmitterBurst } from './confetti';
+import { PAPER, Piece, ConfettiEmitterBurst } from './confetti';
 
 describe('the confetti', () => {
     it('fires up and across, a burst of paper, the same every time', () => {
@@ -35,8 +35,18 @@ describe('the confetti', () => {
     it('is drawn as flat bits of paper, each with its hue carried in the matrix', () => {
         const s = new ConfettiEmitterBurst();
         s.fire([0, 0, 0], [1, 0], 5);
-        const m = paperMatrices(s.pieces);
-        expect(m).toHaveLength(5 * 16);
+        const m = new Float32Array(5 * 16);
+        s.pieces.forEach((flight, i) => {
+            const piece = new Piece();
+            piece.set(flight);
+            piece.writeMatrix(m, i * 16);
+        });
         s.pieces.forEach((p, i) => expect(m[i * 16 + 3]).toBeCloseTo(p.hue));
+    });
+
+    it('is nothing until it is set', () => {
+        const m = new Float32Array(16).fill(5);
+        new Piece().writeMatrix(m, 0);
+        expect(m.every((v) => v === 0)).toBe(true);
     });
 });

@@ -5,7 +5,7 @@ vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 import { createFakeScene, createShaderMaterial, setShaderFloat, setThinInstanceCount } from '#lib/_test/lite-mock';
 import { ShaderLibrary } from '#lib/engine/shaders/library';
 import { undeclaredUniforms } from '#lib/_test/shader-uniforms';
-import { CabinetScreens, DEMO_SECONDS, EYE_AFTER, eyeFor, playedFor, SCREEN, SCREENS, screenMatrix } from './arcade-screens';
+import { CabinetScreens, DEMO_SECONDS, EYE_AFTER, eyeFor, playedFor, SCREEN, SCREENS, CabinetScreen } from './arcade-screens';
 import { CABINETS, ROW_Z } from '#lib/visit/arcade/room/room';
 
 const make = () => {
@@ -25,7 +25,8 @@ describe('the cabinets’ screens', () => {
     });
 
     it('lies just in front of its cabinet’s face, over the screen', () => {
-        const m = screenMatrix(4);
+        const m = new Float32Array(16);
+        new CabinetScreen({ x: 4 }).writeMatrix(m, 0);
         expect([m[12], m[13]]).toEqual([4, SCREEN.middle]);
         expect(m[14] + m[10] / 2).toBeLessThan(ROW_Z);
         expect(m[14] + m[10] / 2).toBeGreaterThan(ROW_Z - 0.1);

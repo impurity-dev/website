@@ -1,17 +1,5 @@
-import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import {
-    addToScene,
-    createBox,
-    createShaderMaterial,
-    removeFromScene,
-    setShaderFloat,
-    setShaderUniform,
-    setThinInstanceCount,
-    setThinInstances,
-    type Mesh,
-    type SceneContext,
-    type ShaderMaterial
-} from '@babylonjs/lite';
+import { Cloud } from '#lib/engine/instancing/cloud';
+import { createBox, createShaderMaterial, setShaderFloat, setShaderUniform, type SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
 import type { Pose } from '#lib/engine/cameras/director';
 import type { Vec3Tuple } from '#lib/engine/math/math';
@@ -59,23 +47,16 @@ export type WormholeProps = { scene: SceneContext; shaders: ShaderLibrary };
  * A wormhole drawn round the camera: the same tunnel every time, one mesh, moved and made by
  * the shader. Nothing of it shows (no cells are drawn) while it is not in use.
  */
-export class Wormhole extends Lifecycle {
-    private readonly mesh: Mesh;
-    private readonly material: ShaderMaterial;
-    private readonly total: number;
-    private time = 0;
+export class Wormhole extends Cloud {
     private scroll = 0;
-    private shown = false;
 
     constructor(props: WormholeProps) {
-        super();
         const { scene, shaders } = props;
-        this.mesh = createBox(scene.surface.engine, { size: 1 });
-        this.mesh.name = 'wormhole';
-        this.mesh.pickable = false;
+        const mesh = createBox(scene.surface.engine, { size: 1 });
+        mesh.name = 'wormhole';
         const scalar = (name: string) => ({ name, type: 'f32' as const });
         const vector = (name: string) => ({ name, type: 'vec3<f32>' as const });
-        this.material = createShaderMaterial({
+        const material = createShaderMaterial({
             name: 'wormhole',
             ...shaders.get('wormhole'),
             attributes: ['position', 'normal'],
@@ -98,32 +79,20 @@ export class Wormhole extends Lifecycle {
             ],
             backFaceCulling: true
         });
-        this.mesh.material = this.material;
         const { matrices, count } = packWormhole(wormholeCells());
-        this.total = count;
-        setThinInstances(this.mesh, matrices, count);
-        addToScene(scene, this.mesh);
-        setThinInstanceCount(this.mesh, 0);
-        this.ownSubscriber(() => removeFromScene(scene, this.mesh));
-    }
-
-    get count() {
-        return this.total;
+        super({ scene, mesh, material, matrices, count });
+        this.setActive(false);
     }
 
     /** Carry the tunnel along with the camera and make it what the trip needs now. */
     update = (dt: number, state: WormState, camera: Pose) => {
         const live = state.amount > 0.001 || state.approach > 0.001;
-        if (live !== this.shown) {
-            this.shown = live;
-            setThinInstanceCount(this.mesh, live ? this.total : 0);
-        }
+        if (live !== this.shown) this.setActive(live);
         if (!live) return;
-        this.time += dt;
+        this.tick(dt);
         this.scroll += state.speed * dt;
         const { right, up, forward } = axesOf(camera);
         const { material } = this;
-        setShaderFloat(material, 'time', this.time);
         setShaderFloat(material, 'scroll', this.scroll);
         setShaderFloat(material, 'amount', state.amount);
         setShaderFloat(material, 'approach', state.approach);

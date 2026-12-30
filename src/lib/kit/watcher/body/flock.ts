@@ -1,17 +1,6 @@
 import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import {
-    addToScene,
-    createBox,
-    createShaderMaterial,
-    removeFromScene,
-    setShaderFloat,
-    setShaderUniform,
-    setShaderVector3,
-    setThinInstances,
-    type Mesh,
-    type SceneContext,
-    type ShaderMaterial
-} from '@babylonjs/lite';
+import { Cloud } from '#lib/engine/instancing/cloud';
+import { createBox, setShaderFloat, setShaderUniform, setShaderVector3, type SceneContext } from '@babylonjs/lite';
 import type { Rgb } from '#lib/content/locations';
 import type { WatcherSnapshot } from '#lib/kit/watcher/watcher';
 import { Beam } from '#lib/engine/effects/light/beam';
@@ -25,7 +14,7 @@ import { divePosition, droneState, overTops, type Air } from './flight';
 import type { Patrol } from '#lib/engine/scene/realm';
 import { huntLevel } from '#lib/kit/watcher/hunt/hunt-level';
 import { beamFlicker, nearness, rounds, slowLid, twitch, unfold } from './horror';
-import { buildEyeVoxels, packEye } from './eye';
+import { buildEyeVoxels, packEye, watcherMaterial } from './eye';
 import { LIMB } from '#lib/engine/voxels/figures/maw';
 import { rng } from '#lib/core/data/rng';
 
@@ -43,8 +32,36 @@ const POOL = 6;
 /** How far into a dive the drone is near enough to be in the air you stand in. */
 const DIVE_FREE = 0.7;
 
+type DroneFaceProps = { scene: SceneContext; shaders: ShaderLibrary; index: number };
+
+/** A drone's face: the first ring of fangs and the eye, and limbs folded under it. Its own mesh, as the shader is driven per drone. */
+class DroneFace extends Cloud {
+    constructor(props: DroneFaceProps) {
+        const { scene, shaders, index } = props;
+        const mesh = createBox(scene.surface.engine, { size: 1 });
+        mesh.name = `drone-${index}-face`;
+        const material = watcherMaterial(shaders, `drone-${index}-face`, FACE_PATROL);
+        const { matrices, count } = packEye(buildEyeVoxels(rng(31 + index), { rings: 1, roots: 0, limbs: LIMB.count }));
+        super({ scene, mesh, material, matrices, count });
+        setShaderFloat(material, 'assemble', 1);
+        setShaderFloat(material, 'body', 1);
+        setShaderFloat(material, 'eyeSize', FACE_SIZE);
+        setShaderFloat(material, 'pupil', 1);
+        setShaderUniform(material, 'gaze', [0, 0]);
+        setShaderFloat(material, 'unfold', 0);
+        setShaderFloat(material, 'twitch', 0);
+    }
+
+    /** What the flock tells its shader, drone by drone. */
+    get shader() {
+        return this.material;
+    }
+
+    update = (dt: number) => this.tick(dt);
+}
+
 type Drone = {
-    face: { mesh: Mesh; material: ShaderMaterial };
+    face: DroneFace;
     /** Where it looks: unit, from the drone to what it searches for. */
     facing: Vec3Tuple;
     beam: Beam;
@@ -84,51 +101,6 @@ export class DroneFlock extends Lifecycle {
         super();
         const { scene, shaders, fleet } = props;
         this.fleet = fleet;
-        const { engine } = scene.surface;
-        const vector = (name: string) => ({ name, type: 'vec3<f32>' as const });
-        const scalar = (name: string) => ({ name, type: 'f32' as const });
-        const face = (i: number) => {
-            const mesh = createBox(engine, { size: 1 });
-            mesh.name = `drone-${i}-face`;
-            mesh.pickable = false;
-            const material = createShaderMaterial({
-                name: `drone-${i}-face`,
-                ...shaders.get('watcher'),
-                attributes: ['position', 'normal'],
-                uniforms: [
-                    'view',
-                    'viewProjection',
-                    scalar('time'),
-                    vector('eyeCentre'),
-                    vector('eyeRight'),
-                    vector('eyeUp'),
-                    vector('eyeNormal'),
-                    scalar('eyeSize'),
-                    { name: 'gaze', type: 'vec2<f32>' },
-                    scalar('pupil'),
-                    scalar('assemble'),
-                    scalar('lid'),
-                    scalar('body'),
-                    scalar('unfold'),
-                    scalar('twitch'),
-                    { name: 'tint', type: 'vec3<f32>' as const, defaultValue: FACE_PATROL }
-                ]
-            });
-            mesh.material = material;
-            // a small one: the first ring of fangs and the eye, and limbs folded under it
-            const { matrices, count } = packEye(buildEyeVoxels(rng(31 + i), { rings: 1, roots: 0, limbs: LIMB.count }));
-            setThinInstances(mesh, matrices, count);
-            addToScene(scene, mesh);
-            this.ownSubscriber(() => removeFromScene(scene, mesh));
-            setShaderFloat(material, 'assemble', 1);
-            setShaderFloat(material, 'body', 1);
-            setShaderFloat(material, 'eyeSize', FACE_SIZE);
-            setShaderFloat(material, 'pupil', 1);
-            setShaderUniform(material, 'gaze', [0, 0]);
-            setShaderFloat(material, 'unfold', 0);
-            setShaderFloat(material, 'twitch', 0);
-            return { mesh, material };
-        };
         this.drones = Array.from({ length: DRONE_COUNT }, (_, i) => {
             const beam = new Beam({
                 scene,
@@ -138,7 +110,7 @@ export class DroneFlock extends Lifecycle {
             });
             this.own(beam);
             return {
-                face: face(i),
+                face: this.own(new DroneFace({ scene, shaders, index: i })),
                 facing: [0, -1, 0] as Vec3Tuple,
                 beam,
                 position: undefined,
@@ -157,7 +129,7 @@ export class DroneFlock extends Lifecycle {
     /** Send them out of the world, where they cannot be seen: this place is out of reach. */
     hide = () => {
         for (const { face, beam } of this.drones) {
-            setShaderVector3(face.material, 'eyeCentre', [0, -10_000, 0]);
+            setShaderVector3(face.shader, 'eyeCentre', [0, -10_000, 0]);
             beam.set(undefined, 0);
         }
         this.close = 0;
@@ -225,8 +197,8 @@ export class DroneFlock extends Lifecycle {
             const around = Math.abs(drone.facing[1]) > 0.95 ? ([1, 0, 0] as Vec3Tuple) : ([0, 1, 0] as Vec3Tuple);
             const right = norm3(cross3(around, drone.facing));
             const up = cross3(drone.facing, right);
-            const { material } = drone.face;
-            setShaderFloat(material, 'time', this.clock);
+            drone.face.update(dt);
+            const material = drone.face.shader;
             setShaderVector3(material, 'eyeCentre', drone.position);
             setShaderVector3(material, 'eyeRight', right);
             setShaderVector3(material, 'eyeUp', up);

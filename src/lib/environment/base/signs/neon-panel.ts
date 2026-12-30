@@ -1,4 +1,4 @@
-import type { NeonSign, NeonState } from '#lib/engine/effects/light/neon';
+import type { NeonSignProps, NeonState } from '#lib/engine/effects/light/neon';
 import { Channels } from '#lib/environment/control/dials';
 import type { Colour, Placeable, Tintable, Tunable } from '#lib/environment/control/contracts';
 import { at, type Transform } from '#lib/environment/control/transform';
@@ -55,7 +55,7 @@ export class NeonPanel implements Placeable, Tintable, Tunable {
     }
 
     /** The words to letter: the panel's own size, and what it reads. */
-    get sign(): NeonSign {
+    get sign(): NeonSignProps {
         const { id, text, size, vertical = false } = this.props;
         return { id, text, vertical, size };
     }

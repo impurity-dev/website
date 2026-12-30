@@ -3,14 +3,15 @@ import * as lite from '@babylonjs/lite';
 import { createFakeScene } from '#lib/_test/lite-mock';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { GREAT, THROAT } from './mouth';
-import { Throat, throatMatrix } from './throat';
+import { Throat, throatDisc } from './throat';
 
 vi.mock('@babylonjs/lite', () => import('#lib/_test/lite-mock'));
 beforeEach(() => vi.clearAllMocks());
 
-describe('throatMatrix', () => {
+describe('throatDisc', () => {
     it('is a flat disc, wide enough to pass the gums either way, behind the teeth', () => {
-        const m = throatMatrix();
+        const m = new Float32Array(16);
+        throatDisc().writeMatrix(m, 0);
         const side = GREAT.radius * THROAT.radius * 2;
 
         expect(m).toHaveLength(16);

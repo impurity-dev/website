@@ -43,7 +43,7 @@ Held in the head while typing; each is also checked later, so a slip is caught e
 | Teardown through `Lifecycle` (`own`, `listen`, `handle`); no hand-made `DisposableManager`                                   | `docs/CODEQUALITY.md`                                        | ESLint `no-restricted-syntax`                                                                                         |
 | A thing with ways to act on it is a class, not a function returning an object of functions                                   | `docs/CODEQUALITY.md`                                        | ESLint `oop/no-object-of-functions` (baseline)                                                                        |
 | A class takes nothing or one `props: <Class>Props`; services are members of what is passed in                                | `AGENTS.md`, `docs/CODEQUALITY.md`                           | ESLint `oop/constructor-props`, `oop/no-closure-props` (baseline)                                                     |
-| **Inject what a test must fake**; `new` the rest where it is used, no maker                                                  | `docs/features/app.md` (Injection)                           | `app/game/services.test.ts`, `src/lib/no-make.test.ts`                                                                |
+| **Inject what a test must fake**; `new` the rest where it is used, no maker                                                  | `docs/features/app.md` (Injection)                           | `app/game/services.test.ts`                                                                                           |
 | Only `app/` and `core/` know `Scope`; services come from `app/game/services.ts`                                              | `docs/features/app.md`                                       | ESLint `no-restricted-imports`                                                                                        |
 | Layers, chapters, doors (`index.ts`, `ui.ts`, `world.ts`); `#lib/...` imports, `./x` inside one folder                       | `AGENTS.md` "Layout", `docs/features/architecture-review.md` | `scripts/dependency-cruiser.mjs`, ESLint                                                                              |
 | The plain résumé loads no game and no Babylon; `/resume` works without JavaScript                                            | `AGENTS.md`                                                  | `scripts/dependency-cruiser.loaded.mjs`, `check:build`, e2e                                                           |
@@ -53,6 +53,13 @@ Held in the head while typing; each is also checked later, so a slip is caught e
 | No copy-paste; no dead exports; no duplicated branches or functions                                                          | `docs/CODEQUALITY.md`                                        | `jscpd`, `knip`, SonarJS                                                                                              |
 | Keep only what would impress a recruiter; never invent résumé details, never add contact details                             | `AGENTS.md`                                                  | `content/source.test.ts`, `check:build`                                                                               |
 | Words: a scene is only the Babylon scene; first person; name a state by its path                                             | `AGENTS.md`, `docs/README.md` Terms                          | ESLint (`scene`), review                                                                                              |
+
+## 2b Hooks: the harness checks as you write
+
+`.claude/settings.json` runs `scripts/agent-check.mjs`: after each edit of a `src` or `e2e` `.ts`/`.svelte`
+file it runs eslint on that file (about 5 s; a finding comes back as exit 2: fix it now), and when you try to
+stop it runs `pnpm check` and `pnpm test:changed` (blocks once; if it still fails, say "not done"). Never
+`--no-verify` it away, and never edit the hook to pass.
 
 ## 3 Inner loop: seconds, run constantly
 

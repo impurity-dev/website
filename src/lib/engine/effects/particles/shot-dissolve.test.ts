@@ -86,7 +86,7 @@ describe('Dissolve', () => {
         const d = make();
         expect(addToScene).toHaveBeenCalledTimes(1);
         expect(setThinInstanceCount).toHaveBeenLastCalledWith(expect.anything(), 0);
-        expect(d.count).toBe(0);
+        expect(d.dissolving).toBe(0);
         d.dispose();
         expect(removeFromScene).toHaveBeenCalledTimes(1);
     });
@@ -99,7 +99,7 @@ describe('Dissolve', () => {
         const m = new Float32Array(16);
         m.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1]);
         d.begin(3, [0, 0, 0], m);
-        expect(d.count).toBe(3);
+        expect(d.dissolving).toBe(3);
     });
 
     it('draws what is left each step and forgets a body once it is gone', () => {
@@ -108,10 +108,10 @@ describe('Dissolve', () => {
         d.begin(1, [0, 0, 0]);
         d.step(0.01);
         expect(setThinInstances).toHaveBeenCalledTimes(1);
-        const drawn = setThinInstanceCount.mock.lastCall![1] as number;
+        const drawn = setThinInstances.mock.lastCall![2] as number;
         expect(drawn).toBeGreaterThan(0);
         d.step(DISSOLVE.seconds);
-        expect(d.count).toBe(0);
+        expect(d.dissolving).toBe(0);
         expect(setThinInstanceCount).toHaveBeenLastCalledWith(expect.anything(), 0);
     });
 

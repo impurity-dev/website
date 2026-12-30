@@ -4,21 +4,16 @@
  * text) whenever the count changes, and laid on a flat box by the `board` shader. `boardLines` is
  * the pure part: the words for a snapshot.
  */
-import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
+import { Batch, type Instanced } from '#lib/engine/instancing/batch';
 import {
-    addToScene,
     createBox,
     createDynamicTexture,
     createShaderMaterial,
-    removeFromScene,
     setShaderFloat,
     setShaderTexture,
-    setThinInstanceCount,
-    setThinInstances,
     updateDynamicTexture,
     type DynamicTexture2D,
     type EngineContext,
-    type Mesh,
     type SceneContext,
     type ShaderMaterial
 } from '@babylonjs/lite';
@@ -97,8 +92,7 @@ export type ScoreboardProps = {
     frame: Frame;
 };
 
-export class Scoreboard extends Lifecycle {
-    private readonly mesh: Mesh;
+export class Scoreboard extends Batch<Board> {
     private readonly material: ShaderMaterial;
     private readonly engine: EngineContext;
     private readonly texture: DynamicTexture2D;
@@ -106,13 +100,11 @@ export class Scoreboard extends Lifecycle {
     private last = '';
 
     constructor(props: ScoreboardProps) {
-        super();
         const { scene, shaders, frame } = props;
-        this.engine = scene.surface.engine;
-        this.mesh = createBox(this.engine, { size: 1 });
-        this.mesh.name = 'arcade-scoreboard';
-        this.mesh.pickable = false;
-        this.material = createShaderMaterial({
+        const engine = scene.surface.engine;
+        const mesh = createBox(engine, { size: 1 });
+        mesh.name = 'arcade-scoreboard';
+        const material = createShaderMaterial({
             name: 'arcade-scoreboard',
             ...shaders.get('board'),
             attributes: ['position', 'normal'],
@@ -120,15 +112,16 @@ export class Scoreboard extends Lifecycle {
             samplers: ['board'],
             backFaceCulling: true
         });
-        this.texture = createDynamicTexture(this.engine, PICTURE.width, PICTURE.height, {
+        const texture = createDynamicTexture(engine, PICTURE.width, PICTURE.height, {
             mipMaps: true
         });
-        setShaderTexture(this.material, 'board', this.texture);
-        this.mesh.material = this.material;
-        setThinInstances(this.mesh, boardMatrix(frame), 1);
-        setThinInstanceCount(this.mesh, 0);
-        addToScene(scene, this.mesh);
-        this.ownSubscriber(() => removeFromScene(scene, this.mesh));
+        setShaderTexture(material, 'board', texture);
+        mesh.material = material;
+        super({ scene, mesh, items: [new Board({ frame })] });
+        this.engine = engine;
+        this.material = material;
+        this.texture = texture;
+        this.setActive(false);
     }
 
     /** Write what the cluster has: the picture is drawn again only when its words are different. */
@@ -141,18 +134,33 @@ export class Scoreboard extends Lifecycle {
         updateDynamicTexture(this.engine, this.texture, draw(lines), { invertY: false });
     };
 
-    setActive = (active: boolean) => setThinInstanceCount(this.mesh, active ? 1 : 0);
-
     update = (dt: number) => {
         this.time += dt;
         setShaderFloat(this.material, 'time', this.time);
     };
 }
 
-/** The board's matrix (Babylon layout): across to the viewer's right, out away from them, down the hall. */
-export const boardMatrix = (frame: Frame): Float32Array => {
-    const { at, width, height, thick } = BOARD;
-    const ground = (v: [number, number]): [number, number] => [v[0] * frame.x[0] + v[1] * frame.z[0], v[0] * frame.x[2] + v[1] * frame.z[2]];
-    const [across, out] = [ground([1, 0]), ground([0, 1])];
-    return new Float32Array([across[0] * width, 0, across[1] * width, 0, 0, height, 0, 0, out[0] * thick, 0, out[1] * thick, 0, ...frame.at(at), 1]);
-};
+type BoardProps = { frame: Frame };
+
+/** The board itself: across to the viewer's right, out away from them, down the hall (Babylon layout). */
+export class Board implements Instanced {
+    private dirty = true;
+
+    constructor(private readonly props: BoardProps) {}
+
+    get changed() {
+        return this.dirty;
+    }
+
+    writeMatrix = (out: Float32Array, offset: number) => {
+        const { at, width, height, thick } = BOARD;
+        const { frame } = this.props;
+        const ground = (v: [number, number]): [number, number] => [v[0] * frame.x[0] + v[1] * frame.z[0], v[0] * frame.x[2] + v[1] * frame.z[2]];
+        const [across, away] = [ground([1, 0]), ground([0, 1])];
+        out.set([across[0] * width, 0, across[1] * width, 0, 0, height, 0, 0, away[0] * thick, 0, away[1] * thick, 0, ...frame.at(at), 1], offset);
+    };
+
+    settle = () => {
+        this.dirty = false;
+    };
+}

@@ -36,7 +36,7 @@ flowchart LR
 - A new command needs a `man` entry if non-obvious, and a place in the opening's `HARMLESS` or
   `BLOCKED` list.
 - While the city's people are processes (`husk`), the opening takes `kill`, `pkill` and `killall`
-  itself ([opening](opening.md)); `sudo ps aux` lists them through `SystemHost.processes`.
+  itself ([opening-street](opening-street.md)); `sudo ps aux` lists them through `SystemHost.processes`.
 
 ## sudo, and what the street teaches (owner, 2026-12-09)
 

@@ -18,7 +18,7 @@ import type { VoxelFactory } from '#lib/engine/voxels/lattice/factory';
 import type { StreetCubes } from './cubes';
 import { bendAt } from '#lib/visit/street/ways/line';
 import type { CrewWho } from '#lib/visit/street/crew/crew';
-import { arcadeDoors, glassShards, paneMatrices, trainPanes } from '#lib/visit/street/fx/street-glass';
+import { glassShards, placeDoors, placePanes, trainPanes } from '#lib/visit/street/fx/street-glass';
 import { passengerStances } from '#lib/visit/street/folk/passengers';
 import { Crowd } from '#lib/visit/street/folk/crowd';
 import { Pack } from '#lib/visit/street/plunge/pack';
@@ -108,11 +108,9 @@ export class StreetSet extends Lifecycle {
     private moment: ReturnType<typeof spectacleAt>;
     private readonly wallScreens = streetScreens();
     private onYou: number | undefined;
-    private readonly doorData = new Float32Array(2 * 16);
     private readonly townAds = townHolograms();
     private readonly streetAds = streetHolograms();
     private readonly panes = trainPanes();
-    private readonly paneData = new Float32Array(this.panes.length * 16);
     /** The puff off the bowl or cup you eat or drink from, rising past your eyes. */
     readonly whiff: InstanceType<typeof Whiff>;
     /** How long it has stood: what its train runs to. */
@@ -273,7 +271,8 @@ export class StreetSet extends Lifecycle {
     private slideDoors = (dt: number) => {
         const built = this.building === undefined ? undefined : { elapsed: this.building, focus: this.builtRound };
         const gone = this.fallen(STREET_FRAME.at([0, FLOOR + ARCADE.door.high / 2, ARCADE.s]));
-        this.parts.doorGlass.place(arcadeDoors(gone ? 0 : this.shut.value, built, this.doorData));
+        placeDoors(this.parts.doorGlass.panes, gone ? 0 : this.shut.value, built);
+        this.parts.doorGlass.place();
         this.parts.doorGlass.update(dt);
     };
 
@@ -299,7 +298,8 @@ export class StreetSet extends Lifecycle {
         this.parts.passengers.skin.setTrain(offset === undefined ? undefined : -offset);
         const light = this.tunnelLight();
         this.parts.passengers.skin.setTunnel(light);
-        this.parts.glass.place(paneMatrices(this.panes, offset, this.building, this.train.doors, this.paneData, this.train.glass), light === undefined ? 1 : 0.06 + 1.6 * light);
+        placePanes(this.parts.glass.panes, this.panes, offset, this.building, this.train.doors, this.train.glass);
+        this.parts.glass.place(light === undefined ? 1 : 0.06 + 1.6 * light);
         const rocking = run === 'riding' && !this.steadyLight ? rockAt(this.train.clock).side : 0;
         this.parts.passengers.update(dt, passengerStances(STREET_FRAME, this.idle(), rocking / ROCK.side));
         this.parts.glass.update(dt);

@@ -3,8 +3,8 @@
  * is, its colour, how far it has come on); a `Batch` is the series of them: one mesh, one
  * material, one thin-instance buffer it lays from their matrices when any has changed.
  */
-import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import { addToScene, removeFromScene, setThinInstanceCount, setThinInstances, type Mesh, type SceneContext } from '@babylonjs/lite';
+import { type Mesh, type SceneContext } from '@babylonjs/lite';
+import { InstancedMesh } from './instanced-mesh';
 
 /** What a batch reads of each one it draws: 16 floats, and whether they are no longer the last laid. */
 export interface Instanced {
@@ -13,6 +13,8 @@ export interface Instanced {
     writeMatrix(out: Float32Array, offset: number): void;
     /** Called once its matrix has been laid. */
     settle(): void;
+    /** Its own colour, three floats at `offset`, for a batch whose mesh takes per-instance colours. */
+    writeColour?(out: Float32Array, offset: number): void;
 }
 
 const MATRIX = 16;
@@ -24,26 +26,25 @@ export type BatchProps<T extends Instanced> = {
     items: readonly T[];
 };
 
-export abstract class Batch<T extends Instanced> extends Lifecycle {
-    protected readonly mesh: Mesh;
+export abstract class Batch<T extends Instanced> extends InstancedMesh {
     protected readonly items: T[];
-    private shown = true;
     private stale = true;
 
     protected constructor(props: BatchProps<T>) {
-        super();
-        const { scene, mesh, items } = props;
-        this.mesh = mesh;
-        this.items = [...items];
-        mesh.pickable = false;
+        super({ scene: props.scene, mesh: props.mesh });
+        this.items = [...props.items];
         this.sync();
-        addToScene(scene, mesh);
-        this.ownSubscriber(() => removeFromScene(scene, mesh));
     }
 
     get size() {
         return this.items.length;
     }
+
+    /** One frame: whatever the batch keeps time or state by (its own arguments after `dt`), then it lays what changed. */
+    abstract update(dt: number, ...rest: never[]): void;
+
+    /** Called after every lay, for a batch with more to send than the matrices (a buffer of its own). */
+    protected onLaid(): void {}
 
     add = (item: T) => {
         this.items.push(item);
@@ -59,11 +60,6 @@ export abstract class Batch<T extends Instanced> extends Lifecycle {
         this.sync();
     };
 
-    setActive = (active: boolean) => {
-        this.shown = active;
-        setThinInstanceCount(this.mesh, active ? this.items.length : 0);
-    };
-
     /** Lay every matrix again, but only when the series or one of them has changed. */
     protected sync = () => {
         if (!this.stale && !this.items.some((item) => item.changed)) return;
@@ -73,9 +69,7 @@ export abstract class Batch<T extends Instanced> extends Lifecycle {
             item.settle();
         });
         this.stale = false;
-        setThinInstances(this.mesh, matrices, this.items.length);
-        if (!this.shown) setThinInstanceCount(this.mesh, 0);
+        this.lay(matrices, this.items.length);
+        this.onLaid();
     };
-
-    abstract update(dt: number): void;
 }

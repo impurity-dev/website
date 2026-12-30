@@ -30,7 +30,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/engine/scene/_stories/Scene.exhibits.ts` (id `doorway`).\n\n**`Portal`**: The light in a doorway you can go through: a sheet drawn by the `doorway` shader, a passage with depth to it. Only ways in have one; a door that cannot be gone through is voxels.\n\n- Where: `src/lib/engine/scene/portal.ts:43`\n- Used by: `src/lib/visit/city/metropolis/build/city-parts.ts`'
+                story: 'Made in `src/lib/engine/scene/_stories/Scene.exhibits.ts` (id `doorway`).\n\n**`Portal`**: The light in a doorway you can go through: a sheet drawn by the `doorway` shader, a passage with depth to it. Only ways in have one; a door that cannot be gone through is voxels.\n\n- Where: `src/lib/engine/scene/portal.ts:54`\n- Used by: `src/lib/visit/city/metropolis/build/city-parts.ts`'
             },
             source: {
                 type: 'code',
@@ -47,7 +47,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/engine/scene/_stories/Scene.exhibits.ts` (id `wormhole`).\n\n**`NO_WORMHOLE`**: no description yet.\n\n- Where: `src/lib/engine/scene/wormhole.ts:39`\n- Used by: `src/lib/app/host/arrival/arrival-warp.ts`\n\n**`Wormhole`**: A wormhole drawn round the camera: the same tunnel every time, one mesh, moved and made by the shader. Nothing of it shows (no cells are drawn) while it is not in use.\n\n- Where: `src/lib/engine/scene/wormhole.ts:62`\n- Used by: `src/lib/app/host/arrival/arrival-warp.ts`'
+                story: 'Made in `src/lib/engine/scene/_stories/Scene.exhibits.ts` (id `wormhole`).\n\n**`NO_WORMHOLE`**: no description yet.\n\n- Where: `src/lib/engine/scene/wormhole.ts:27`\n- Used by: `src/lib/app/host/arrival/arrival-warp.ts`\n\n**`Wormhole`**: A wormhole drawn round the camera: the same tunnel every time, one mesh, moved and made by the shader. Nothing of it shows (no cells are drawn) while it is not in use.\n\n- Where: `src/lib/engine/scene/wormhole.ts:50`\n- Used by: `src/lib/app/host/arrival/arrival-warp.ts`'
             },
             source: {
                 type: 'code',

@@ -6,7 +6,7 @@ import { MoverSwarm } from '#lib/engine/voxels/figures/movers';
 import { critters } from '#lib/visit/street/folk/critters';
 import { RIFT } from '#lib/visit/street/fx/fall';
 import { RiftDisc } from '#lib/visit/street/fx/rift';
-import { Throat, throatMatrix } from '#lib/visit/street/plunge/throat';
+import { Throat, throatDisc } from '#lib/visit/street/plunge/throat';
 import { FigureSwarm, type Stance } from '#lib/engine/voxels/figures/jointed-figures';
 import { personFigure } from '#lib/engine/voxels/figures/person';
 import { LatticeSkin } from '#lib/engine/voxels/lattice/lattice-skin';
@@ -66,7 +66,7 @@ const rift = onPlinth(
 );
 
 /** The throat is fixed in the street, so the camera goes to it. */
-const [x, y, z] = throatMatrix().slice(12, 15);
+const [x, y, z] = throatDisc().at;
 const THROAT_POSE: Pose = { position: [x, y + 14, z - 30], target: [x, y, z] };
 
 const throatControls: readonly Control[] = [

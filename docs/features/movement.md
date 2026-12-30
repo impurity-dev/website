@@ -86,7 +86,7 @@ The visitor's camera, head, feet and arms are one `Player` ([player](player.md))
 - **Never snapped.** `Spring` carries the lift through every move; `Ramp` limits how fast a move's
   look weight changes (>= 0.4 s); `limitedTurn` caps the head's turn (`MAX_TURN`) and how fast the
   turn builds (`TURN_ACCEL`). The look-back (`BACK_EASE` in `entry.ts`), `GLANCE_BACK`, `LANDING`
-  and `RUNNING.settle` are slower for it. `walker.test.ts` sweeps every way for snaps.
+  and `RUNNING.settle` are slower for it. `character-controller.test.ts` sweeps every way for snaps.
 - **Treads.** Rungs and stairs bob the eyes by `TREAD`; going down, the head tips down.
 - **Nothing appears in view.** `inView` (`head.ts`) and `Pack`: one is shown only once out of
   view (or beyond `ENTER.fog`); one in your way walks in from beyond its spot.

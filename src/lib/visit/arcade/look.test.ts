@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { Material, WORLD_FRAME } from '#lib/engine/voxels/town';
 import { arcadeBlocks, PINBALL, PINBALLS, STYLES } from '#lib/visit/arcade/room/interior';
 import { BRIDGE, nearestGround, WIDTH } from '#lib/visit/arcade/cabinets/course';
-import { PANES, paneMatrices } from '#lib/visit/arcade/look/panes';
+import { arcadePaneMatrices as paneMatrices } from '#lib/_test/pane-matrices';
+import { PANES } from '#lib/visit/arcade/look/panes';
 import { HALL, ROOM, STANDS, THINGS } from '#lib/visit/arcade/room/room';
-import { NEON_SIGNS, SIGNS, signStates } from '#lib/visit/arcade/look/arcade-signs';
+import { neonSigns, SIGNS, signStates } from '#lib/visit/arcade/look/arcade-signs';
 
 describe('what there is to look at', () => {
     it('hangs a sign over each place, in words the room can read, each inside the walls', () => {
@@ -18,7 +19,7 @@ describe('what there is to look at', () => {
             expect(s.at[1]).toBeLessThan(ROOM.ceiling);
             expect(Math.hypot(...s.toward)).toBeCloseTo(1);
         }
-        expect(NEON_SIGNS).toHaveLength(SIGNS.length);
+        expect(neonSigns()).toHaveLength(SIGNS.length);
     });
 
     it('turns each sign to be read from the room: across to the viewer’s right, out away from them', () => {
@@ -41,8 +42,8 @@ describe('what there is to look at', () => {
         const m = paneMatrices(WORLD_FRAME);
         expect(m).toHaveLength(PANES.length * 16);
         PANES.forEach((p, i) => {
-            expect(Math.hypot(...p.across), p.id).toBeGreaterThan(0.5);
-            expect(Math.hypot(...p.up), p.id).toBeGreaterThan(0.5);
+            expect(p.size[0], p.id).toBeGreaterThan(0.5);
+            expect(p.size[1], p.id).toBeGreaterThan(0.5);
             expect(m[i * 16 + 15]).toBe(1);
         });
     });

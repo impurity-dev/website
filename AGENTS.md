@@ -11,25 +11,25 @@ feature works goes in `docs/features/`. Before adding a line ask: would a mistak
 
 ## Docs
 
-Start at `docs/README.md`.
+Start at `docs/README.md`: one doc per feature in `docs/features/` (read it before changing the feature, update it
+in the same change; a Mermaid diagram first, under 200 lines: `src/lib/docs.test.ts`); machines are drawn in
+`docs/machines/`; `docs/DESIGN.md` binds. Plans: `docs/plan/README.md` (a finished plan's file is deleted).
 
-- **One doc per feature we work on**, in `docs/features/`. Read it before changing the feature;
-  update it in the same change. New feature: new doc, and a row in `docs/README.md`.
-- **Every doc is concise:** a Mermaid diagram first, then short bullets and tables: files, rules,
-  gotchas, what is not built. No narrative, no restating code, aim under 100 lines.
-- State machines are drawn in `docs/machines/`; change a diagram with its moves.
-- `docs/PLAN.md` is the board; **one file per feature in `docs/plan/`**, its state (`todo`,
-  `inprogress`, `reviewing`, `done`) in its front matter. A plan is executable: spec, tasks, verify,
-  review. Move its state as work moves and run `pnpm plans` (see `docs/plan/README.md`).
-  Every plan has a number (`NN-slug.md`); `pnpm plans` keeps it, never strip it. **A finished
-  plan's file is deleted** (owner, 2026-12-15): what outlives it goes in its `features/` doc.
-  `docs/DESIGN.md` is the design that binds.
-- **Do a whole plan, then hand it over for review** (owner, 2026-12-12): no stopping per task. If you
-  must pause, say what is done and what is left.
+- **Do a whole plan, then hand it over for review** (owner, 2026-12-12): no stopping per task; if you must pause, say what is done and what is left.
 - **Never drop, swap or postpone a plan item without asking the owner.**
 - **A plan is done only when every task is done and `pnpm verify` passes** (owner, 2026-12-18). Never
   call it done, finished or "the rest is deliberate" while any task, exception or check is open:
   say "not done: <what is left>" and keep working. A narrower reading of a task is a drop; ask.
+
+## Copy this (each has a test beside it; update the table first when one changes)
+
+| Pattern                      | Copy                                                                      | Why                                              |
+| ---------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------ |
+| An item and its batch        | `engine/effects/surface/hologram-batch.ts` (`engine/instancing/batch.ts`) | one class per thing, a batch to draw them        |
+| A machine and its states     | `player/head/gesture.ts`                                                  | `XMachine` of `XState` classes, params handed on |
+| A unit with its doors        | `kit/waypoints/` (`index.ts`)                                             | what outside may import, and nothing else        |
+| A class with `props`         | `engine/effects/light/neon.ts` (`NeonSigns`)                              | one `props: NeonSignsProps`, services as members |
+| Teardown through `Lifecycle` | `engine/effects/particles/shot-dissolve.ts` (`Dissolve`)                  | `ownSubscriber`, nothing hand-freed              |
 
 ## Commands
 
@@ -128,7 +128,7 @@ flowchart LR
 - What the visitor asked of the page (reduced motion) is `core/runtime/settings.ts` `Settings`, made once
   at the root and passed in; nothing reads `matchMedia` itself.
 - A class's constructor takes one `private readonly props: ClassProps`; anything service-like (settings,
-  storage) is a member of an object passed in, never a `() => T` closure prop (plan 07 converts the rest).
+  storage) is a member of an object passed in, never a `() => T` closure prop.
 - Rules are pure and seeded; screens and 3D read them.
 - Rendering is `@babylonjs/lite`, **not** `@babylonjs/core`. WGSL only.
 - `/resume` must work without JavaScript and never load the game.

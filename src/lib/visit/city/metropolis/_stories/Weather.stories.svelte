@@ -30,7 +30,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/visit/city/metropolis/_stories/Weather.exhibits.ts` (id `rain`).\n\n**`RainEmitter`**: Rain that falls round the eyes wherever they are, a streak at a time (restored for the street).\n\n- Where: `src/lib/visit/city/metropolis/weather/rain.ts:91`\n- Used by: `src/lib/visit/city/metropolis/build/city-parts.ts`'
+                story: 'Made in `src/lib/visit/city/metropolis/_stories/Weather.exhibits.ts` (id `rain`).\n\n**`RainEmitter`**: Rain that falls round the eyes wherever they are, a streak at a time (restored for the street).\n\n- Where: `src/lib/visit/city/metropolis/weather/rain.ts:79`\n- Used by: `src/lib/visit/city/metropolis/build/city-parts.ts`'
             },
             source: {
                 type: 'code',
@@ -47,7 +47,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/visit/city/metropolis/_stories/Weather.exhibits.ts` (id `spray`).\n\n**`SprayEmitter`**: no description yet.\n\n- Where: `src/lib/visit/city/metropolis/weather/spray.ts:80`\n- Used by: `src/lib/visit/city/metropolis/build/city-parts.ts`'
+                story: 'Made in `src/lib/visit/city/metropolis/_stories/Weather.exhibits.ts` (id `spray`).\n\n**`SprayEmitter`**: no description yet.\n\n- Where: `src/lib/visit/city/metropolis/weather/spray.ts:106`\n- Used by: `src/lib/visit/city/metropolis/build/city-parts.ts`'
             },
             source: {
                 type: 'code',
@@ -64,7 +64,7 @@
     parameters={{
         docs: {
             description: {
-                story: 'Made in `src/lib/visit/city/metropolis/_stories/Weather.exhibits.ts` (id `ocean`).\n\n**`VoxelFactory`**: Factory for unit-cube voxel meshes. Lite meshes are plain data that callers add to (and remove from) the scene themselves, so each consumer owns the voxel it receives.\n\n- Where: `src/lib/engine/voxels/lattice/factory.ts:13`\n- Used by: `src/lib/_storybook/stage/stage.ts`, `src/lib/_test/voxels.ts`, `src/lib/app/game/services.ts`\n\n**`Ocean`**: no description yet.\n\n- Where: `src/lib/visit/city/metropolis/weather/ocean.ts:120`\n- Used by: `src/lib/visit/city/metropolis/build/city-parts.ts`'
+                story: 'Made in `src/lib/visit/city/metropolis/_stories/Weather.exhibits.ts` (id `ocean`).\n\n**`VoxelFactory`**: Factory for unit-cube voxel meshes. Lite meshes are plain data that callers add to (and remove from) the scene themselves, so each consumer owns the voxel it receives.\n\n- Where: `src/lib/engine/voxels/lattice/factory.ts:13`\n- Used by: `src/lib/_storybook/stage/stage.ts`, `src/lib/_test/voxels.ts`, `src/lib/app/game/services.ts`\n\n**`Ocean`**: no description yet.\n\n- Where: `src/lib/visit/city/metropolis/weather/ocean.ts:109`\n- Used by: `src/lib/visit/city/metropolis/build/city-parts.ts`'
             },
             source: {
                 type: 'code',

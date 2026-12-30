@@ -3,20 +3,8 @@
  * Not voxels (they are for the world): each puff is a flat soft disc turned to the eyes, laid
  * over what is behind it. The shader moves every puff; this only says where and how.
  */
-import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import {
-    addToScene,
-    createBox,
-    createShaderMaterial,
-    removeFromScene,
-    setShaderFloat,
-    setShaderUniform,
-    setThinInstanceCount,
-    setThinInstances,
-    type Mesh,
-    type SceneContext,
-    type ShaderMaterial
-} from '@babylonjs/lite';
+import { Cloud } from '#lib/engine/instancing/cloud';
+import { createBox, createShaderMaterial, setShaderUniform, type SceneContext } from '@babylonjs/lite';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 
@@ -56,23 +44,16 @@ export type SteamEmitterProps = {
     options: SteamOptions;
 };
 
-export class SteamEmitter extends Lifecycle {
-    private readonly mesh: Mesh;
-    private readonly material: ShaderMaterial;
-    private readonly total: number;
-    private time = 0;
+export class SteamEmitter extends Cloud {
     private readonly options: SteamOptions;
 
     constructor(props: SteamEmitterProps) {
-        super();
         const { scene, shaders, name, options } = props;
-        this.options = options;
-        this.mesh = createBox(scene.surface.engine, { size: 1 });
-        this.mesh.name = name;
-        this.mesh.pickable = false;
+        const mesh = createBox(scene.surface.engine, { size: 1 });
+        mesh.name = name;
         // after everything solid, so it can be laid over it
-        this.mesh.renderOrder = 200;
-        this.material = createShaderMaterial({
+        mesh.renderOrder = 200;
+        const material = createShaderMaterial({
             name,
             ...shaders.get('steam'),
             attributes: ['position', 'normal'],
@@ -93,17 +74,13 @@ export class SteamEmitter extends Lifecycle {
             depthWrite: false,
             backFaceCulling: false
         });
-        this.mesh.material = this.material;
         const { matrices, count } = steamSeeds(options.puffs);
-        this.total = count;
-        setThinInstances(this.mesh, matrices, count);
-        addToScene(scene, this.mesh);
-        this.ownSubscriber(() => removeFromScene(scene, this.mesh));
+        super({ scene, mesh, material, matrices, count });
+        this.options = options;
     }
 
     update = (dt: number) => {
-        this.time += dt;
-        setShaderFloat(this.material, 'time', this.time);
+        this.tick(dt);
     };
 
     /** Move where it rises from, and how thick it is (a whiff that follows the eyes, and fades). */
@@ -111,6 +88,4 @@ export class SteamEmitter extends Lifecycle {
         setShaderUniform(this.material, 'steamAt', at);
         setShaderUniform(this.material, 'steamShape', [this.options.life, this.options.rise, this.options.size, strength]);
     };
-
-    setActive = (active: boolean) => setThinInstanceCount(this.mesh, active ? this.total : 0);
 }

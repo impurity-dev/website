@@ -100,7 +100,7 @@ flowchart LR
 - `VisorLock` draws the scanned process and the shot's locks in one list keyed by pid, so a kill at a scanned one turns the same icon into `attack`. The alleys' man (no pid) stays in `VisorAlerts`.
 - The lock, the head and the cursor's goal end together (`FrameSystems.onTarget`). The outlines (the 3D box, the visor's flat outline) show only while it charges and holds: once it fires the dissolve is the erasing, nothing round it.
 - A mouth breaking out (`StreetSet.sight` with `maw`) is scanned with no pid, as the man is: it never locks, it glitches.
-- The mouth that pursues (plan 06) is scanned the same way while it gains on you or you look back at it (`Pursuer.tracked`): `glitch` alerts come every `MAW_GLITCH.far` s, faster to `.near` s as it closes, and the radar shows it as a red ring (`BlipKind` `maw`).
+- The mouth that pursues is scanned the same way while it gains on you or you look back at it (`Pursuer.tracked`): `glitch` alerts come every `MAW_GLITCH.far` s, faster to `.near` s as it closes, and the radar shows it as a red ring (`BlipKind` `maw`).
 
 ## The crew in the world (owner, 2026-12-26)
 

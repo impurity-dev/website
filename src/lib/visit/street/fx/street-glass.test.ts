@@ -3,7 +3,8 @@ import { BUILD } from '#lib/engine/effects/build';
 import { ARCADE } from '#lib/visit/street/layout';
 import { BREAK, breaksAt, TRAIN, TRAIN_LENGTH, WRECK } from '#lib/visit/street/ways/train';
 import { onWreckRoof } from '#lib/visit/street/ways/street-chase';
-import { arcadeDoors, glassShards, paneMatrices, SHARDS, trainPanes } from './street-glass';
+import { arcadeDoors, paneMatrices } from '#lib/_test/pane-matrices';
+import { glassShards, SHARDS, trainPanes } from './street-glass';
 
 describe('the train’s glass', () => {
     const panes = trainPanes();
@@ -77,12 +78,6 @@ describe('the arcade’s doors', () => {
         expect(width(before, 0)).toBe(0);
         expect(width(after, 0)).toBeCloseTo(width(arcadeDoors(1), 0));
     });
-
-    it('writes into the array it is given', () => {
-        const out = new Float32Array(32);
-
-        expect(arcadeDoors(1, undefined, out)).toBe(out);
-    });
 });
 
 describe('the glass roof of the wreck', () => {
@@ -111,12 +106,12 @@ describe('the glass roof of the wreck', () => {
                 .slice(roofAt * 16, roofAt * 16 + 16)
                 .every((v) => v === 0)
         ).toBe(true);
-        const whole = paneMatrices(panes, WRECK.offset, undefined, 0, undefined, { tilt: 0, broken: false });
+        const whole = paneMatrices(panes, WRECK.offset, undefined, 0, { tilt: 0, broken: false });
         // its depth runs across and its height is thin
         expect(whole[roofAt * 16 + 5]).toBeGreaterThan(0);
         expect(whole[roofAt * 16 + 5]).toBeLessThan(0.2);
         expect(Math.hypot(whole[roofAt * 16 + 8], whole[roofAt * 16 + 10])).toBeCloseTo(panes[roofAt].high);
-        const gone = paneMatrices(panes, WRECK.offset, undefined, 0, undefined, { tilt: 0, broken: true });
+        const gone = paneMatrices(panes, WRECK.offset, undefined, 0, { tilt: 0, broken: true });
         expect(gone.slice(roofAt * 16, roofAt * 16 + 16).every((v) => v === 0)).toBe(true);
         // the front car's windows go with it, the second car's do not
         const [front, second] = [panes.findIndex((p) => p.car === 0 && !p.roof), panes.findIndex((p) => p.car === 1)];
@@ -125,7 +120,7 @@ describe('the glass roof of the wreck', () => {
     });
 
     it('dips with the front car about the end it hangs from, the second car not at all', () => {
-        const [level, dipped] = [0, 0.02].map((tilt) => paneMatrices(panes, WRECK.offset, undefined, 0, undefined, { tilt, broken: false }));
+        const [level, dipped] = [0, 0.02].map((tilt) => paneMatrices(panes, WRECK.offset, undefined, 0, { tilt, broken: false }));
         const [nose, second] = [panes.findIndex((p) => p.car === 0 && !p.roof && p.at[0] < -TRAIN_LENGTH / 2 + 10), panes.findIndex((p) => p.car === 1)];
         expect(mid(dipped, nose)).toBeLessThan(mid(level, nose));
         expect(mid(dipped, second)).toBe(mid(level, second));

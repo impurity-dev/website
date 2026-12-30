@@ -20,14 +20,10 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 <!-- prettier-ignore-start -->
 <!-- board:start -->
 
-### Queue: what is next (40)
+### Queue: what is next (36)
 
 | # | Plan | State | Blocked by |
 | - | ---- | ----- | ---------- |
-| 09 | [Lint the OOP rules, with a ratchet](plan/09-lint-the-oop-rules.md) | Reviewing | - |
-| 10 | [Agent hooks: check as it writes, not at commit](plan/10-agent-hooks.md) | To do | - |
-| 11 | [Docs diet: exemplars, a budget, no dangling references](plan/11-docs-diet.md) | To do | - |
-| 12 | [Instancing: one class per thing, a batch to draw them](plan/12-instancing.md) | To do | - |
 | 13 | [The shutter, the ground and the fall](plan/13-shutter-and-fall.md) | To do | - |
 | 14 | [The noodle stall, earlier on the street](plan/14-noodles-earlier.md) | To do | - |
 | 15 | [Audit the chase: camera, visor, cursor](plan/15-chase-audit.md) | To do | - |
@@ -65,13 +61,10 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 | 47 | [Review: `app/host/host.ts` (WorldHost) and `app/host/frame-systems.ts` (FrameSystems)](plan/47-review-host-frame-systems.md) | To do | [review-head-owners](plan/46-review-head-owners.md) |
 | 48 | [Review: closure props in `street-parts.ts`, `story-chase.ts`, `host.ts`, `frame-systems.ts`, `player.ts`, `parallax.ts`](plan/48-review-closure-props.md) | To do | [review-head-owners](plan/46-review-head-owners.md) |
 
-### To do (39)
+### To do (36)
 
 | # | Plan | Tasks | Blocked by | Summary |
 | - | ---- | ----- | ---------- | ------- |
-| 10 | [Agent hooks: check as it writes, not at commit](plan/10-agent-hooks.md) | 0/5 | - | Claude Code hooks check each edit as it is made and stop an agent from finishing while the checks fail. |
-| 11 | [Docs diet: exemplars, a budget, no dangling references](plan/11-docs-diet.md) | 0/6 | - | Docs that are held to their own limits: an exemplar for each pattern, a size budget, no dangling references, and a pruned memory. |
-| 12 | [Instancing: one class per thing, a batch to draw them](plan/12-instancing.md) | 0/10 | - | Every thin-instance system becomes a real class per thing, drawn by a Batch (or Pool, or Cloud); one naming schema. |
 | 13 | [The shutter, the ground and the fall](plan/13-shutter-and-fall.md) | 0/5 | - | The shutter, the shaking ground, and the cinematic fall to the portal with hops, misses and the maw. |
 | 14 | [The noodle stall, earlier on the street](plan/14-noodles-earlier.md) | 0/5 | - | Move the noodle stall earlier on the street (it sits at 61–70, pinned by the chase), so the first walk is not "nothing, then everything, then nothing, then the arcade". |
 | 15 | [Audit the chase: camera, visor, cursor](plan/15-chase-audit.md) | 0/7 | - | Audit the whole chase for camera work, visor and cursor motion: a headless sweep of every leg and fight, a trace to switch on in the browser, and every finding fixed. |
@@ -113,11 +106,9 @@ Order within a state is alphabetical; a plan's `needs` says what it waits for.
 
 Nothing.
 
-### Reviewing (1)
+### Reviewing (0)
 
-| # | Plan | Tasks | Blocked by | Summary |
-| - | ---- | ----- | ---------- | ------- |
-| 09 | [Lint the OOP rules, with a ratchet](plan/09-lint-the-oop-rules.md) | 6/6 | - | The OOP rules that are only "review" today become lint rules, with a ratchet so the old code is a shrinking baseline and new code fails. |
+Nothing.
 
 ### Done (0)
 

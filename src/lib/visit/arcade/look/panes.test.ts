@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { WORLD_FRAME } from '#lib/engine/voxels/town';
-import { paneMatrices, PANES } from './panes';
+import { arcadePaneMatrices as paneMatrices } from '#lib/_test/pane-matrices';
+import { PANES } from './panes';
 
 describe('panes', () => {
-    it('has each pane once, with an edge that gives it a size in each way it is drawn', () => {
+    it('has each pane once, with a size in each way it is drawn', () => {
         expect(new Set(PANES.map((p) => p.id)).size).toBe(PANES.length);
         for (const p of PANES) {
-            expect(Math.hypot(...p.across), p.id).toBeGreaterThan(0);
-            expect(Math.hypot(...p.up), p.id).toBeGreaterThan(0);
-            expect(Math.hypot(...p.thick), p.id).toBeGreaterThan(0);
+            for (const side of p.size) expect(side, p.id).toBeGreaterThan(0);
         }
     });
 

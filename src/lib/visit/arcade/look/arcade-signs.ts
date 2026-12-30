@@ -5,13 +5,13 @@
  * Fiction about the arcade, never about the owner. Pure.
  */
 import type { Rgb } from '#lib/content/locations';
-import type { NeonSign, NeonState } from '#lib/engine/effects/light/neon';
+import { NeonSign, type NeonSignProps, type NeonState } from '#lib/engine/effects/light/neon';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import type { Frame } from '#lib/engine/voxels/town';
 import { NeonPanel, at } from '#lib/environment';
 import { AMBER, CYAN, PINK, VIOLET } from './arcade-theme';
 
-export type RoomSign = NeonSign & {
+export type RoomSign = NeonSignProps & {
     /** Where its middle hangs, in the room's measures. */
     at: Vec3Tuple;
     /** The way a viewer looks to read it (x across the room, z in): across and out follow. */
@@ -43,12 +43,7 @@ export const SIGNS: readonly RoomSign[] = [
 ];
 
 /** The words to letter (the panel's own size, and what it reads). */
-export const NEON_SIGNS: readonly NeonSign[] = SIGNS.map(({ id, text, vertical, size }) => ({
-    id,
-    text,
-    vertical,
-    size
-}));
+export const neonSigns = (): NeonSign[] => SIGNS.map(({ id, text, vertical, size }) => new NeonSign({ id, text, vertical, size }));
 
 /** Every sign as it hangs in the world, lit: across is to the viewer's right, out away from them. */
 export const signStates = (frame: Frame): NeonState[] => {

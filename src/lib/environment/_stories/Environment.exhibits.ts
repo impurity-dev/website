@@ -1,7 +1,7 @@
 /** The environment objects that are drawn by an effect, not made of cubes: a neon sign and a hologram. Each story's controls are the object's own props and channels. */
 import { controlsFor, hexOf, rgbOf, type Control, type Values } from '#lib/_storybook/stage/controls';
 import { onPlinth, type Exhibit } from '#lib/_storybook/stage/plinth';
-import { NeonSigns } from '#lib/engine/effects/light/neon';
+import { NeonBatch, NeonSign } from '#lib/engine/effects/light/neon';
 import { HologramBatch } from '#lib/engine/effects/surface/hologram-batch';
 import { HologramSheet, NeonPanel, at, tune } from '#lib/environment';
 
@@ -37,11 +37,11 @@ const neon = onPlinth(
         });
         panel.place(at([0, 4, 0]));
         panel.face([1, 0], [0, 1]);
-        const signs = new NeonSigns({
+        const signs = new NeonBatch({
             scene,
             shaders,
             name: 'exhibit-environment-neon',
-            signs: [panel.sign],
+            signs: [new NeonSign(panel.sign)],
             font: { family: 'Noto Sans JP Signs', url: '/fonts/noto-sans-jp-subset.woff2' }
         });
         signs.setActive(true);

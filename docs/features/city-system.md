@@ -57,7 +57,7 @@ sequenceDiagram
 - `safety.ts`: one leader per term, committed stays, acked writes durable, one lease holder per
   epoch, stale fenced, applied once and in order, shedding in order, no lost add or count,
   `one-owner` per slot.
-- `alerts.ts`: a healthy run raises none (`quiet.test.ts`, 40 minutes; slow, so mutation lists
+- `alerts.ts`: a healthy run raises none (`quiet.integration.test.ts`, 40 minutes; slow, so mutation lists
   skip it).
 - `telemetry.ts`: message rates and the hops of a traced request (`city.trace()`).
 - Shell: `top`, `logs`, `trace`, `map`, `cordon`, `uncordon`, `rebalance`, `slots`, `jobs`.

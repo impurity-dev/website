@@ -134,11 +134,8 @@ The world is never brighter than ours and never red; ours is never red.
   (`chunks/fog.wgsl`) marches from the eyes to each surface. Their clock and thickness ride in
   the scene fog's `start` and `end`; they hold still under reduced motion. A new city surface
   shader calls it.
-- **One and its batch** (owner, 2026-12-29): a thing drawn many at a time is a real class (`Hologram`: a
-  `Transform`, a colour, how far it has come on) that implements `Instanced` (`instancing/batch.ts`: `changed`,
-  `writeMatrix`, `settle`), and an `XBatch` extends the abstract `Batch<T>`, which owns the one mesh and the
-  thin-instance buffer, lays it again only when a member changed, and does `add`, `remove`, `setActive`. A
-  batch holds no per-item maths. Holograms are the first; screens, panes and the rest are not moved yet.
+- **One and its batch** (owner, 2026-12-29): a thing drawn many at a time is a real class and an `XBatch` draws the series; every
+  thin-instance user follows it. See [instancing](instancing.md).
 - Steam (`effects/particles/steam.ts`) is alpha-blended wisps: the stall's pot, the espresso machine, the
   cups on its tables, the alleys' vents.
 - The sea is cubes (`city/metropolis/weather/ocean.ts`), blue and gently swelling while calm (`CALM_SWELL`).

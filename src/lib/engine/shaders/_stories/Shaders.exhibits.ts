@@ -3,7 +3,9 @@
  * that no code uses yet, made the plainest way their own source allows so they can still be
  * looked at. If one fails to compile its story says so.
  */
-import { addToScene, createBox, createGround, createShaderMaterial, removeFromScene, setShaderFloat, setThinInstances, type Mesh, type ShaderMaterial } from '@babylonjs/lite';
+import { addToScene, createBox, createGround, createShaderMaterial, removeFromScene, setShaderFloat, type Mesh, type ShaderMaterial } from '@babylonjs/lite';
+import { Disc } from '#lib/engine/effects/surface/disc';
+import { Batch, type BatchProps } from '#lib/engine/instancing/batch';
 import { controlsFor, type Control } from '#lib/_storybook/stage/controls';
 import { onPlinth, type Exhibit } from '#lib/_storybook/stage/plinth';
 
@@ -65,6 +67,15 @@ const boltControls: readonly Control[] = [
     showcase.number('length', 10, [2, 40], 'How long the cube it is drawn on is.', {})
 ];
 
+/** The one cube the bolt shader is drawn on. */
+class BoltBatch extends Batch<Disc> {
+    constructor(props: BatchProps<Disc>) {
+        super(props);
+    }
+
+    update = () => this.sync();
+}
+
 const bolt = onPlinth(
     'shader-bolt',
     'bolt (unused)',
@@ -79,13 +90,12 @@ const bolt = onPlinth(
         });
         mesh.material = material;
         // one long thin cube, standing
-        setThinInstances(mesh, new Float32Array([Number(v.thickness), 0, 0, 0, 0, Number(v.length), 0, 0, 0, 0, Number(v.thickness), 0, 0, Number(v.length) / 2, 0, 1]), 1);
-        addToScene(scene, mesh);
+        const bolt = new BoltBatch({ scene, mesh, items: [new Disc({ at: [0, Number(v.length) / 2, 0], width: Number(v.thickness), thick: Number(v.length) })] });
         let time = 0;
         return {
             // it flashes and fades, over and over
             update: (dt) => setShaderFloat(material, 'intensity', v.flash ? Math.max(0, 1 - ((time += dt) % Number(v.every)) / Number(v.every)) : Number(v.intensity)),
-            dispose: () => removeFromScene(scene, mesh)
+            dispose: bolt.dispose
         };
     },
     undefined,

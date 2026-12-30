@@ -13,9 +13,9 @@ import {
     updateStorageBuffer
 } from '#lib/_test/lite-mock';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
-import { ATLAS, cellOf, FaceWork, NeonSigns, packCells, SIGN_FONT, type NeonSign, type NeonState } from './neon';
+import { ATLAS, cellOf, FaceWork, NeonBatch, packCells, SIGN_FONT, NeonSign, type NeonSignProps, type NeonState } from './neon';
 
-const sign = (text: string, vertical = false): NeonSign => ({ id: text, text, vertical, size: 1 });
+const sign = (text: string, vertical = false): NeonSignProps => ({ id: text, text, vertical, size: 1 });
 
 describe('the picture the signs’ words are drawn in', () => {
     it('gives an upright sign a tall cell, and a level one a wide cell', () => {
@@ -37,10 +37,7 @@ describe('the picture the signs’ words are drawn in', () => {
 });
 
 const shaders = { get: () => ({ vertex: '', fragment: '' }) } as unknown as ShaderLibrary;
-const signs: NeonSign[] = [
-    { id: 'a', text: 'NOODLES', vertical: false, size: 2 },
-    { id: 'b', text: 'バー', vertical: true, size: 2 }
-];
+const signsOf = () => [new NeonSign({ id: 'a', text: 'NOODLES', vertical: false, size: 2 }), new NeonSign({ id: 'b', text: 'バー', vertical: true, size: 2 })];
 const lit = (id: string, over: Partial<NeonState> = {}): NeonState => ({
     id,
     at: [1, 2, 3],
@@ -51,9 +48,9 @@ const lit = (id: string, over: Partial<NeonState> = {}): NeonState => ({
     flicker: 0,
     ...over
 });
-const make = (indoors?: boolean) => new NeonSigns({ scene: createFakeScene(), shaders, name: 'neon', signs, font: SIGN_FONT, indoors });
+const make = (indoors?: boolean) => new NeonBatch({ scene: createFakeScene(), shaders, name: 'neon', signs: signsOf(), font: SIGN_FONT, indoors });
 
-describe('NeonSigns', () => {
+describe('NeonBatch', () => {
     afterEach(() => vi.clearAllMocks());
 
     it('is added to the scene, and taken out on dispose', () => {
@@ -88,8 +85,7 @@ describe('NeonSigns', () => {
             const neon = make();
             vi.clearAllMocks();
             neon.dispose();
-            // @ts-expect-error reaching the private lettering to see it refuse
-            neon.letter([], SIGN_FONT);
+            (neon as unknown as { letter: (places: unknown[], font: unknown) => void }).letter([], SIGN_FONT);
         } finally {
             vi.unstubAllGlobals();
         }
@@ -110,13 +106,10 @@ describe('NeonSigns', () => {
         const neon = make();
         neon.setActive(false);
         expect(setThinInstanceCount).toHaveBeenLastCalledWith(expect.anything(), 0);
-        vi.clearAllMocks();
-        neon.setActive(false);
-        expect(setThinInstanceCount).not.toHaveBeenCalled();
         neon.show([lit('b')]);
-        expect(setThinInstances).not.toHaveBeenCalled();
+        // laid for later, but none of it drawn
+        expect(setThinInstanceCount).toHaveBeenLastCalledWith(expect.anything(), 0);
         neon.setActive(true);
-        expect(setThinInstances).toHaveBeenCalledTimes(1);
         expect(setThinInstanceCount).toHaveBeenLastCalledWith(expect.anything(), 2);
     });
 

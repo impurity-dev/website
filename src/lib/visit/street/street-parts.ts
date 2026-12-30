@@ -23,12 +23,13 @@ import { FigureSwarm, type Figure, type Stance } from '#lib/engine/voxels/figure
 import { critters } from '#lib/visit/street/folk/critters';
 import type { AlleyRats } from '#lib/visit/street/folk/rats';
 import { birds, hoverCars } from '#lib/visit/street/town/sky';
-import { Screens } from '#lib/engine/effects/surface/screens';
+import { ScreenBatch } from '#lib/engine/effects/surface/screen-batch';
 import { ALLEYS, DARK, ventOf } from '#lib/visit/street/buildings/side-alleys';
 import { HologramBatch } from '#lib/engine/effects/surface/hologram-batch';
-import { PaneGlass } from '#lib/engine/effects/particles/glass';
+import { Pane } from '#lib/engine/effects/surface/pane';
+import { PaneBatch } from '#lib/engine/effects/surface/pane-batch';
 import { MoverSwarm } from '#lib/engine/voxels/figures/movers';
-import { NeonSigns, SIGN_FONT } from '#lib/engine/effects/light/neon';
+import { NeonBatch, NeonSign, SIGN_FONT } from '#lib/engine/effects/light/neon';
 import { StreetLamps, WELCOME_LAMPS } from '#lib/visit/street/signage/street-lamps';
 import { Beam } from '#lib/engine/effects/light/beam';
 import { STREET_FRAME } from './layout';
@@ -80,11 +81,11 @@ export type StreetParts = {
     /** The tentacles, eyes and mouths that come up out of the chasm. */
     rising: Rising;
     adverts: HologramBatch;
-    screens: Screens;
+    screens: ScreenBatch;
     vents: SteamEmitter[];
     cars: MoverSwarm;
-    glass: PaneGlass;
-    doorGlass: PaneGlass;
+    glass: PaneBatch;
+    doorGlass: PaneBatch;
     debris: DebrisEmitter;
     /** What the shot takes, eaten away in the beam's colour. */
     dissolve: Dissolve;
@@ -99,7 +100,7 @@ export type StreetParts = {
     crema: SteamEmitter;
     cups: SteamEmitter[];
     whiffPlume: SteamEmitter;
-    neon: NeonSigns;
+    neon: NeonBatch;
     rift: RiftDisc;
     throat: Throat;
     lamps: StreetLamps;
@@ -298,7 +299,7 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
         holograms: streetAds
     });
     own(adverts);
-    const screens = new Screens({
+    const screens = new ScreenBatch({
         scene,
         shaders,
         name: 'street-screens',
@@ -334,13 +335,13 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
     cars.skin.setActive(false);
     cars.skin.setMarks([0, 0, -1, -1], [-1, -1, -1, -1], line);
     passengers.skin.setMarks([0, 0, -1, -1], [-1, -1, -1, -1], line);
-    const glass = new PaneGlass({
+    const glass = new PaneBatch({
         scene,
         shaders,
         name: 'train-glass',
-        count: panes.length
+        panes: panes.map(() => new Pane())
     });
-    const doorGlass = new PaneGlass({ scene, shaders, name: 'arcade-glass', count: 2 });
+    const doorGlass = new PaneBatch({ scene, shaders, name: 'arcade-glass', panes: [new Pane(), new Pane()] });
     own(doorGlass);
     const debris = new DebrisEmitter({ scene, shaders, capacity: 260 });
     own(debris);
@@ -399,11 +400,11 @@ export const buildStreetParts = (props: StreetPartsProps): StreetParts => {
     });
     whiffPlume.setActive(false);
     own(whiffPlume);
-    const neon = new NeonSigns({
+    const neon = new NeonBatch({
         scene,
         shaders,
         name: 'street-signs',
-        signs: SIGNS,
+        signs: SIGNS.map((sign) => new NeonSign(sign)),
         font: SIGN_FONT
     });
     own(neon);

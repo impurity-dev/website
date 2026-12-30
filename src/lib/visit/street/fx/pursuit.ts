@@ -5,7 +5,7 @@
  * draws what is here.
  */
 import { rng } from '#lib/core/data/rng';
-import type { Chunk } from '#lib/engine/effects/particles/debris';
+import type { ChunkSpec } from '#lib/engine/effects/particles/debris';
 import type { Cube } from '#lib/engine/effects/particles/shot-dissolve';
 import type { Vec3Tuple } from '#lib/engine/math/math';
 import { HALF } from '#lib/visit/street/layout';
@@ -145,7 +145,7 @@ export const pullsAt = (clock: number, mouthS: number, playerS: number): Pull[] 
 };
 
 /** The cubes of one piece being pulled in to `mouth`: a block that comes apart as it spirals in, smaller at the throat. */
-export const pullChunks = ({ id, from, age }: Pull, mouth: Vec3Tuple): Chunk[] => {
+export const pullChunks = ({ id, from, age }: Pull, mouth: Vec3Tuple): ChunkSpec[] => {
     const k = Math.min(1, Math.max(0, age / VORTEX.life));
     const pull = k * k * (3 - 2 * k);
     const [dx, dy, dz] = [mouth[0] - from[0], mouth[1] - from[1], mouth[2] - from[2]];
@@ -158,7 +158,7 @@ export const pullChunks = ({ id, from, age }: Pull, mouth: Vec3Tuple): Chunk[] =
     const u = p1.map((v) => v / l1) as Vec3Tuple;
     const v: Vec3Tuple = [axis[1] * u[2] - axis[2] * u[1], axis[2] * u[0] - axis[0] * u[2], axis[0] * u[1] - axis[1] * u[0]];
     const random = rng(id * 53 + 11);
-    return Array.from({ length: VORTEX.cubes }, (): Chunk => {
+    return Array.from({ length: VORTEX.cubes }, (): ChunkSpec => {
         // its place in the block, which comes apart as it goes: the wider it starts the wider it swings
         const [r0, a0, lag] = [1 + random() * 5, random() * Math.PI * 2, random() * 0.25];
         const kk = Math.min(1, Math.max(0, (age / VORTEX.life - lag) / (1 - lag)));
@@ -175,11 +175,11 @@ export const pullChunks = ({ id, from, age }: Pull, mouth: Vec3Tuple): Chunk[] =
 };
 
 /** A blast's cubes `age` seconds in: a flash that shrinks at once, and cubes thrown out, falling and shrinking away. */
-export const blastChunks = ({ id, at, age }: Pick<Bite, 'id' | 'at' | 'age'>): Chunk[] => {
+export const blastChunks = ({ id, at, age }: Pick<Bite, 'id' | 'at' | 'age'>): ChunkSpec[] => {
     if (age < 0 || age > BITE.life) return [];
     const random = rng(id * 31 + 5);
-    const flash: Chunk[] = age < BITE.flash ? [{ at, spin: 0, size: 5 * (1 - age / BITE.flash) }] : [];
-    const cubes = Array.from({ length: 9 }, (): Chunk => {
+    const flash: ChunkSpec[] = age < BITE.flash ? [{ at, spin: 0, size: 5 * (1 - age / BITE.flash) }] : [];
+    const cubes = Array.from({ length: 9 }, (): ChunkSpec => {
         const [a, b, speed] = [random() * Math.PI * 2, random() * 2 - 0.4, 3 + random() * 6];
         const k = age / BITE.life;
         return {

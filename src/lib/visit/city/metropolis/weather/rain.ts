@@ -1,18 +1,6 @@
 /** Rain that falls round the eyes wherever they are, a streak at a time (restored for the street). */
-import { Lifecycle } from '#lib/core/lifecycle/lifecycle';
-import {
-    addToScene,
-    createBox,
-    createShaderMaterial,
-    removeFromScene,
-    setShaderFloat,
-    setShaderUniform,
-    setThinInstanceCount,
-    setThinInstances,
-    type Mesh,
-    type SceneContext,
-    type ShaderMaterial
-} from '@babylonjs/lite';
+import { Cloud } from '#lib/engine/instancing/cloud';
+import { createBox, createShaderMaterial, setShaderUniform, type SceneContext } from '@babylonjs/lite';
 import type { ShaderLibrary } from '#lib/engine/shaders/library';
 import { applyStorm, STORM_UNIFORMS, type StormState } from './storm';
 
@@ -88,19 +76,12 @@ export type RainEmitterProps = {
     options?: RainOptions;
 };
 
-export class RainEmitter extends Lifecycle {
-    private readonly mesh: Mesh;
-    private readonly material: ShaderMaterial;
-    private readonly total: number;
-    private time = 0;
-
+export class RainEmitter extends Cloud {
     constructor(props: RainEmitterProps) {
-        super();
         const { scene, shaders, options = RAIN } = props;
-        this.mesh = createBox(scene.surface.engine, { size: 1 });
-        this.mesh.name = 'rain';
-        this.mesh.pickable = false;
-        this.material = createShaderMaterial({
+        const mesh = createBox(scene.surface.engine, { size: 1 });
+        mesh.name = 'rain';
+        const material = createShaderMaterial({
             name: 'rain',
             ...shaders.get('rain'),
             attributes: ['position', 'normal'],
@@ -120,19 +101,13 @@ export class RainEmitter extends Lifecycle {
                 ...STORM_UNIFORMS
             ]
         });
-        this.mesh.material = this.material;
 
         const { matrices, count } = buildRainStreaks(options);
-        this.total = count;
-        setThinInstances(this.mesh, matrices, count);
-
-        addToScene(scene, this.mesh);
-        this.ownSubscriber(() => removeFromScene(scene, this.mesh));
+        super({ scene, mesh, material, matrices, count });
     }
 
     update = (dt: number, storm: StormState) => {
-        this.time += dt;
-        setShaderFloat(this.material, 'time', this.time);
+        this.tick(dt);
         applyStorm(this.material, storm);
     };
 
@@ -143,6 +118,4 @@ export class RainEmitter extends Lifecycle {
         setShaderUniform(this.material, 'roofAt', at);
         setShaderUniform(this.material, 'roofSize', size);
     };
-
-    setActive = (active: boolean) => setThinInstanceCount(this.mesh, active ? this.total : 0);
 }
